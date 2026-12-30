@@ -1,0 +1,581 @@
+{
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Sección H1.1 (pp. 69-70). Solo LRFD.",
+  "units": {
+    "force": "N",
+    "length": "mm",
+    "stress": "MPa",
+    "moment": "N·mm",
+    "ratio": "1"
+  },
+  "cases": [
+    {
+      "id": "H1.1-01",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "60000",
+        "Mux_Nmm": "1863000",
+        "Muy_Nmm": "310500",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.9",
+        "ratio_H1.1-2": "0.225",
+        "governing_ratio": "0.9",
+        "governing": "H1.1-1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "tracción alta con flexión biaxial: gobierna H1.1-1"
+    },
+    {
+      "id": "H1.1-02",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "3000",
+        "Mux_Nmm": "2484000",
+        "Muy_Nmm": "372600",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.66",
+        "ratio_H1.1-2": "0.78",
+        "governing_ratio": "0.78",
+        "governing": "H1.1-2",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "tracción baja y Max, May reducidos: gobierna H1.1-2"
+    },
+    {
+      "id": "H1.1-03",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "60000",
+        "Mux_Nmm": "2484000",
+        "Muy_Nmm": "0",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.8",
+        "ratio_H1.1-2": "0.1",
+        "governing_ratio": "0.8",
+        "governing": "H1.1-1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "My nulo: gobierna H1.1-1"
+    },
+    {
+      "id": "H1.1-04",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "3000",
+        "Mux_Nmm": "3726000",
+        "Muy_Nmm": "0",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.62",
+        "ratio_H1.1-2": "0.73",
+        "governing_ratio": "0.73",
+        "governing": "H1.1-2",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "My nulo: gobierna H1.1-2"
+    },
+    {
+      "id": "H1.1-05",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "45000",
+        "Mux_Nmm": "0",
+        "Muy_Nmm": "621000",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.7",
+        "ratio_H1.1-2": "0.2",
+        "governing_ratio": "0.7",
+        "governing": "H1.1-1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "Mx nulo: gobierna H1.1-1"
+    },
+    {
+      "id": "H1.1-06",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "1500",
+        "Mux_Nmm": "0",
+        "Muy_Nmm": "931500",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.61",
+        "ratio_H1.1-2": "0.74",
+        "governing_ratio": "0.74",
+        "governing": "H1.1-2",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "Mx nulo: gobierna H1.1-2"
+    },
+    {
+      "id": "H1.1-07",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "90000",
+        "Mux_Nmm": "0",
+        "Muy_Nmm": "0",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.6",
+        "ratio_H1.1-2": "-0.6",
+        "governing_ratio": "0.6",
+        "governing": "H1.1-1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "sin flexión: H1.1-1 = T/Ta y H1.1-2 negativa"
+    },
+    {
+      "id": "H1.1-08",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "0",
+        "Mux_Nmm": "2484000",
+        "Muy_Nmm": "372600",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.64",
+        "ratio_H1.1-2": "0.8",
+        "governing_ratio": "0.8",
+        "governing": "H1.1-2",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "T = 0: gobierna H1.1-2 porque Max < Maxt y May < Mayt"
+    },
+    {
+      "id": "H1.1-09",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "11250",
+        "Mux_Nmm": "2484000",
+        "Muy_Nmm": "310500",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.675",
+        "ratio_H1.1-2": "0.675",
+        "governing_ratio": "0.675",
+        "governing": "H1.1-1=H1.1-2",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "empate exacto entre las dos ecuaciones"
+    },
+    {
+      "id": "H1.1-10",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "60000",
+        "Mux_Nmm": "2484000",
+        "Muy_Nmm": "310500",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "1",
+        "ratio_H1.1-2": "0.35",
+        "governing_ratio": "1",
+        "governing": "H1.1-1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "H1.1-1 = 1.0 exacto: cumple por el signo <="
+    },
+    {
+      "id": "H1.1-11",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "60001",
+        "Mux_Nmm": "2484000",
+        "Muy_Nmm": "310500",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "1.0000066666666666667",
+        "ratio_H1.1-2": "0.34999333333333333333",
+        "governing_ratio": "1.0000066666666666667",
+        "governing": "H1.1-1",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "H1.1-1 apenas mayor que 1.0: no cumple"
+    },
+    {
+      "id": "H1.1-12",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "15000",
+        "Mux_Nmm": "4347000",
+        "Muy_Nmm": "279450",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.98",
+        "ratio_H1.1-2": "1",
+        "governing_ratio": "1",
+        "governing": "H1.1-2",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "H1.1-2 = 1.0 exacto y H1.1-1 = 0.98: cumple"
+    },
+    {
+      "id": "H1.1-13",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "14999",
+        "Mux_Nmm": "4347000",
+        "Muy_Nmm": "279450",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6210000",
+        "Mayt_Nmm": "1552500",
+        "ratio_H1.1-1": "0.97999333333333333333",
+        "ratio_H1.1-2": "1.0000066666666666667",
+        "governing_ratio": "1.0000066666666666667",
+        "governing": "H1.1-2",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "menos tracción: H1.1-2 pasa de 1.0 y deja de cumplir"
+    },
+    {
+      "id": "H1.1-14",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "41250",
+        "Mux_Nmm": "5120000",
+        "Muy_Nmm": "803000",
+        "Ta_N": "212400",
+        "Max_Nmm": "13250000",
+        "May_Nmm": "2875000",
+        "Sftx_mm3": "33480.5",
+        "Sfty_mm3": "8120.25",
+        "Fy_MPa": "550"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "16572847.5",
+        "Mayt_Nmm": "4019523.75",
+        "ratio_H1.1-1": "0.70292301502665329402",
+        "ratio_H1.1-2": "0.47151040261768699916",
+        "governing_ratio": "0.70292301502665329402",
+        "governing": "H1.1-1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "valores no exactos, acero de alta resistencia: gobierna H1.1-1"
+    },
+    {
+      "id": "H1.1-15",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "6300",
+        "Mux_Nmm": "3010000",
+        "Muy_Nmm": "415000",
+        "Ta_N": "98750",
+        "Max_Nmm": "4385000",
+        "May_Nmm": "1106000",
+        "Sftx_mm3": "31250",
+        "Sfty_mm3": "7415.5",
+        "Fy_MPa": "230"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "Maxt_Nmm": "6468750",
+        "Mayt_Nmm": "1535008.5",
+        "ratio_H1.1-1": "0.79946828711536883709",
+        "ratio_H1.1-2": "0.99785958625183254602",
+        "governing_ratio": "0.99785958625183254602",
+        "governing": "H1.1-2",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "valores no exactos, Fy bajo: gobierna H1.1-2"
+    },
+    {
+      "id": "H1.1-16",
+      "provision": "H1.1",
+      "equations": [
+        "H1.1-1",
+        "H1.1-2",
+        "H1.1-3b"
+      ],
+      "pages": [
+        69,
+        70
+      ],
+      "inputs": {
+        "Tu_N": "-10000",
+        "Mux_Nmm": "2484000",
+        "Muy_Nmm": "310500",
+        "Ta_N": "150000",
+        "Max_Nmm": "4968000",
+        "May_Nmm": "1242000",
+        "Sftx_mm3": "20000",
+        "Sfty_mm3": "5000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "T no es de tracción: H1.1 cubre tracción axial con flexión (p. 69); la compresión va por H1.2 (p. 70)"
+      },
+      "note": "axial de compresión: fuera de H1.1"
+    }
+  ]
+}

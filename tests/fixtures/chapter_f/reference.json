@@ -1,0 +1,556 @@
+{
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones F2 (p. 48), F2.1 solo My (pp. 48-49) y F2.2 (pp. 50-51). Solo LRFD.",
+  "units": {
+    "force": "N",
+    "length": "mm",
+    "stress": "MPa",
+    "moment": "N·mm",
+    "ratio": "1"
+  },
+  "cases": [
+    {
+      "id": "F2.1-01",
+      "provision": "F2.1",
+      "equations": [
+        "F2.1-2"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sf_mm3": "6400",
+        "Fy_MPa": "230"
+      },
+      "expected": {
+        "My_Nmm": "1472000"
+      },
+      "note": "C pequeño, Fy bajo"
+    },
+    {
+      "id": "F2.1-02",
+      "provision": "F2.1",
+      "equations": [
+        "F2.1-2"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sf_mm3": "12750",
+        "Fy_MPa": "275"
+      },
+      "expected": {
+        "My_Nmm": "3506250"
+      },
+      "note": "C mediano"
+    },
+    {
+      "id": "F2.1-03",
+      "provision": "F2.1",
+      "equations": [
+        "F2.1-2"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "My_Nmm": "6900000"
+      },
+      "note": "mismo Sf y Fy que varios casos de F2.2"
+    },
+    {
+      "id": "F2.1-04",
+      "provision": "F2.1",
+      "equations": [
+        "F2.1-2"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sf_mm3": "33480.5",
+        "Fy_MPa": "340"
+      },
+      "expected": {
+        "My_Nmm": "11383370"
+      },
+      "note": "Sf con decimales"
+    },
+    {
+      "id": "F2.1-05",
+      "provision": "F2.1",
+      "equations": [
+        "F2.1-2"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sf_mm3": "58125",
+        "Fy_MPa": "380"
+      },
+      "expected": {
+        "My_Nmm": "22087500"
+      },
+      "note": "Z de 3 mm"
+    },
+    {
+      "id": "F2.1-06",
+      "provision": "F2.1",
+      "equations": [
+        "F2.1-2"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sf_mm3": "41260.75",
+        "Fy_MPa": "450"
+      },
+      "expected": {
+        "My_Nmm": "18567337.5"
+      },
+      "note": "Sf con decimales"
+    },
+    {
+      "id": "F2.1-07",
+      "provision": "F2.1",
+      "equations": [
+        "F2.1-2"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sf_mm3": "27300",
+        "Fy_MPa": "550"
+      },
+      "expected": {
+        "My_Nmm": "15015000"
+      },
+      "note": "acero de alta resistencia"
+    },
+    {
+      "id": "F2.1-08",
+      "provision": "F2.1",
+      "equations": [
+        "F2.1-2"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sf_mm3": "2185.4",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "My_Nmm": "753963"
+      },
+      "note": "módulo pequeño, eje débil"
+    },
+    {
+      "id": "F2.2-01",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "828000000"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "8259300",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "7433370"
+      },
+      "note": "Mcre = 100 Mp: Mne tiende a Mp y supera My (sin tope My)"
+    },
+    {
+      "id": "F2.2-02",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "12420001"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "6900000.111111102165",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "6210000.0999999919485"
+      },
+      "note": "Mne justo por encima de My"
+    },
+    {
+      "id": "F2.2-03",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "12420000"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "6900000",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "6210000"
+      },
+      "note": "Mcre = 1.5 Mp con Zf/Sf = 1.2: Mne = My exacto"
+    },
+    {
+      "id": "F2.2-04",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "12419999"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "6899999.8888888799427",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "6209999.8999999919485"
+      },
+      "note": "Mne justo por debajo de My"
+    },
+    {
+      "id": "F2.2-05",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "33000",
+        "Zf_mm3": "38500",
+        "Fy_MPa": "340",
+        "Mcre_Nmm": "13090000"
+      },
+      "expected": {
+        "My_Nmm": "11220000",
+        "Mp_Nmm": "13090000",
+        "Mne_Nmm": "9817500",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "8835750"
+      },
+      "note": "Mcre = Mp: Mne = 0.75 Mp"
+    },
+    {
+      "id": "F2.2-06",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "27300",
+        "Zf_mm3": "31850.5",
+        "Fy_MPa": "550",
+        "Mcre_Nmm": "14300000"
+      },
+      "expected": {
+        "My_Nmm": "15015000",
+        "Mp_Nmm": "17517775",
+        "Mne_Nmm": "12152872.186177884615",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "10937584.967560096154"
+      },
+      "note": "relación Mcre/Mp no exacta, F2.2-1"
+    },
+    {
+      "id": "F2.2-07",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "4140001"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "4140000.9999997584542",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "3726000.8999997826087"
+      },
+      "note": "justo por encima de Mcre = 0.5 Mp (F2.2-1)"
+    },
+    {
+      "id": "F2.2-08",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-2",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "4140000"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "4140000",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "3726000"
+      },
+      "note": "transición exacta Mcre = 0.5 Mp: el signo <= asigna F2.2-2"
+    },
+    {
+      "id": "F2.2-09",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-2",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "4139999"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "4139999",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "3725999.1"
+      },
+      "note": "justo por debajo de Mcre = 0.5 Mp (F2.2-2)"
+    },
+    {
+      "id": "F2.2-10",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-2",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "6400",
+        "Zf_mm3": "7480",
+        "Fy_MPa": "230",
+        "Mcre_Nmm": "395000"
+      },
+      "expected": {
+        "My_Nmm": "1472000",
+        "Mp_Nmm": "1720400",
+        "Mne_Nmm": "395000",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "355500"
+      },
+      "note": "pandeo elástico: Mne = Mcre (F2.2-2)"
+    },
+    {
+      "id": "F2.2-11",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "4222800"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "4221176.4705882352941",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "3799058.8235294117647"
+      },
+      "note": "Mcre/Mp = 0.51, 2 % por encima de la transición (F2.2-1)"
+    },
+    {
+      "id": "F2.2-12",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "33000",
+        "Zf_mm3": "38500",
+        "Fy_MPa": "340",
+        "Mcre_Nmm": "7068600"
+      },
+      "expected": {
+        "My_Nmm": "11220000",
+        "Mp_Nmm": "13090000",
+        "Mne_Nmm": "7029814.8148148148148",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "6326833.3333333333333"
+      },
+      "note": "Mcre/Mp = 0.54, 8 % por encima de la transición (F2.2-1)"
+    },
+    {
+      "id": "F2.2-13",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-1",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "20000",
+        "Zf_mm3": "24000",
+        "Fy_MPa": "345",
+        "Mcre_Nmm": "4719600"
+      },
+      "expected": {
+        "My_Nmm": "6900000",
+        "Mp_Nmm": "8280000",
+        "Mne_Nmm": "4648421.0526315789474",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "4183578.9473684210526"
+      },
+      "note": "Mcre/Mp = 0.57, 14 % por encima de la transición (F2.2-1)"
+    },
+    {
+      "id": "F2.2-14",
+      "provision": "F2.2",
+      "equations": [
+        "F2.1-2",
+        "F2.2-2",
+        "F2.2-3"
+      ],
+      "pages": [
+        48,
+        50,
+        51
+      ],
+      "inputs": {
+        "Sf_mm3": "33000",
+        "Zf_mm3": "38500",
+        "Fy_MPa": "340",
+        "Mcre_Nmm": "6283200"
+      },
+      "expected": {
+        "My_Nmm": "11220000",
+        "Mp_Nmm": "13090000",
+        "Mne_Nmm": "6283200",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "5654880"
+      },
+      "note": "Mcre/Mp = 0.48, 4 % por debajo de la transición (F2.2-2)"
+    }
+  ]
+}

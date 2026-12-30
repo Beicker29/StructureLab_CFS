@@ -1,0 +1,524 @@
+{
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones E2 (p. 43), E3 (p. 44) y E3.2 (p. 45). Solo LRFD.",
+  "units": {
+    "force": "N",
+    "length": "mm",
+    "stress": "MPa",
+    "moment": "N·mm",
+    "ratio": "1"
+  },
+  "cases": [
+    {
+      "id": "E2-01",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-2",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "480",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "5520"
+      },
+      "expected": {
+        "lambda_c": "0.25",
+        "Fn_MPa": "336.0920296751709052",
+        "Pne_N": "161324.1742440820345",
+        "phi_c": "0.85",
+        "phi_Pne_N": "137125.54810746972932"
+      },
+      "note": "lambda_c = 0.25: columna corta, Fn cercano a Fy (E2-2)"
+    },
+    {
+      "id": "E2-02",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-2",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "250",
+        "Fy_MPa": "230",
+        "Fcre_MPa": "920"
+      },
+      "expected": {
+        "lambda_c": "0.5",
+        "Fn_MPa": "207.14970035475453391",
+        "Pne_N": "51787.425088688633478",
+        "phi_c": "0.85",
+        "phi_Pne_N": "44019.311325385338457"
+      },
+      "note": "lambda_c = 0.5 (E2-2)"
+    },
+    {
+      "id": "E2-03",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-2",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "612.5",
+        "Fy_MPa": "340",
+        "Fcre_MPa": "340"
+      },
+      "expected": {
+        "lambda_c": "1",
+        "Fn_MPa": "223.72",
+        "Pne_N": "137028.5",
+        "phi_c": "0.85",
+        "phi_Pne_N": "116474.225"
+      },
+      "note": "lambda_c = 1: Fn = 0.658 Fy (E2-2)"
+    },
+    {
+      "id": "E2-04",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-2",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "935",
+        "Fy_MPa": "550",
+        "Fcre_MPa": "310"
+      },
+      "expected": {
+        "lambda_c": "1.331988569165327625",
+        "Fn_MPa": "261.73406043069859182",
+        "Pne_N": "244721.34650270318336",
+        "phi_c": "0.85",
+        "phi_Pne_N": "208013.14452729770585"
+      },
+      "note": "lambda_c no exacto, acero de alta resistencia (E2-2)"
+    },
+    {
+      "id": "E2-05",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-2",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "450",
+        "Fcre_MPa": "200.01"
+      },
+      "expected": {
+        "lambda_c": "1.4999625014061914088",
+        "Fn_MPa": "175.48549415394887381",
+        "Pne_N": "87742.747076974436904",
+        "phi_c": "0.85",
+        "phi_Pne_N": "74581.335015428271368"
+      },
+      "note": "justo por debajo de lambda_c = 1.5 (E2-2)"
+    },
+    {
+      "id": "E2-06",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-2",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "450",
+        "Fcre_MPa": "200"
+      },
+      "expected": {
+        "lambda_c": "1.5",
+        "Fn_MPa": "175.47723169120945178",
+        "Pne_N": "87738.61584560472589",
+        "phi_c": "0.85",
+        "phi_Pne_N": "74577.823468764017007"
+      },
+      "note": "transición exacta lambda_c = 1.5: el signo <= asigna E2-2"
+    },
+    {
+      "id": "E2-07",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-3",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "450",
+        "Fcre_MPa": "199.99"
+      },
+      "expected": {
+        "lambda_c": "1.5000375014063085963",
+        "Fn_MPa": "175.39123",
+        "Pne_N": "87695.615",
+        "phi_c": "0.85",
+        "phi_Pne_N": "74541.27275"
+      },
+      "note": "justo por encima de lambda_c = 1.5 (E2-3); las ramas no son continuas"
+    },
+    {
+      "id": "E2-08",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-3",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "720",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "86.25"
+      },
+      "expected": {
+        "lambda_c": "2",
+        "Fn_MPa": "75.64125",
+        "Pne_N": "54461.7",
+        "phi_c": "0.85",
+        "phi_Pne_N": "46292.445"
+      },
+      "note": "lambda_c = 2 (E2-3)"
+    },
+    {
+      "id": "E2-09",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-3",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "318.4",
+        "Fy_MPa": "550",
+        "Fcre_MPa": "97.3"
+      },
+      "expected": {
+        "lambda_c": "2.3775240820093557149",
+        "Fn_MPa": "85.3321",
+        "Pne_N": "27169.74064",
+        "phi_c": "0.85",
+        "phi_Pne_N": "23094.279544"
+      },
+      "note": "lambda_c no exacto, acero de alta resistencia (E2-3)"
+    },
+    {
+      "id": "E2-10",
+      "provision": "E2",
+      "equations": [
+        "E2-1",
+        "E2-3",
+        "E2-4"
+      ],
+      "pages": [
+        43
+      ],
+      "inputs": {
+        "Ag_mm2": "250",
+        "Fy_MPa": "230",
+        "Fcre_MPa": "14.375"
+      },
+      "expected": {
+        "lambda_c": "4",
+        "Fn_MPa": "12.606875",
+        "Pne_N": "3151.71875",
+        "phi_c": "0.85",
+        "phi_Pne_N": "2678.9609375"
+      },
+      "note": "lambda_c = 4: columna muy esbelta; E2 no declara límite superior (E2-3)"
+    },
+    {
+      "id": "E3.2-01",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "150000",
+        "Pcrl_N": "2400000"
+      },
+      "expected": {
+        "lambda_l": "0.25",
+        "Pnl_uncapped_N": "175105.74018126888218",
+        "Pnl_N": "150000",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "127500"
+      },
+      "note": "lambda_l = 0.25: tope Pne activo"
+    },
+    {
+      "id": "E3.2-02",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "200000",
+        "Pcrl_N": "430001"
+      },
+      "expected": {
+        "lambda_l": "0.68199354645518285818",
+        "Pnl_uncapped_N": "200000.07407393690012",
+        "Pnl_N": "200000",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "170000"
+      },
+      "note": "justo antes del fin del tope: tope Pne activo"
+    },
+    {
+      "id": "E3.2-03",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "200000",
+        "Pcrl_N": "430000"
+      },
+      "expected": {
+        "lambda_l": "0.68199433947047349512",
+        "Pnl_uncapped_N": "200000",
+        "Pnl_N": "200000",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "170000"
+      },
+      "note": "fin exacto del tope: lambda_l² = 20/43, 1.2(1+0.10x) = 1+0.55x, Pnl = Pne"
+    },
+    {
+      "id": "E3.2-04",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "200000",
+        "Pcrl_N": "429999"
+      },
+      "expected": {
+        "lambda_l": "0.68199513248853046929",
+        "Pnl_uncapped_N": "199999.92592578875146",
+        "Pnl_N": "199999.92592578875146",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "169999.93703692043874"
+      },
+      "note": "justo después del fin del tope: tope inactivo"
+    },
+    {
+      "id": "E3.2-05",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "160000",
+        "Pcrl_N": "160000"
+      },
+      "expected": {
+        "lambda_l": "1",
+        "Pnl_uncapped_N": "136258.06451612903226",
+        "Pnl_N": "136258.06451612903226",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "115819.35483870967742"
+      },
+      "note": "lambda_l = 1: Pnl = 1.2 Pne (1.10/1.55)"
+    },
+    {
+      "id": "E3.2-06",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "237500",
+        "Pcrl_N": "88350"
+      },
+      "expected": {
+        "lambda_l": "1.6395645894598823911",
+        "Pnl_uncapped_N": "145900.21691973969631",
+        "Pnl_N": "145900.21691973969631",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "124015.18438177874187"
+      },
+      "note": "lambda_l no exacto, tope inactivo"
+    },
+    {
+      "id": "E3.2-07",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "90000",
+        "Pcrl_N": "10000"
+      },
+      "expected": {
+        "lambda_l": "3",
+        "Pnl_uncapped_N": "34487.394957983193277",
+        "Pnl_N": "34487.394957983193277",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "29314.285714285714286"
+      },
+      "note": "lambda_l = 3"
+    },
+    {
+      "id": "E3.2-08",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "200000",
+        "Pcrl_N": "8001"
+      },
+      "expected": {
+        "lambda_l": "4.9996875292938235759",
+        "Pnl_uncapped_N": "56950.703807594850891",
+        "Pnl_N": "56950.703807594850891",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "48408.098236455623257"
+      },
+      "note": "justo por debajo de lambda_l = 5: válido"
+    },
+    {
+      "id": "E3.2-09",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "200000",
+        "Pcrl_N": "8000"
+      },
+      "expected": {
+        "lambda_l": "5",
+        "Pnl_uncapped_N": "56949.152542372881356",
+        "Pnl_N": "56949.152542372881356",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "48406.779661016949153"
+      },
+      "note": "lambda_l = 5 exacto: válido por el signo <="
+    },
+    {
+      "id": "E3.2-10",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "200000",
+        "Pcrl_N": "7999"
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "lambda_l > 5: la Ec. E3.2-1 solo se da para lambda_l <= 5 (E3.2, p. 45)",
+        "lambda_l": "5.0003125292999270916",
+        "lambda_l_limit": "5"
+      },
+      "note": "justo por encima de lambda_l = 5: fuera de validez"
+    },
+    {
+      "id": "E3.2-11",
+      "provision": "E3.2",
+      "equations": [
+        "E3.2-1",
+        "E3.2-2"
+      ],
+      "pages": [
+        44,
+        45
+      ],
+      "inputs": {
+        "Pne_N": "180000",
+        "Pcrl_N": "5000"
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "lambda_l > 5: la Ec. E3.2-1 solo se da para lambda_l <= 5 (E3.2, p. 45)",
+        "lambda_l": "6",
+        "lambda_l_limit": "5"
+      },
+      "note": "lambda_l = 6: fuera de validez"
+    }
+  ]
+}

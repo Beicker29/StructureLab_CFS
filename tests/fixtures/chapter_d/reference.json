@@ -1,0 +1,292 @@
+{
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones D1, D2 y D3 (p. 42). Solo LRFD.",
+  "units": {
+    "force": "N",
+    "length": "mm",
+    "stress": "MPa",
+    "moment": "N·mm",
+    "ratio": "1"
+  },
+  "cases": [
+    {
+      "id": "D-01",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "250",
+        "Anet_mm2": "250",
+        "Fy_MPa": "230",
+        "Fu_MPa": "310"
+      },
+      "expected": {
+        "Tn_D2_N": "57500",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "51750",
+        "Tn_D3_N": "77500",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "58125",
+        "phi_Tn_N": "51750",
+        "governing": "D2"
+      },
+      "note": "Anet = Ag, Fu/Fy > 1.2: gobierna fluencia"
+    },
+    {
+      "id": "D-02",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "612.5",
+        "Anet_mm2": "580.25",
+        "Fy_MPa": "340",
+        "Fu_MPa": "450"
+      },
+      "expected": {
+        "Tn_D2_N": "208250",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "187425",
+        "Tn_D3_N": "261112.5",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "195834.375",
+        "phi_Tn_N": "187425",
+        "governing": "D2"
+      },
+      "note": "área neta algo reducida: gobierna fluencia"
+    },
+    {
+      "id": "D-03",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "935",
+        "Anet_mm2": "935",
+        "Fy_MPa": "380",
+        "Fu_MPa": "480"
+      },
+      "expected": {
+        "Tn_D2_N": "355300",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "319770",
+        "Tn_D3_N": "448800",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "336600",
+        "phi_Tn_N": "319770",
+        "governing": "D2"
+      },
+      "note": "Anet = Ag, 3 mm: gobierna fluencia"
+    },
+    {
+      "id": "D-04",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Anet_mm2": "460.01",
+        "Fy_MPa": "345",
+        "Fu_MPa": "450"
+      },
+      "expected": {
+        "Tn_D2_N": "172500",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "155250",
+        "Tn_D3_N": "207004.5",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "155253.375",
+        "phi_Tn_N": "155250",
+        "governing": "D2"
+      },
+      "note": "justo del lado de fluencia del empate"
+    },
+    {
+      "id": "D-05",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Anet_mm2": "460",
+        "Fy_MPa": "345",
+        "Fu_MPa": "450"
+      },
+      "expected": {
+        "Tn_D2_N": "172500",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "155250",
+        "Tn_D3_N": "207000",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "155250",
+        "phi_Tn_N": "155250",
+        "governing": "D2=D3"
+      },
+      "note": "empate exacto: 0.90 Ag Fy = 0.75 Anet Fu"
+    },
+    {
+      "id": "D-06",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Anet_mm2": "459.99",
+        "Fy_MPa": "345",
+        "Fu_MPa": "450"
+      },
+      "expected": {
+        "Tn_D2_N": "172500",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "155250",
+        "Tn_D3_N": "206995.5",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "155246.625",
+        "phi_Tn_N": "155246.625",
+        "governing": "D3"
+      },
+      "note": "justo del lado de rotura del empate"
+    },
+    {
+      "id": "D-07",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "720",
+        "Anet_mm2": "720",
+        "Fy_MPa": "350",
+        "Fu_MPa": "420"
+      },
+      "expected": {
+        "Tn_D2_N": "252000",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "226800",
+        "Tn_D3_N": "302400",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "226800",
+        "phi_Tn_N": "226800",
+        "governing": "D2=D3"
+      },
+      "note": "Anet = Ag y Fu/Fy = 1.2: empate exacto sin perforaciones"
+    },
+    {
+      "id": "D-08",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "480",
+        "Anet_mm2": "480",
+        "Fy_MPa": "550",
+        "Fu_MPa": "570"
+      },
+      "expected": {
+        "Tn_D2_N": "264000",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "237600",
+        "Tn_D3_N": "273600",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "205200",
+        "phi_Tn_N": "205200",
+        "governing": "D3"
+      },
+      "note": "Anet = Ag y Fu/Fy < 1.2: gobierna rotura aun sin perforaciones"
+    },
+    {
+      "id": "D-09",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "612.5",
+        "Anet_mm2": "430.75",
+        "Fy_MPa": "340",
+        "Fu_MPa": "450"
+      },
+      "expected": {
+        "Tn_D2_N": "208250",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "187425",
+        "Tn_D3_N": "193837.5",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "145378.125",
+        "phi_Tn_N": "145378.125",
+        "governing": "D3"
+      },
+      "note": "área neta muy reducida: gobierna rotura"
+    },
+    {
+      "id": "D-10",
+      "provision": "D2, D3",
+      "equations": [
+        "D2-1",
+        "D3-1"
+      ],
+      "pages": [
+        42
+      ],
+      "inputs": {
+        "Ag_mm2": "318.4",
+        "Anet_mm2": "262.9",
+        "Fy_MPa": "275",
+        "Fu_MPa": "380"
+      },
+      "expected": {
+        "Tn_D2_N": "87560",
+        "phi_t_D2": "0.9",
+        "phi_Tn_D2_N": "78804",
+        "Tn_D3_N": "99902",
+        "phi_t_D3": "0.75",
+        "phi_Tn_D3_N": "74926.5",
+        "phi_Tn_N": "74926.5",
+        "governing": "D3"
+      },
+      "note": "reducción moderada: gobierna rotura por poco margen"
+    }
+  ]
+}

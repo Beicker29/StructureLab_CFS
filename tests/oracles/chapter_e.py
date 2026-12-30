@@ -1,0 +1,96 @@
+"""Oráculo del Capítulo E de AISI S100-24: E2 (fluencia y pandeo global) y E3.2 (pandeo local, DSM).
+
+Miembros sin agujeros, LRFD. Fcre y Pcrl son datos: el Apéndice 2 no se calcula aquí.
+"""
+
+from decimal import Decimal as D
+
+from _common import case, write_reference
+
+PHI_C = D("0.85")  # E2, p. 43 y E3, p. 44: φc = 0.85 (LRFD)
+LAMBDA_L_MAX = D(5)  # E3.2, p. 45: "as follows for λl ≤ 5"
+
+
+def e2(ag, fy, fcre):
+    """Sección E2, Ecs. E2-1 a E2-4, p. 43.
+
+    λc = sqrt(Fy/Fcre) (E2-4); λc ≤ 1.5: Fn = 0.658^(λc²) Fy (E2-2);
+    λc > 1.5: Fn = (0.877/λc²) Fy (E2-3); Pne = Ag Fn (E2-1).
+    """
+    lambda_c = (fy / fcre).sqrt()
+    if lambda_c <= D("1.5"):
+        branch = "E2-2"
+        fn = D("0.658") ** (lambda_c**2) * fy
+    else:
+        branch = "E2-3"
+        fn = D("0.877") / lambda_c**2 * fy
+    pne = ag * fn
+    return branch, {"lambda_c": lambda_c, "Fn_MPa": fn, "Pne_N": pne, "phi_c": PHI_C, "phi_Pne_N": PHI_C * pne}
+
+
+def e3_2(pne, pcrl):
+    """Sección E3.2, Ecs. E3.2-1 y E3.2-2, p. 45; φc en E3, p. 44.
+
+    λl = sqrt(Pne/Pcrl) (E3.2-2); Pnl = 1.2 Pne (1 + 0.10 λl²)/(1 + 0.55 λl²) ≤ Pne (E3.2-1), para λl ≤ 5.
+    """
+    lambda_l = (pne / pcrl).sqrt()
+    if lambda_l > LAMBDA_L_MAX:
+        return {
+            "out_of_scope": True,
+            "reason": "lambda_l > 5: la Ec. E3.2-1 solo se da para lambda_l <= 5 (E3.2, p. 45)",
+            "lambda_l": lambda_l,
+            "lambda_l_limit": LAMBDA_L_MAX,
+        }
+    uncapped = D("1.2") * pne * (1 + D("0.10") * lambda_l**2) / (1 + D("0.55") * lambda_l**2)
+    pnl = min(uncapped, pne)
+    return {
+        "lambda_l": lambda_l,
+        "Pnl_uncapped_N": uncapped,
+        "Pnl_N": pnl,
+        "phi_c": PHI_C,
+        "phi_Pnl_N": PHI_C * pnl,
+    }
+
+
+E2_CASES = [
+    ("E2-01", "480", "345", "5520", "lambda_c = 0.25: columna corta, Fn cercano a Fy (E2-2)"),
+    ("E2-02", "250", "230", "920", "lambda_c = 0.5 (E2-2)"),
+    ("E2-03", "612.5", "340", "340", "lambda_c = 1: Fn = 0.658 Fy (E2-2)"),
+    ("E2-04", "935", "550", "310", "lambda_c no exacto, acero de alta resistencia (E2-2)"),
+    ("E2-05", "500", "450", "200.01", "justo por debajo de lambda_c = 1.5 (E2-2)"),
+    ("E2-06", "500", "450", "200", "transición exacta lambda_c = 1.5: el signo <= asigna E2-2"),
+    ("E2-07", "500", "450", "199.99", "justo por encima de lambda_c = 1.5 (E2-3); las ramas no son continuas"),
+    ("E2-08", "720", "345", "86.25", "lambda_c = 2 (E2-3)"),
+    ("E2-09", "318.4", "550", "97.3", "lambda_c no exacto, acero de alta resistencia (E2-3)"),
+    ("E2-10", "250", "230", "14.375", "lambda_c = 4: columna muy esbelta; E2 no declara límite superior (E2-3)"),
+]
+
+E3_2_CASES = [
+    ("E3.2-01", "150000", "2400000", "lambda_l = 0.25: tope Pne activo"),
+    ("E3.2-02", "200000", "430001", "justo antes del fin del tope: tope Pne activo"),
+    ("E3.2-03", "200000", "430000", "fin exacto del tope: lambda_l² = 20/43, 1.2(1+0.10x) = 1+0.55x, Pnl = Pne"),
+    ("E3.2-04", "200000", "429999", "justo después del fin del tope: tope inactivo"),
+    ("E3.2-05", "160000", "160000", "lambda_l = 1: Pnl = 1.2 Pne (1.10/1.55)"),
+    ("E3.2-06", "237500", "88350", "lambda_l no exacto, tope inactivo"),
+    ("E3.2-07", "90000", "10000", "lambda_l = 3"),
+    ("E3.2-08", "200000", "8001", "justo por debajo de lambda_l = 5: válido"),
+    ("E3.2-09", "200000", "8000", "lambda_l = 5 exacto: válido por el signo <="),
+    ("E3.2-10", "200000", "7999", "justo por encima de lambda_l = 5: fuera de validez"),
+    ("E3.2-11", "180000", "5000", "lambda_l = 6: fuera de validez"),
+]
+
+
+def build():
+    cases = []
+    for case_id, ag, fy, fcre, note in E2_CASES:
+        inputs = {"Ag_mm2": D(ag), "Fy_MPa": D(fy), "Fcre_MPa": D(fcre)}
+        branch, expected = e2(*inputs.values())
+        cases.append(case(case_id, "E2", ["E2-1", branch, "E2-4"], [43], inputs, expected, note))
+    for case_id, pne, pcrl, note in E3_2_CASES:
+        inputs = {"Pne_N": D(pne), "Pcrl_N": D(pcrl)}
+        cases.append(case(case_id, "E3.2", ["E3.2-1", "E3.2-2"], [44, 45], inputs, e3_2(*inputs.values()), note))
+    return cases
+
+
+if __name__ == "__main__":
+    write_reference("chapter_e", "Secciones E2 (p. 43), E3 (p. 44) y E3.2 (p. 45)", build())

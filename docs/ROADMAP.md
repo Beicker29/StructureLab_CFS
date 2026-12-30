@@ -15,10 +15,9 @@ externo documentado y su `docs/chapter-<x>.md` actualizado. Unidades: mm, MPa, k
 | M7 EWM | Apéndice 1 (1.1, 1.1.2, 1.2, 1.3), E3.1, F2.1, F3.1; `method: EWM` y `both`. Sin 1.4, F2.1.1 ni F3.1.1 (M7-2, M7-3); flexión sobre y solo por DSM (M7-1) | Oráculo del Apéndice 1; contraste DSM frente a EWM documentado | Implementado (2026-12-30), con el [contraste DSM frente a EWM](comparison-dsm-ewm.md). Oráculo en espera ([chapter-appendix-1](chapter-appendix-1.md)) |
 | M8 FSM y torsión | `buckling/fsm.py` (extra `[fsm]`), G8 y H4 por bimomento | Paridad con CUFSM; oráculo G8/H4 | |
 
-**Oráculos en espera (decisión del usuario, 2026-11-03):** hasta nuevo aviso, los hitos se
-implementan sin oráculo independiente; el oráculo y el contraste con el Manual AISI se harán
-cuando el usuario suba el documento. Mientras tanto ningún hito se marca como cerrado, solo
-como implementado.
+**Oráculos (decisión del usuario, 2026-12-30):** la espera de DC-10 quedó levantada. Los oráculos de M1 a M7 se escriben por
+grupos, en el orden de DC-10 ([decisions.md](decisions.md)). El primero (E2, E3.2, F2.2, D2, D3 y H1.1) está en verde: 69 casos. "En espera" en la tabla significa que el oráculo de ese hito
+todavía no está. Ningún hito se marca como cerrado hasta que su oráculo esté en verde.
 
 **Por revisar (usuario, 2026-12-30), sin hito asignado:** combinaciones de ETABS con condición de construcción,
 incendio o sobrerresistencia. Hoy se omiten con una advertencia (ET-4, [etabs.md](etabs.md)); falta decidir si

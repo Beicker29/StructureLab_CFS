@@ -6,7 +6,7 @@
 | Comprobación | `domain/tension.py` |
 | Obligaciones de D1 | `domain/coverage.py` |
 
-**Estado:** implementado (2026-12-30). **Pendiente:** oráculo D, en espera (DC-10).
+**Estado:** implementado (2026-12-30). **Oráculo:** D2 y D3 en verde, 10 casos (`tests/oracles/chapter_d.py`, DC-10).
 
 ## Base normativa (transcrita de la imagen de la p. 42)
 

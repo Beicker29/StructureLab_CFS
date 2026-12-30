@@ -12,7 +12,7 @@ efectivo están en [chapter-appendix-1.md](chapter-appendix-1.md).
 | Validación A3.1.1 del material | `materials.py` |
 
 **Estado:** implementado (2026-11-03).
-**Pendiente:** oráculo E y ejemplos DSM del Manual, en espera (DC-10).
+**Oráculo:** E2 y E3.2 en verde, 21 casos (`tests/oracles/chapter_e.py`, DC-10). **Pendiente:** el de E4 y los ejemplos DSM del Manual.
 **EWM (E3.1):** implementado en M7. E2 y E4 son comunes a los dos métodos.
 
 ## Base normativa (transcrita de las imágenes de las páginas)
@@ -64,7 +64,7 @@ efectivo están en [chapter-appendix-1.md](chapter-appendix-1.md).
    - Si λ > 5, `OUT_OF_METHOD_SCOPE`.
 4. **Resultado.** φcPn con Pn = min(Pne, Pnℓ, Pnd); razón = Pu/φcPn; `PASS` si la razón es ≤ 1.
 
-## Verificación (sin oráculo)
+## Verificación propia
 
 | Prueba | Qué comprueba |
 | --- | --- |
@@ -79,4 +79,4 @@ Las pruebas del motor usan un doble de prueba del material: Fu = 1,3·Fy y elong
 ## Pendiente
 
 - **Fu y elongación:** cargados el 2026-12-30 de fuentes secundarias (ver `Fu_elongation_source`); falta confirmarlos contra las normas ASTM vigentes.
-- Oráculo E y ejemplos DSM del Manual (DC-10).
+- Oráculo de E4 y ejemplos DSM del Manual (DC-10).

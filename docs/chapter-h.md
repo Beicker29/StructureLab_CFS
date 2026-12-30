@@ -11,7 +11,7 @@ Interacción de miembros C y Z con labio, AISI S100-24, LRFD.
 | Memoria (M6-5) | `reporting/`: `document.py` (contenido), `development.py` (desarrollo de cada comprobación), `text.py`, `pdf.py`, `glossary.py` |
 
 **Estado:** interacción y memoria implementadas (2026-12-30).
-**Pendiente:** oráculo H (DC-10).
+**Oráculo:** H1.1 en verde, 16 casos (`tests/oracles/chapter_h.py`, DC-10). **Pendiente:** el de H1.2, H2 y H3.
 
 ## Base normativa (transcrita de las imágenes de las páginas)
 
@@ -66,7 +66,7 @@ extremos del elemento no hay salto y Pw es el |V2| de la fila.
 
 **Responsabilidad del analista:** reducción de rigidez e imperfecciones (o cargas nocionales) en el modelo de ETABS (C1.1.1.2 y C1.1.1.3).
 
-## Verificación (sin oráculo)
+## Verificación propia
 
 - Pruebas en `tests/test_interaction.py`: ecuaciones a mano, H1.1 cuando gobierna cada ecuación, B1 en los dos ejes,
   inestabilidad y bloqueos.

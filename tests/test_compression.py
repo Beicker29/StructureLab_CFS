@@ -1,6 +1,6 @@
 """Compression by DSM (M3), AISI S100-24 Chapter E.
 
-No independent oracle yet (DC-10): hand checks of the transcribed equations, limiting cases,
+The oracle of E2 and E3.2 is in test_oracles.py; E4 has none yet (DC-10): hand checks of the transcribed equations, limiting cases,
 applicability and statuses. The engine tests use a material test double (conftest.validated_material).
 """
 import math
