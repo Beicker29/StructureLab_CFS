@@ -1,0 +1,156 @@
+"""Flexure check, AISI S100-24 Chapter F (milestone M4): Direct Strength Method.
+
+F1 (p. 48): φbMn is the smallest of F2.2 (yielding and global), F3.2 (local) and F4 (distortional).
+Elastic critical moments come from buckling/ (M2); EWM (F2.1, F3.1) arrives with milestone M7.
+Decisions D-F1 to D-F6 in docs/chapter-f.md:
+- D-F1: Chapter F applies to a member loaded through the shear center or restrained against twisting
+  (p. 48); the user states it in `flexure.twisting_prevented`. Missing → INCOMPLETE; false → H4 (M8).
+- D-F2: Muy > 0 puts the lip tips of the C in compression, Muy < 0 its web; the Z about y is out of
+  the analytical scope (D8).
+- D-F4: αs per the User Notes of pp. 53 and 55 (ALPHA_S below).
+"""
+from typing import Any
+
+from ..codes.aisi_s100_24 import flexure as f
+from ..errors import IncompleteDataError, OutOfMethodScopeError, RuleNotImplementedError
+from ..models import Check, Status
+from . import DesignContext, applicability, coverage
+
+CHAPTER = "F"
+
+# bending case -> (αs local F3.2, αs distortional F4, reason); User Notes pp. 53 and 55 (D-F4)
+ALPHA_S = {
+    "flexure_x": (1.0, 1.0, "flange/web corners at the extreme compression fiber do not translate (User Notes pp. 53, 55)"),
+    "flexure_y_tips_compression": (1.0, 0.0, "local: flange/lip corners at the extreme compression fiber do not translate "
+                                             "(p. 53); distortional: those corners translate (p. 55)"),
+    "flexure_y_web_compression": (1.0, 1.0, "web/flange corners at the extreme compression fiber do not translate "
+                                            "(User Notes pp. 53, 55)"),
+}
+
+
+def _case(ctx: DesignContext, check: str, demand: float) -> str:
+    """Bending case, which names the buckling block and the Table B4.1-1 rows (D-F2, D-F5)."""
+    if check == "flexure_x":
+        return "flexure_x"
+    if ctx.section.shape != "C_LIPPED":
+        raise RuleNotImplementedError("flexure of the Z about the y-axis is outside the analytical scope (D8)",
+                                      details={"decision": "D8"})
+    return "flexure_y_tips_compression" if demand > 0 else "flexure_y_web_compression"
+
+
+def _geometry(ctx: DesignContext, case: str) -> dict[str, float]:
+    """Sf (first yield), Zf, d and yc for My, Mp and βs (F2.1-2, F2.2-3, F3.2-4)."""
+    p, dims = ctx.section.properties, ctx.section.dimensions
+    if case == "flexure_x":
+        return {"Sf": p["Sx"], "Zf": p["Zx"], "d": dims["H"], "yc": dims["H"] / 2}
+    sf = min(p["Sy_web"], p["Sy_tip"])                       # extreme fiber in first yielding: the farthest one
+    yc = dims["B"] - p["xcent"] if case == "flexure_y_tips_compression" else p["xcent"]
+    return {"Sf": sf, "Zf": p["Zy"], "d": dims["B"], "yc": yc}
+
+
+def _critical(ctx: DesignContext, case: str, mode: str) -> dict[str, Any]:
+    """Elastic critical moment of a mode, or the blocking error that buckling/ recorded for it."""
+    if "error" in ctx.buckling:
+        raise IncompleteDataError("elastic buckling is not available", details={"buckling": ctx.buckling["error"]})
+    item = ctx.buckling[case][mode]
+    if "error" in item:
+        raise IncompleteDataError(f"elastic {mode} buckling is not available", details={"buckling": item["error"]})
+    return item
+
+
+def _twisting_condition(ctx: DesignContext) -> dict[str, Any] | None:
+    """D-F1: the error that keeps the check INCOMPLETE, or None when the user states the condition of Chapter F."""
+    flexure = ctx.member.flexure
+    stated = None if flexure is None else flexure.twisting_prevented
+    if stated is None:
+        return IncompleteDataError("Chapter F needs the member loaded through the shear center or restrained against "
+                                   "twisting (p. 48): state it in flexure.twisting_prevented",
+                                   details={"missing": ["flexure.twisting_prevented"], "decision": "D-F1"}).to_dict()
+    if not stated:
+        return RuleNotImplementedError("bending with torsion needs Section H4 (milestone M8)",
+                                       details={"milestone": "M8", "decision": "D-F1"}).to_dict()
+    return None
+
+
+def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) -> Check:
+    """Design check for the factored moment `demand` (kN·m); its sign matters only about y (D-F2)."""
+    if method != "DSM":
+        raise RuleNotImplementedError("flexure by the Effective Width Method (F2.1, F3.1) is not implemented yet (milestone M7)",
+                                      details={"milestone": "M7", "method": method})
+    case = _case(ctx, check, demand)
+    fy = ctx.material.Fy
+    g = _geometry(ctx, case)
+    limits = applicability.check_dsm({case}, ctx.section.elements, fy)
+    m_y, m_p = f.my(g["Sf"], fy) / 1e6, f.mp(g["Zf"], fy) / 1e6
+    alpha_l, alpha_d, alpha_reason = ALPHA_S[case]
+    b_s = f.beta_s(g["yc"], g["d"])
+    result: dict[str, Any] = {
+        "case": case, "Fy_MPa": fy, "phi_b": f.PHI_B, "B4_1": limits,
+        "Sf_mm3": g["Sf"], "Zf_mm3": g["Zf"], "My_kNm": m_y, "Mp_kNm": m_p, "My3_kNm": f.my3(m_p, m_y),
+        "ks": f.ks(m_p, m_y), "d_mm": g["d"], "yc_mm": g["yc"], "beta_s": b_s,
+        "alpha_s": {"local": alpha_l, "distortional": alpha_d, "source": f"D-F4: {alpha_reason}"},
+        "equations": "Eqs. F2.1-2, F2.2-3, F3.2-3 to F3.2-5, F4-3",
+    }
+    evaluated: set[str] = set()
+    errors: list[dict[str, Any]] = []
+    out_of_scope: list[str] = []
+    condition = _twisting_condition(ctx)
+    result["twisting_prevented"] = condition is None
+    if condition is not None:
+        errors.append(condition)
+
+    def step(name: str, fn: Any) -> None:
+        try:
+            fn()
+            evaluated.add(name)
+        except (IncompleteDataError, RuleNotImplementedError) as error:
+            errors.append(error.to_dict())
+        except OutOfMethodScopeError as error:
+            errors.append(error.to_dict())
+            out_of_scope.append(name)
+
+    def f2() -> None:
+        gl = _critical(ctx, case, "global")
+        result["F2"] = {"Mcre_kNm": gl["value"], "Cb": gl["Cb"], "Mne_kNm": f.mne_dsm(m_p, gl["value"]),
+                        "equation": "Eqs. F2.2-1 to F2.2-3"}
+
+    def f3() -> None:
+        if "F2" not in result:
+            raise IncompleteDataError("F3.2 needs Mne from F2.2", details={"missing": ["Mne"]})
+        m_ne_bar = f.mne_bar(result["F2"]["Mne_kNm"], m_y)
+        m_crl = _critical(ctx, case, "local")["value"]
+        lam = f.lambda_local(m_ne_bar, m_crl)
+        result["F3"] = {"Mcrl_kNm": m_crl, "Mne_bar_kNm": m_ne_bar, "lambda_l": lam, "equation": "Eqs. F3.2-1 to F3.2-5"}
+        if lam > f.LAMBDA_DSM_MAX:
+            raise OutOfMethodScopeError("λℓ > 5: Eq. F3.2-1 does not apply (no extrapolation; D13)",
+                                        details={"lambda_l": lam, "limit": f.LAMBDA_DSM_MAX, "alternative": "F3.1 (EWM, M7)"})
+        result["F3"]["Mnl_kNm"] = f.mnl_dsm(result["ks"], m_ne_bar, alpha_l, b_s, lam, result["My3_kNm"])
+
+    def f4() -> None:
+        d = _critical(ctx, case, "distortional")
+        lam = f.lambda_distortional(m_y, d["value"])
+        result["F4"] = {"Mcrd_kNm": d["value"], "lambda_d": lam, "Lm_mm": d["Lm_mm"], "Lm_source": d["Lm_source"],
+                        "equation": "Eqs. F4-1 to F4-3"}
+        if lam > f.LAMBDA_DSM_MAX:
+            raise OutOfMethodScopeError("λd > 5: Eq. F4-1 does not apply (no extrapolation; D13)",
+                                        details={"lambda_d": lam, "limit": f.LAMBDA_DSM_MAX})
+        result["F4"]["Mnd_kNm"] = f.mnd_dsm(m_p, alpha_d, b_s, lam, result["My3_kNm"])
+
+    step("F2", f2)
+    step("F3", f3)
+    step("F4", f4)
+    result["k_phi"] = ctx.buckling.get("k_phi")
+    missing = coverage.missing_obligations("flexure", evaluated)
+    if missing or condition is not None:
+        result["missing_obligations"] = missing
+        # a missing datum or the Chapter F condition dominates a method-scope limit (same precedence as engine._aggregate)
+        status = Status.OUT_OF_METHOD_SCOPE if condition is None and set(missing) <= set(out_of_scope) else Status.INCOMPLETE
+        return Check(check=check, chapter=CHAPTER, demand=abs(demand), status=status, method=method, result=result,
+                     errors=errors)
+    nominal = {"F2": result["F2"]["Mne_kNm"], "F3": result["F3"]["Mnl_kNm"], "F4": result["F4"]["Mnd_kNm"]}
+    governing = min(nominal, key=lambda k: nominal[k])
+    capacity = f.PHI_B * nominal[governing]
+    ratio = abs(demand) / capacity
+    result.update({"Mn_kNm": nominal[governing], "governing": governing})
+    return Check(check=check, chapter=CHAPTER, demand=abs(demand), status=Status.PASS if ratio <= 1 else Status.FAIL,
+                 capacity=capacity, ratio=ratio, method=method, result=result)

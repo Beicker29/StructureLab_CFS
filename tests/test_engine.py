@@ -1,4 +1,6 @@
 """Engine: demand to chapter, per-method checks, status precedence, blocking by section or material."""
+import dataclasses
+
 import pytest
 
 from cfs_design import engine
@@ -38,7 +40,7 @@ def test_unimplemented_chapters_are_incomplete_with_their_milestone(member_paylo
             chapter, milestone = DEMAND_CHAPTERS[check["check"]]
             assert check["chapter"] == chapter
             seen.add(check["check"])
-            if check["check"] == "compression":
+            if check["check"] in ("compression", "flexure_x", "flexure_y"):     # implemented (M3, M4)
                 continue
             assert check["capacity"] is None
             assert check["errors"][0]["code"] == "RULE_NOT_IMPLEMENTED"
@@ -46,8 +48,10 @@ def test_unimplemented_chapters_are_incomplete_with_their_milestone(member_paylo
     assert seen == set(DEMAND_CHAPTERS)
 
 
-def test_unvalidated_material_blocks_every_check(member_payload):
-    """Materiales.xlsx has no Fu nor elongation yet: no capacity until A3.1.1 can be validated (D15)."""
+def test_unvalidated_material_blocks_every_check(member_payload, monkeypatch):
+    """A material without Fu cannot be validated against A3.1.1: no capacity (D15)."""
+    real = engine.get_material
+    monkeypatch.setattr(engine, "get_material", lambda name: dataclasses.replace(real(name), Fu=None))
     result = execute_payload(member_payload)
     assert result["status"] == "INCOMPLETE" and result["section"] is not None and result["buckling"] is not None
     assert result["errors"][0]["details"]["decision"] == "D15"
@@ -73,4 +77,4 @@ def test_demands_are_reported_as_magnitudes(member_payload):
 
 def test_result_carries_the_material(member_payload):
     result = execute_payload(member_payload)
-    assert result["material"]["Fy_MPa"] == 340 and result["material"]["Fu_MPa"] is None
+    assert result["material"]["Fy_MPa"] == 340 and result["material"]["Fu_MPa"] == engine.get_material(result["material"]["name"]).Fu

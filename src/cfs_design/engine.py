@@ -3,7 +3,7 @@
 The section is resolved first (sections/, M1) and its elastic critical loads computed (buckling/,
 M2); the material is validated against A3.1.1 (D15). A blocked section or material makes every
 check INCOMPLETE with that reason. With `method: both` each demand gets a DSM and an EWM check
-(DC-1). Implemented chapters: E by DSM (M3); the rest yield INCOMPLETE naming their milestone.
+(DC-1). Implemented chapters: E (M3) and F (M4) by DSM; the rest yield INCOMPLETE naming their milestone.
 
 Status precedence (DC-1, extended in D14): INCOMPLETE > OUT_OF_METHOD_SCOPE > FAIL > PASS;
 NOT_APPLICABLE does not count unless every check is NOT_APPLICABLE. A capacity is reported only
@@ -15,6 +15,7 @@ from typing import Any
 from .buckling import member_buckling
 from .domain import DesignContext
 from .domain.compression import compression_check
+from .domain.flexure import flexure_check
 from .errors import BLOCKING_ERRORS, CfsDesignError, OutOfMethodScopeError, RuleNotImplementedError
 from .materials import get_material, validate_a3_1_1
 from .models import CaseDemand, CaseResult, Check, DesignResult, MemberInput, Status
@@ -39,7 +40,8 @@ Calculator = Callable[[DesignContext, float, str], Check]
 
 
 def demanded_checks(case: CaseDemand) -> list[tuple[str, float]]:
-    """Checks the case requires, with their demand. Interaction when axial and flexure act together or flexure is biaxial."""
+    """Checks the case requires, with their demand: magnitudes, except Muy, whose sign names the compressed side (D-F2).
+    Interaction when axial and flexure act together or flexure is biaxial."""
     checks: list[tuple[str, float]] = []
     if case.Pu > 0:
         checks.append(("compression", case.Pu))
@@ -48,7 +50,7 @@ def demanded_checks(case: CaseDemand) -> list[tuple[str, float]]:
     for name, value in (("flexure_x", case.Mux), ("flexure_y", case.Muy), ("shear_x", case.Vux), ("shear_y", case.Vuy),
                         ("web_crippling", case.Pw), ("torsion", case.Bu)):
         if value != 0:
-            checks.append((name, abs(value)))
+            checks.append((name, value if name == "flexure_y" else abs(value)))
     flexures = sum(1 for v in (case.Mux, case.Muy) if v != 0)
     if (case.Pu != 0 and flexures) or flexures == 2 or (flexures and (case.Vux or case.Vuy or case.Pw or case.Bu)):
         checks.append(("interaction", 0.0))
@@ -65,19 +67,22 @@ def _not_implemented(check: str) -> Calculator:
 
 CALCULATORS: dict[str, Calculator] = {name: _not_implemented(name) for name in DEMAND_CHAPTERS}
 CALCULATORS["compression"] = compression_check
+CALCULATORS["flexure_x"] = lambda ctx, demand, method: flexure_check(ctx, "flexure_x", demand, method)
+CALCULATORS["flexure_y"] = lambda ctx, demand, method: flexure_check(ctx, "flexure_y", demand, method)
 
 
 def _run_check(ctx: DesignContext | None, check: str, demand: float, method: str, blocked: list[dict[str, Any]]) -> Check:
-    chapter = DEMAND_CHAPTERS[check][0]
+    """The calculator receives the signed demand (D-F2); every check reports its magnitude."""
+    chapter, magnitude = DEMAND_CHAPTERS[check][0], abs(demand)
     if ctx is None:
-        return Check(check=check, chapter=chapter, demand=demand, status=Status.INCOMPLETE, method=method, errors=blocked)
+        return Check(check=check, chapter=chapter, demand=magnitude, status=Status.INCOMPLETE, method=method, errors=blocked)
     try:
         return CALCULATORS[check](ctx, demand, method)
     except OutOfMethodScopeError as error:
-        return Check(check=check, chapter=chapter, demand=demand, status=Status.OUT_OF_METHOD_SCOPE, method=method,
+        return Check(check=check, chapter=chapter, demand=magnitude, status=Status.OUT_OF_METHOD_SCOPE, method=method,
                      errors=[error.to_dict()])
     except BLOCKING_ERRORS as error:
-        return Check(check=check, chapter=chapter, demand=demand, status=Status.INCOMPLETE, method=method,
+        return Check(check=check, chapter=chapter, demand=magnitude, status=Status.INCOMPLETE, method=method,
                      errors=[error.to_dict()])
 
 

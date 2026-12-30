@@ -81,8 +81,15 @@ class BucklingInput(_Strict):
 
 
 class FlexureInput(_Strict):
+    """Cb: moment gradient factor for Mcre (required, no default).
+
+    twisting_prevented: the member is loaded in a plane through the shear center or restrained against
+    twisting, the condition of Chapter F (p. 48; D-F1). Missing -> INCOMPLETE; false -> Section H4 (M8).
+    The inelastic reserve is part of the 2024 DSM equations (F2.2, F3.2, F4) and has no switch (D-F3).
+    """
+
     Cb: float | None = Field(default=None, gt=0)
-    inelastic_reserve: bool = False
+    twisting_prevented: bool | None = None
 
 
 class WebCripplingInput(_Strict):
@@ -95,7 +102,10 @@ DEMAND_FIELDS = ("Pu", "Mux", "Muy", "Vux", "Vuy", "Pw", "Bu")
 
 
 class CaseDemand(_Strict):
-    """One LRFD combination. Pu > 0 compression, < 0 tension (kN); M in kN·m; V, Pw in kN; Bu in kN·m²."""
+    """One LRFD combination. Pu > 0 compression, < 0 tension (kN); M in kN·m; V, Pw in kN; Bu in kN·m².
+
+    Muy > 0 puts the lip tips of a C in compression, Muy < 0 its web (D-F2); the sign of Mux does not matter.
+    """
 
     name: str
     Pu: float = 0.0

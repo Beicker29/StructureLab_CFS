@@ -22,7 +22,7 @@ src/cfs_design/
 │   ├── appendix_1.py      [M2] coeficientes k de placa (1.1, 1.1.2, 1.2.1, 1.2.2)
 │   ├── appendix_2.py      [M2] Pcre/Mcre, Fcr local, Tabla 2.3.3-1, distorsional (Vcr en M5)
 │   ├── compression.py     [M3] E2, E2.1, E3.2, E4  ·  [M7] E3.1
-│   ├── flexure.py         [M4] F2, F3.2, F4  ·  [M7] F2.1.1, F3.1, F3.1.1
+│   ├── flexure.py         [M4] F2.2, F3.2, F4  ·  [M7] F2.1, F2.1.1, F3.1, F3.1.1
 │   ├── tension.py         [M5] D2, D3
 │   ├── shear.py           [M5] G2, G3
 │   ├── web_crippling.py   [M5] G5, G6 y coeficientes de la Tabla G5
@@ -48,8 +48,8 @@ src/cfs_design/
 6. `domain/coverage.py` enumera desde el texto normativo los estados límite obligatorios; si
    falta alguno, el estado es `INCOMPLETE`; si no, `PASS` o `FAIL` según demanda / capacidad.
 
-Hoy (M3) la sección se resuelve, las cargas críticas elásticas se reportan en `buckling`, el
-material se valida contra A3.1.1 y la compresión se calcula por DSM. Los demás capítulos aún no existen: cada demanda produce un check
+Hoy (M4) la sección se resuelve, las cargas críticas elásticas se reportan en `buckling`, el
+material se valida contra A3.1.1 y la compresión (M3) y la flexión (M4) se calculan por DSM. Los demás capítulos aún no existen: cada demanda produce un check
 `INCOMPLETE` con código `RULE_NOT_IMPLEMENTED` y el capítulo que la cubrirá. Si la sección queda
 bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobaciones quedan
 `INCOMPLETE` con ese motivo.

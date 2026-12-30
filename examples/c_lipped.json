@@ -3,7 +3,7 @@
   "material": "ASTM A653 SS Grade 50 Class 1",
   "lengths": {"Lx": 3000, "Ly": 1000, "Lz": 1000},
   "method": "DSM",
-  "flexure": {"Cb": 1.0},
+  "flexure": {"Cb": 1.0, "twisting_prevented": true},
   "buckling": {"Lm": 1000},
   "web_crippling": {"N": 76, "load_case": "EOF", "fastened": true},
   "cases": [

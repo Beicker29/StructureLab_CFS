@@ -8,10 +8,9 @@ del catálogo `data/Sections.xlsx` o, fuera de él, se calculan desde la geometr
 delgada; el resultado indica el origen. Las cargas críticas elásticas salen del Apéndice 2 (analítico) o, como extra
 opcional, de franjas finitas.
 
-> **Estado: M1 (secciones), M2 (pandeo elástico) y M3 (compresión DSM), pendientes de
-> validación.** La compresión da capacidad φcPn por DSM; el resto de capítulos devuelve
-> `INCOMPLETE` con el hito que lo cubrirá. Mientras `Materiales.xlsx` no tenga Fu ni elongación,
-> ningún diseño da capacidad. Ver la [hoja de ruta](docs/ROADMAP.md).
+> **Estado: M1 (secciones), M2 (pandeo elástico), M3 (compresión DSM) y M4 (flexión DSM),
+> pendientes de validación.** La compresión da φcPn y la flexión φbMn por DSM; el resto de
+> capítulos devuelve `INCOMPLETE` con el hito que lo cubrirá. Ver la [hoja de ruta](docs/ROADMAP.md).
 
 > No es una certificación AISI. `PASS` significará que se evaluaron todos los estados límite
 > exigidos para cada demanda dentro del alcance declarado. El análisis de segundo orden
@@ -58,9 +57,9 @@ Un archivo por miembro; los datos del miembro van arriba y sus combinaciones en 
 | `factors` | `Kx`, `Ky`, `Kt` (1 por defecto) |
 | `method` | `DSM` (por defecto) o `EWM` calculan solo ese método; `both` calcula y reporta los dos |
 | `buckling` | `source`: `analytical` (por defecto) o `fsm` (M8); `Lm`: distancia entre restricciones discretas del pandeo distorsional (mm; si falta, Lm = Lcrd, conservador, DC-12); `k_phi`: rigidez rotacional continua en la unión ala/alma (N·mm/mm/rad; si falta, 0 conservador según 2.3.3) |
-| `flexure` | `Cb` (obligatorio para Mcre), `inelastic_reserve` |
+| `flexure` | `Cb` (obligatorio para Mcre) y `twisting_prevented` (obligatorio: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro, condición del capítulo F; `false` remite a H4, M8). La reserva inelástica está incluida en las ecuaciones DSM de 2024, sin interruptor |
 | `web_crippling` | `N` (mm), `load_case` (`EOF`, `IOF`, `ETF`, `ITF`), `fastened` |
-| `cases[]` | `name` y demandas: `Pu` (> 0 compresión, < 0 tracción), `Mux`, `Muy`, `Vux`, `Vuy`, `Pw`, `Bu` |
+| `cases[]` | `name` y demandas: `Pu` (> 0 compresión, < 0 tracción), `Mux`, `Muy` (> 0 comprime los labios de la C, < 0 su alma), `Vux`, `Vuy`, `Pw`, `Bu` |
 
 ### Salida
 

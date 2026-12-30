@@ -20,9 +20,16 @@ DSM_LIMITS = {
     "Fy": (655.0, "nominal yield stress (MPa); see A3"),
 }
 
-# rows by demand (D12); flexure, shear and web crippling rows are added with their milestones
+# rows by demand and bending case (D12, D-F5): a stress-state row enters only when its element is in that
+# state; R/t, do/bo and Fy have no stress qualifier and always apply. Shear and web crippling rows arrive with M5.
 ROWS_BY_DEMAND = {
     "compression": ("w_t", "b_t", "d_t", "R_t", "do_bo", "Fy"),
+    # web in bending (h/t), compression flange edge-stiffened (b/t), its lip in compression (d/t)
+    "flexure_x": ("h_t", "b_t", "d_t", "R_t", "do_bo", "Fy"),
+    # C about y, lips compressed: web in tension (no w/t, h/t); flanges partly compressed (b/t); lips compressed (d/t)
+    "flexure_y_tips_compression": ("b_t", "d_t", "R_t", "do_bo", "Fy"),
+    # C about y, web compressed: web uniformly compressed (w/t); flanges partly compressed (b/t); lips in tension (no d/t)
+    "flexure_y_web_compression": ("w_t", "b_t", "R_t", "do_bo", "Fy"),
 }
 
 

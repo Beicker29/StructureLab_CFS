@@ -6,9 +6,9 @@
   AISI S100-24 (North American Specification, edición 2024), solo LRFD (no añadir ASD ni LSD).
 - Se implementan los dos métodos de la norma: Método de Resistencia Directa (DSM: E3.2, E4,
   F3.2, F4) y Método del Ancho Efectivo (EWM: E3.1, F3.1 y Apéndice 1). Ninguno sustituye al otro.
-- Estado actual: M1 (secciones), M2 (pandeo elástico analítico) y M3 (compresión DSM)
-  implementados y pendientes de oráculo (DC-10). Sin Fu ni elongación en `Materiales.xlsx`
-  ningún diseño da capacidad (DC-8). Los capítulos entran en el orden de la [hoja de ruta](docs/ROADMAP.md), uno por vez.
+- Estado actual: M1 (secciones), M2 (pandeo elástico analítico), M3 (compresión DSM) y
+  M4 (flexión DSM) implementados y pendientes de oráculo (DC-10). `Materiales.xlsx` ya tiene Fu y
+  elongación (DC-8), de fuentes secundarias por confirmar contra las normas ASTM. Los capítulos entran en el orden de la [hoja de ruta](docs/ROADMAP.md), uno por vez.
 - Fuente normativa: el PDF de S100-24 en `references/` (ignorada por Git; no versionar PDF).
   El AISI Cold-Formed Steel Design Manual y CUFSM sirven para contrastar, no son norma.
 - Decisiones de proyecto: [decisions.md](docs/decisions.md). Decisiones por capítulo: `docs/chapter-<x>.md`.

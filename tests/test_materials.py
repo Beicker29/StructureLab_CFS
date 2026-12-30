@@ -1,4 +1,4 @@
-"""Steel catalog: values transcribed from AISI S100-24 Table A3.1.1-1; Fu pending (DC-8)."""
+"""Steel catalog: Fy transcribed from AISI S100-24 Table A3.1.1-1; Fu and elongation from each ASTM standard (DC-8)."""
 import dataclasses
 
 import pytest
@@ -26,15 +26,22 @@ def test_all_entries_are_elongation_group_a3_1_1_and_cite_the_table():
         assert "A3.1.1-1" in material.source
 
 
-def test_fu_is_not_assumed():
-    assert all(m.Fu is None for m in catalog().values())
-
-
-def test_catalog_cannot_be_validated_until_fu_and_elongation_are_transcribed():
+def test_every_material_cites_the_source_of_fu_and_elongation():
     for material in catalog().values():
-        with pytest.raises(IncompleteDataError) as info:
-            validate_a3_1_1(material)
-        assert "Fu_MPa" in info.value.details["missing"]
+        assert material.Fu is not None and material.elongation_pct is not None and material.elongation_gage_mm is not None
+        assert material.fu_elongation_source and material.standard.split("/")[0] in material.fu_elongation_source
+
+
+def test_every_catalog_material_meets_a3_1_1():
+    for material in catalog().values():
+        validate_a3_1_1(material)
+
+
+def test_missing_fu_is_not_assumed():
+    material = dataclasses.replace(get_material("ASTM A653 SS Grade 50 Class 1"), Fu=None)
+    with pytest.raises(IncompleteDataError) as info:
+        validate_a3_1_1(material)
+    assert info.value.details["missing"] == ["Fu_MPa"] and info.value.details["decision"] == "D15"
 
 
 @pytest.mark.parametrize("fu_fy, elongation, gage, ok", [

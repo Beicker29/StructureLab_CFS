@@ -77,6 +77,6 @@ Las pruebas del motor usan un doble de prueba del material: Fu = 1,3·Fy y elong
 
 ## Pendiente
 
-- **Fu, elongación y su fuente** en `Materiales.xlsx`, transcritos de las normas ASTM A653, A1003 y A1011. Hasta entonces ningún diseño real da capacidad.
+- **Fu y elongación:** cargados el 2026-12-30 de fuentes secundarias (ver `Fu_elongation_source`); falta confirmarlos contra las normas ASTM vigentes.
 - Oráculo E y ejemplos DSM del Manual (DC-10).
 - EWM, E3.1 con el Apéndice 1 (M7).
