@@ -15,7 +15,7 @@ src/cfs_design/
 ├── engine.py              [M0] una comprobación por demanda → PASS / FAIL / INCOMPLETE
 ├── etabs.py               casos de carga desde las tablas de ETABS (DC-13); Cb por tramo (Ec. 2.3.1-8)
 ├── execution.py           [M0] plantilla → casos de ETABS → motor (CLI y web)
-├── run.py                 [M0] CLI: JSON a stdout; archivos solo con --output
+├── run.py                 [M0] CLI: JSON a stdout; archivos solo con --output, --report y --pdf
 ├── data/                  [M0] Materiales.xlsx; Sections.xlsx (dimensiones y propiedades, C y Z)
 ├── sections/              [M1] resolve_section (catálogo o geometría), catalog, geometry,
 │                               thin_walled, elements
@@ -28,12 +28,14 @@ src/cfs_design/
 │   ├── shear.py           [M5] G2.1, G2.3
 │   ├── web_crippling.py   [M5] G5 con las Tablas G5-2 y G5-3
 │   ├── interaction.py     [M6] H1, H2, H3  ·  [M8] H4
+│   ├── stability.py       [M6] B1, Pe1 y τb de C1
 │   ├── appendix_1.py      [M7] anchos efectivos 1.1 a 1.4
 │   └── torsion.py         [M8] G8.1, G8.2
 ├── buckling/              [M2] member_buckling, analytical.py  ·  [M8] fsm.py (extra [fsm])
 ├── domain/                [M3] DesignContext, compression, applicability (B4.1-1), coverage
 │                               ·  [M4] flexure  ·  [M5] tension, shear, web_crippling
-└── reporting/             [M6] document, text, pdf, glossary (nunca recalcula)
+│                               ·  [M6] stability (momentos requeridos), interaction
+└── reporting/             [M6] document, development, text, pdf (extra [pdf]), glossary (nunca recalcula)
 ```
 
 ## Flujo
@@ -51,9 +53,9 @@ src/cfs_design/
 6. `domain/coverage.py` enumera desde el texto normativo los estados límite obligatorios; si
    falta alguno, el estado es `INCOMPLETE`; si no, `PASS` o `FAIL` según demanda / capacidad.
 
-Hoy (M5) la sección se resuelve, las cargas críticas elásticas se reportan en `buckling`, el
+Hoy (M6) la sección se resuelve, las cargas críticas elásticas se reportan en `buckling`, el
 material se valida contra A3.1.1 y la compresión (M3) y la flexión (M4) se calculan por DSM. Tracción, cortante y web
-crippling (M5) dan una sola comprobación, común a DSM y EWM. Los demás capítulos aún no existen: cada demanda produce un check
+crippling (M5) dan una sola comprobación, común a DSM y EWM. La interacción (H1, H2 y H3, M6) corre después y usa las comprobaciones del mismo caso. La torsión y H4 aún no existen: cada demanda produce un check
 `INCOMPLETE` con código `RULE_NOT_IMPLEMENTED` y el capítulo que la cubrirá. Si la sección queda
 bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobaciones quedan
 `INCOMPLETE` con ese motivo.
@@ -73,7 +75,7 @@ bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobac
 | Qué capítulo cubre cada demanda | `engine.py` (`DEMAND_CHAPTERS`) |
 | Casos de carga, ejes y signos de ETABS, Cb por tramo, Pw en los puntos de apoyo | `etabs.py` |
 | PASS / FAIL / INCOMPLETE | `engine.py` |
-| Presentación | `reporting/` |
+| Presentación (memoria en texto y PDF) | `reporting/`; los valores intermedios los da el motor |
 
 Ninguna interfaz (CLI, futura web) calcula capacidades: todas llaman a `engine`.
 

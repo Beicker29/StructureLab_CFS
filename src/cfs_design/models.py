@@ -141,10 +141,14 @@ class CaseDemand(_Strict):
     Pu > 0 compression, < 0 tension (kN); M in kN·m; V in kN; Bu in kN·m². Muy > 0 puts the lip tips of a C in
     compression, Muy < 0 its web (D-F2); the sign of Mux does not matter. Cb_x and Cb_y: Cb of the segment of the
     station for bending about x and y (ET-3); None when the template declares flexure.Cb or Cb cannot be computed.
-    bearing: the declared bearing point at the station, if any (M5-1).
+    bearing: the declared bearing point at the station, if any (M5-1). element, combination (with its Max or Min) and
+    station_m identify the ETABS row; they do not enter the calculation.
     """
 
     name: str
+    element: str | None = None
+    combination: str | None = None
+    station_m: float | None = None
     Pu: float = 0.0
     Mux: float = 0.0
     Muy: float = 0.0
@@ -162,12 +166,15 @@ class EtabsInput(_Strict):
 
     positive_M2_compresses: which side of a C a positive ETABS M2 compresses, `lips` or `web` (ET-2); ETABS does not
     export the orientation of the section. Required for a C with M2 ≠ 0; otherwise its flexure_y check is INCOMPLETE.
+    analysis: what the ETABS analysis includes, `second_order` (P-Δ and P-δ) or `p_delta` (only P-Δ: moments with
+    compression are amplified by B1). Required where compression acts with bending; otherwise H1 is INCOMPLETE (M6-1).
     """
 
     forces: str
     combinations: str
     unique_names: list[str] = Field(min_length=1)
     positive_M2_compresses: Literal["lips", "web"] | None = None
+    analysis: Literal["second_order", "p_delta"] | None = None
 
     @model_validator(mode="after")
     def _unique(self) -> "EtabsInput":
@@ -206,7 +213,8 @@ class MemberInput(_Strict):
 
 
 class Check(BaseModel):
-    """One check per demand (or interaction). capacity is φRn when computed."""
+    """One check per demand or interaction. capacity is φRn when computed; in an interaction, demand is the left-hand side of
+    the governing equation of Chapter H and capacity its limit."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -222,9 +230,15 @@ class Check(BaseModel):
 
 
 class CaseResult(BaseModel):
+    """`forces`: the ETABS row as it came (Pu, Mux, Muy, Vux, Vuy, Bu), before any B1 amplification."""
+
     model_config = ConfigDict(frozen=True)
 
     name: str
+    element: str | None = None
+    combination: str | None = None
+    station_m: float | None = None
+    forces: dict[str, float] = Field(default_factory=dict)
     status: Status
     ratio: float | None
     checks: list[Check]

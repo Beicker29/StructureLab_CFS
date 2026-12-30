@@ -63,7 +63,7 @@ def web_crippling_check(ctx: DesignContext, demand: float) -> Check:
     p_n = wc.pn(row, t, fy, r, point.N, h) / 1e3
     result: dict[str, Any] = {
         "point": point.model_dump(), "Pw_source": ctx.bearing.source, "Fy_MPa": fy, "phi_w": row.phi_w, "limits": limits,
-        "coefficients": {"C": row.C, "CR": row.CR, "CN": row.CN, "Ch": row.Ch, "source": table_name},
+        "coefficients": {"C": row.C, "CR": row.CR, "CN": row.CN, "Ch": row.Ch, "R_t_max": row.R_t_max, "source": table_name},
         "h_mm": h, "Pn_kN": p_n, "equation": "Eq. G5-1, θ = 90°",
     }
     if point.load_case == "EOF":

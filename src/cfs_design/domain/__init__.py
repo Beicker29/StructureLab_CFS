@@ -19,3 +19,5 @@ class DesignContext:
     """Cb of Eq. 2.3.1-8 for the case's unbraced segment, already in `member.flexure` and `buckling` (ET-3)."""
     bearing: BearingDemand | None = None
     """Bearing point of the case and its Pw, for the web crippling check (M5-1)."""
+    stability: dict[str, Any] | None = None
+    """How the required moments of a case with compression and bending were obtained (domain/stability.py, M6-1)."""

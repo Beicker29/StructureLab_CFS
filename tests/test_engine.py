@@ -16,12 +16,14 @@ BEARING = {"point": {"x": 0, "N": 50, "load_case": "EOF", "fastened": True, "end
     ({"Pu": 10}, ["compression"]),
     ({"Pu": -10}, ["tension"]),
     ({"Mux": 1}, ["flexure_x"]),
-    ({"Mux": 1, "Muy": 1}, ["flexure_x", "flexure_y", "interaction"]),
-    ({"Pu": 10, "Mux": 1}, ["compression", "flexure_x", "interaction"]),
-    ({"Pu": -10, "Muy": -1}, ["tension", "flexure_y", "interaction"]),
-    ({"Mux": 1, "Vuy": 2}, ["flexure_x", "shear_y", "interaction"]),
-    ({"Mux": 1, "bearing": BEARING}, ["flexure_x", "web_crippling", "interaction"]),
-    ({"Mux": 1, "Bu": 2}, ["flexure_x", "torsion", "interaction"]),
+    ({"Mux": 1, "Muy": 1}, ["flexure_x", "flexure_y", "interaction_H1"]),
+    ({"Pu": 10, "Mux": 1}, ["compression", "flexure_x", "interaction_H1"]),
+    ({"Pu": -10, "Muy": -1}, ["tension", "flexure_y", "interaction_H1"]),
+    ({"Mux": 1, "Vuy": 2}, ["flexure_x", "shear_y", "interaction_H2_web"]),
+    ({"Mux": 1, "bearing": BEARING}, ["flexure_x", "web_crippling", "interaction_H3"]),
+    ({"Mux": 1, "Bu": 2}, ["flexure_x", "torsion", "interaction_H4"]),
+    ({"Muy": 1, "Vux": 2}, ["flexure_y", "shear_x", "interaction_H2_flanges"]),
+    ({"Mux": 1, "Vux": 2}, ["flexure_x", "shear_x"]),
     ({"Vux": 3}, ["shear_x"]),
 ])
 def test_demanded_checks(demand, expected):
@@ -30,7 +32,7 @@ def test_demanded_checks(demand, expected):
 
 def test_unimplemented_chapters_are_incomplete_with_their_milestone(member_payload, validated_material):
     payload = {**member_payload, "cases": [
-        {"name": "a", "Pu": 18.0, "Mux": 2.1},
+        {"name": "a", "Pu": 18.0, "Mux": 2.1, "Vuy": 1.0, "bearing": BEARING},
         {"name": "b", "Pu": -5.0, "Muy": 0.4, "Vux": 1.0, "Vuy": 1.0, "bearing": BEARING, "Bu": 0.1},
     ], "web_crippling": [BEARING["point"]], "tension": {"Anet_Ag": 1.0}}
     result = execute_payload(payload)
@@ -42,7 +44,7 @@ def test_unimplemented_chapters_are_incomplete_with_their_milestone(member_paylo
             chapter, milestone = DEMAND_CHAPTERS[check["check"]]
             assert check["chapter"] == chapter
             seen.add(check["check"])
-            if check["check"] not in ("torsion", "interaction"):                # implemented (M3, M4, M5)
+            if check["check"] not in ("torsion", "interaction_H4"):             # implemented (M3 to M6)
                 continue
             assert check["capacity"] is None
             assert check["errors"][0]["code"] == "RULE_NOT_IMPLEMENTED"

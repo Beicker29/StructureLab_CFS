@@ -160,12 +160,11 @@ def test_pw_at_the_ends_and_at_a_jump(member_payload, tmp_path):
     assert not summary["warnings"] and "1000" in summary["bearing_points"]
 
 
-def test_pw_of_an_envelope_is_the_largest_possible(member_payload, tmp_path):
-    """Max and Min are not simultaneous: the bound is the largest difference between any values of both sides."""
+def test_pw_of_an_envelope_is_never_crossed(member_payload, tmp_path):
+    """Combination by combination (M6-2): Max takes its own V2 at both sides and Min its own."""
     rows = _bearing_rows({"Max": (-1.0, -0.5, 1.5, 2.0), "Min": (-3.0, -2.5, 0.2, 0.4)})
     cases, _ = _load(member_payload, tmp_path, rows, web_crippling=_points(0, 1000, 2000))
-    assert [c.bearing.Pw for c in cases] == [3.0, 4.0, 4.0, 2.0] * 2
-    assert "conservative" in cases[1].bearing.source
+    assert [c.bearing.Pw for c in cases] == pytest.approx([1.0, 2.0, 2.0, 2.0, 3.0, 2.7, 2.7, 0.4])
 
 
 def test_undeclared_concentrated_forces_are_listed(member_payload, tmp_path):
@@ -179,7 +178,8 @@ def test_undeclared_concentrated_forces_are_listed(member_payload, tmp_path):
 
 def test_an_envelope_without_a_load_is_not_a_jump(member_payload, tmp_path):
     rows = _bearing_rows({"Max": (0.0, 1.0, 1.0, 0.0), "Min": (0.0, -1.0, -1.0, 0.0)})
-    assert not _load(member_payload, tmp_path, rows)[1]["warnings"]
+    warnings = _load(member_payload, tmp_path, rows)[1]["warnings"]
+    assert len(warnings) == 1 and "never crossed (M6-2)" in warnings[0]
 
 
 def test_interior_point_with_a_single_row_has_no_pw(member_payload, tmp_path):

@@ -1,7 +1,7 @@
 """Load cases from the tables that ETABS exports to Excel (decisions ET-1 to ET-5, docs/etabs.md).
 
 Every load of the repository comes from ETABS (ET-1): a template is a member without forces plus the block
-etabs = {forces, combinations, unique_names, positive_M2_compresses}. Every row of every chosen combination of every
+etabs = {forces, combinations, unique_names, positive_M2_compresses, analysis}. Every row of every chosen combination of every
 listed element is a case: all the stations, and Max and Min as two cases. Axes and signs (ET-2):
 
 | ETABS | case | note |
@@ -18,7 +18,7 @@ segments of min(Lx, Lz), counted from station 0. Combinations (ET-4): only Tipo 
 other project conditions (construction, fire, overstrength) are skipped with a warning.
 Bearing points (M5-1): the template declares in `web_crippling` where a load or reaction bears on the flange. Pw is |V2| at
 the first and last stations of the element and the jump of V2 between its two rows at an interior station; its sign is
-not used. With Max and Min, whose rows are not simultaneous, Pw is the largest possible difference between both sides.
+not used. Each row gives its own Pw: combination by combination, Max with Max and Min with Min, never crossed (M6-2).
 The ETABS reader only builds load cases; capacities are computed by the engine.
 """
 import math
@@ -204,62 +204,41 @@ def _diagram_key(row: dict[str, Any]) -> tuple[str, str, str]:
     return str(row["Unique Name"]).strip(), str(row["Output Case"]).strip(), str(row["Step Type"] or "").strip()
 
 
-def _combination_key(row: dict[str, Any]) -> tuple[str, str]:
-    return str(row["Unique Name"]).strip(), str(row["Output Case"]).strip()
-
-
-def _by_station(rows: list[dict[str, Any]]) -> dict[tuple[str, str], dict[float, list[dict[str, Any]]]]:
-    """Rows of each element and combination (all its steps) grouped by station."""
-    out: dict[tuple[str, str], dict[float, list[dict[str, Any]]]] = {}
+def _by_station(rows: list[dict[str, Any]]) -> dict[tuple[str, str, str], dict[float, list[dict[str, Any]]]]:
+    """Rows of each element, combination and step grouped by station."""
+    out: dict[tuple[str, str, str], dict[float, list[dict[str, Any]]]] = {}
     for row in rows:
-        out.setdefault(_combination_key(row), {}).setdefault(_number(row["Station"]), []).append(row)
+        out.setdefault(_diagram_key(row), {}).setdefault(_number(row["Station"]), []).append(row)
     return out
 
 
-def _v2_by_side(rows: list[dict[str, Any]]) -> list[list[float]]:
-    """V2 of the rows at one station, grouped by the sub-element (one at each side of the station) they belong to."""
-    sides: dict[str, list[float]] = {}
-    for row in rows:
-        sides.setdefault(str(row["Element"]), []).append(_number(row["V2"]))
-    return list(sides.values())
-
-
 def _concentrated_force(rows: list[dict[str, Any]], is_end: bool) -> tuple[float | None, str]:
-    """Pw (kN) at one station of an element and combination, and how it was read (M5-1)."""
-    envelope = len({str(row["Step Type"] or "") for row in rows}) > 1
+    """Pw (kN) at one station of an element, combination and step, and how it was read (M5-1)."""
+    values = [_number(r["V2"]) for r in rows]
     if is_end:
-        return max(abs(_number(r["V2"])) for r in rows), "|V2| at the end of the element" + (", largest of Max and Min" if envelope else "")
-    sides = _v2_by_side(rows)
-    if len(sides) < 2:
+        return max(abs(v) for v in values), "|V2| at the end of the element"
+    if len(values) < 2:                              # one row per sub-element, one at each side of the station
         return None, "the ETABS table has a single row at this interior station, so the jump of V2 is not known"
-    jump = max(abs(a - b) for i, one in enumerate(sides) for other in sides[i + 1:] for a in one for b in other)
-    if envelope:
-        return jump, "largest possible jump of V2 between the Max and Min of both sides (conservative; not simultaneous)"
-    return jump, "jump of V2 between the two rows at the station"
+    return max(values) - min(values), "jump of V2 between the two rows at the station"
 
 
 def _bearings(member: MemberInput, rows: list[dict[str, Any]], warnings: list[str]) -> list[BearingDemand | None]:
     """The bearing point and Pw of each row at a declared station (M5-1); warns of concentrated forces not declared (M5-2)."""
     points = member.web_crippling or []
     grouped = _by_station(rows)
-    found: dict[tuple[tuple[str, str], float], BearingDemand] = {}
+    found: dict[tuple[tuple[str, str, str], float], BearingDemand] = {}
     undeclared: dict[float, float] = {}
     matched: dict[str, set[float]] = {}
     for key, stations in grouped.items():
         first, last = min(stations), max(stations)
         for x, at in stations.items():
-            is_end = x in (first, last)
+            force, source = _concentrated_force(at, x in (first, last))
             point: WebCripplingInput | None = next((p for p in points if abs(p.x / 1000 - x) <= STATION_TOLERANCE), None)
             if point is not None:
                 matched.setdefault(key[0], set()).add(point.x)
-                force, source = _concentrated_force(at, is_end)
                 found[(key, x)] = BearingDemand(point=point, Pw=force, source=source)
                 continue
-            if is_end:
-                force = max(abs(_number(r["V2"])) for r in at)
-            else:                                        # same step at both sides: an envelope has no jump by itself
-                steps = {str(r["Step Type"] or ""): [q for q in at if str(q["Step Type"] or "") == str(r["Step Type"] or "")] for r in at}
-                force = max(max(v) - min(v) for v in ([_number(r["V2"]) for r in same] for same in steps.values()))
+            force = force or 0.0
             if force > FORCE_TOLERANCE:
                 undeclared[round(x, 3)] = max(force, undeclared.get(round(x, 3), 0.0))
     absent = {name: sorted({p.x for p in points} - matched.get(name, set())) for name in {k[0] for k in grouped}}
@@ -270,7 +249,7 @@ def _bearings(member: MemberInput, rows: list[dict[str, Any]], warnings: list[st
         text = ", ".join(f"x = {x:.3f} m ({force:.3f} kN)" for x, force in sorted(undeclared.items()))
         warnings.append(f"ETABS shows concentrated loads or reactions along the web that web_crippling does not declare: {text}. "
                         "Declare them if they bear on the flange (G1, p. 56).")
-    return [found.get((_combination_key(row), _number(row["Station"]))) for row in rows]
+    return [found.get((_diagram_key(row), _number(row["Station"]))) for row in rows]
 
 
 def load_cases(member: MemberInput, folder: Path) -> tuple[list[CaseDemand], dict[str, Any]]:
@@ -321,12 +300,13 @@ def load_cases(member: MemberInput, folder: Path) -> tuple[list[CaseDemand], dic
         step = str(row["Step Type"] or "").strip()
         step = "" if step == "None" else step
         piece = f" ({row['Element']})" if row["Element"] else ""      # a station shared by two sub-elements appears twice
-        name = (f"{str(row['Unique Name']).strip()} · {str(row['Output Case']).strip()}{' ' + step if step else ''}"
-                f" · x = {_number(row['Station']):.3f} m{piece}")
+        element, combination = str(row["Unique Name"]).strip(), str(row["Output Case"]).strip() + (f" {step}" if step else "")
+        name = f"{element} · {combination} · x = {_number(row['Station']):.3f} m{piece}"
         if name in names:
             raise ValidationError(f"repeated row in the ETABS table: {name}", code="ETABS_TABLE_INVALID")
         names.add(name)
-        cases.append(CaseDemand(name=name, Pu=-_number(row["P"]), Mux=_number(row["M3"]), Muy=m2_sign * _number(row["M2"]),
+        cases.append(CaseDemand(name=name, element=element, combination=combination, station_m=_number(row["Station"]),
+                                Pu=-_number(row["P"]), Mux=_number(row["M3"]), Muy=m2_sign * _number(row["M2"]),
                                 Vuy=_number(row["V2"]), Vux=_number(row["V3"]), Cb_x=cbx, Cb_y=cby, bearing=bearing))
         torque = abs(_number(row["T"]))
         torsion += torque > TOLERANCE
@@ -334,8 +314,12 @@ def load_cases(member: MemberInput, folder: Path) -> tuple[list[CaseDemand], dic
     if torsion:
         warnings.append(f"{torsion} ETABS rows carry torsion T (max |T| = {largest_torque:.4f} kN·m): not evaluated "
                         "(torsion and H4 are milestone M8).")
+    envelopes = {str(r["Output Case"]).strip() for r in rows if str(r["Step Type"] or "").strip() in ("Max", "Min")}
+    if envelopes:
+        warnings.append(f"{len(envelopes)} combinations come as Max and Min envelopes: each row is checked with its own P, M and V, "
+                        "never crossed (M6-2). ETABS envelopes each force on its own, so the values of one row may not be simultaneous.")
     summary = {"forces": etabs.forces, "combinations": etabs.combinations, "unique_names": etabs.unique_names,
-               "positive_M2_compresses": etabs.positive_M2_compresses, "cases": len(cases),
+               "positive_M2_compresses": etabs.positive_M2_compresses, "analysis": etabs.analysis, "cases": len(cases),
                "Cb": "declared in flexure.Cb" if declared_cb else "Eq. 2.3.1-8 per unbraced segment (ET-3)",
                "bearing_points": _bearing_statement(member), "warnings": warnings}
     return cases, summary

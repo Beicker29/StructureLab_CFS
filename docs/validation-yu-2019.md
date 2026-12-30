@@ -9,8 +9,8 @@ columna *Dictamen*, que se copia al regenerar.
 
 - Si la formulación difiere, la diferencia se atribuye en primera instancia a esa diferencia de formulación. El
   usuario dirime cada caso en la columna *Dictamen*.
-- Un ejemplo que use CUFSM (franjas finitas) en cualquiera de sus valores no se usa para comparar: el repo no
-  tiene análisis numérico hasta M8 (DC-2). Se lista abajo con el motivo, sin valores.
+- De un ejemplo que use CUFSM (franjas finitas) solo se contrastan sus valores analíticos (M6-6, 2026-12-30). Un valor
+  de franjas finitas se muestra como referencia: el repo no tiene análisis numérico hasta M8 (DC-2).
 
 | Formulación | Significado |
 | --- | --- |
@@ -59,15 +59,52 @@ C del Ejemplo 4.5 (la del 3.8), cortante en el alma, Fy = 50 ksi. El libro usa l
 
 ## Ejemplo 4.24, pp. 206-207
 
-C 10 × 3,5 × 0,90 × 0,105 in, R = 3/16 in, Fy = 50 ksi, ala fijada al apoyo. Web crippling con una sola ala cargada. En el caso interior el enunciado pide N = 5 in, pero el libro lo resuelve con N/t = 33,33 (N = 3,5 in); se contrasta lo que resuelve. La interacción con flexión (parte 3) es de M6.
+C 10 × 3,5 × 0,90 × 0,105 in, R = 3/16 in, Fy = 50 ksi, ala fijada al apoyo. Web crippling con una sola ala cargada. En el caso interior el enunciado pide N = 5 in, pero el libro lo resuelve con N/t = 33,33 (N = 3,5 in); se contrasta lo que resuelve. La parte 3 (interacción con flexión) usa ASD: se contrasta el lado izquierdo de la ecuación, con ΩP/Pn = 0,363 y M en su máximo.
 
 | Magnitud | Libro | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | h/t | 89.67 | 89.67 | - | -0.0 % | igual | coincide (redondeo o constantes) |  |
 | Pn, EOF, N = 3,5 in (Ec. G5-1) | 4.39 | 4.389 | kip | -0.0 % | igual | coincide (redondeo o constantes) |  |
 | Pn, IOF, N = 3,5 in (Ec. G5-1) | 8.13 | 8.126 | kip | -0.1 % | igual | coincide (redondeo o constantes) |  |
+| 0,91(P/Pn) + M/Mnℓo, parte 3 (Ec. H3-1) | 1.33 | 1.33 | - | +0.0 % | igual | coincide (redondeo o constantes) |  |
 
-## Ejemplos excluidos (usan CUFSM)
+## Ejemplo 6.3, pp. 278-283
+
+C 8 × 3 × 0,81 × 0,105 in, R = 3/16 in, KL = 14 ft, Fy = 50 ksi, compresión excéntrica con flexión sobre y. El libro toma Pcrℓ y Mcrd de CUFSM; aquí van sus valores analíticos. Cw del libro es de esquinas rectas: el repo da 24,1 in⁶ con R = 0; de ahí la diferencia en la flexotorsión. El j del libro no se explica así: con R = 0 el repo da 4,29 in, igual que una integración directa aparte de la Ec. 2.3.1-6. **Errata aparente del libro en Pe1:** calcula π²(29500)(0,844)/168² con Sy = 0,844 en lugar de Iy = 1,794; con Iy da 18,5 kip. El libro no reduce la rigidez (método de la longitud efectiva); el repo usa además 0,90τb (M6-1), que aquí se omite para comparar.
+
+| Magnitud | Libro | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 1.553 | 1.553 | in² | -0.0 % | distinta: método lineal (libro) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Ix | 15.12 | 15.13 | in⁴ | +0.0 % | distinta: método lineal (libro) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Iy | 1.794 | 1.796 | in⁴ | +0.1 % | distinta: método lineal (libro) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Sy (labios) | 0.844 | 0.8453 | in³ | +0.1 % | distinta: método lineal (libro) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| J | 0.00571 | 0.005706 | in⁴ | -0.1 % | distinta: método lineal (libro) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Cw | 24.1 | 22.52 | in⁶ | -6.6 % | distinta: esquinas rectas (libro) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+| j | 4.56 | 4.32 | in | -5.3 % | igual | sin explicar; revisar |  |
+| Fcre, flexión y (Ec. 2.3.1-2) | 11.92 | 11.91 | ksi | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Fcre, flexotorsión (Ec. 2.3.1.1.2-1; Lt = Lx) | 12.27 | 11.9 | ksi | -3.0 % | distinta: esquinas rectas (libro) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+| Fn (Ec. E2-3) | 10.46 | 10.44 | ksi | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pne (Ec. E2-1) | 16.24 | 16.21 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| k̄φfe (Ec. 2.3.3.1-3) | 1.069 | 1.069 | kip | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| k̄φwe (Ec. 2.3.3.1-4) | 0.782 | 0.7803 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| k̃φfg (Ec. 2.3.3.1-5) | 0.0286 | 0.02861 | in² | +0.0 % | distinta: S100-16 vs S100-24 | coincide (redondeo o constantes) |  |
+| k̃φwg (Ec. 2.3.3.1-6) | 0.0162 | 0.01621 | in² | +0.1 % | distinta: S100-16 vs S100-24 | coincide (redondeo o constantes) |  |
+| Fcrd, compresión (Ec. 2.3.3.1-2) | 41.32 | 41.25 | ksi | -0.2 % | distinta: S100-16 vs S100-24 | coincide (redondeo o constantes) |  |
+| Pcrd por CUFSM (referencia) | 62.07 | 64.05 | kip | +3.2 % | distinta: franjas finitas (referencia) vs fórmula (repo) | formulación distinta (primera instancia) |  |
+| Pnd con Py y Pcrd del libro (Ec. E4-1) | 53.81 | 54.57 | kip | +1.4 % | distinta: S100-16 vs S100-24 | formulación distinta (primera instancia) |  |
+| Fcre, flexión y, labios comprimidos (Ec. 2.3.1.2.2-1) | 39.74 | 39.6 | ksi | -0.4 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pe1 con la rigidez EIy (Ec. C1.2.1.1-5) | 8.707 | 18.49 | kip | +112.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | sin explicar por E, G; revisar |  |
+
+## Resumen
+
+| Atribución preliminar | Filas |
+| --- | --- |
+| coincide (redondeo o constantes) | 32 |
+| formulación distinta (primera instancia) | 10 |
+| sin explicar por E, G; revisar | 1 |
+| sin explicar; revisar | 2 |
+
+## Ejemplos con CUFSM que no se contrastan
 
 | Ejemplo | Motivo |
 | --- | --- |
@@ -75,11 +112,3 @@ C 10 × 3,5 × 0,90 × 0,105 in, R = 3/16 in, Fy = 50 ksi, ala fijada al apoyo. 
 | Ejemplo 3.10, pp. 114-115 | C/U con labios 8 × 8 × 1,34: Mcrℓ, Mcrd, eje neutro e inercia por CUFSM |
 | Ejemplo 4.12, pp. 160-162 | Vigueta 800S200-97: Mcrℓ y Mcrd por CUFSM |
 | Ejemplo 5.3, pp. 245-247 | Canal sin labio 8 × 3 × 0,135: Pcrℓ por CUFSM (además, forma fuera de DC-9) |
-
-## Resumen
-
-| Atribución preliminar | Filas |
-| --- | --- |
-| coincide (redondeo o constantes) | 17 |
-| formulación distinta (primera instancia) | 6 |
-| sin explicar; revisar | 1 |

@@ -8,8 +8,8 @@ del catálogo `data/Sections.xlsx` o, fuera de él, se calculan desde la geometr
 delgada; el resultado indica el origen. Las cargas críticas elásticas salen del Apéndice 2 (analítico) o, como extra
 opcional, de franjas finitas.
 
-> **Estado: M1 (secciones), M2 (pandeo elástico), M3 (compresión DSM), M4 (flexión DSM) y M5 (tracción,
-> cortante y web crippling), pendientes de validación.** No consideran perforaciones. El resto de
+> **Estado: M1 (secciones), M2 (pandeo elástico), M3 (compresión DSM), M4 (flexión DSM), M5 (tracción,
+> cortante y web crippling) y M6 (interacción H1 a H3 y memoria), pendientes de validación.** No consideran perforaciones. El resto de
 > capítulos devuelve `INCOMPLETE` con el hito que lo cubrirá. Ver la [hoja de ruta](docs/ROADMAP.md).
 
 > No es una certificación AISI. `PASS` significará que se evaluaron todos los estados límite
@@ -29,7 +29,11 @@ python -m venv .venv
 ```powershell
 python -m cfs_design.run "examples/AISI S100-24/C_LIPPED/viga_c_etabs.json"                  # imprime JSON
 python -m cfs_design.run "examples/AISI S100-24/C_LIPPED/viga_c_etabs.json" --output r.json  # además lo guarda
+python -m cfs_design.run "examples/AISI S100-24/C_LIPPED/viga_c_etabs.json" --pdf m.pdf      # memoria en PDF (--report: texto)
 ```
+
+La memoria desarrolla el caso más desfavorable de cada comprobación, da la razón máxima de cada combinación y lista los casos
+sin resultado con su motivo. Fuera del entorno de desarrollo, el PDF se instala con `pip install -e ".[pdf]"`.
 
 Ejemplos: una carpeta por forma en `examples/AISI S100-24/` (`C_LIPPED`, `Z_LIPPED`). Todos leen sus cargas de
 `examples/etabs/` ([LEEME](examples/etabs/LEEME.md)).
@@ -62,7 +66,7 @@ Una plantilla por miembro: los datos del miembro y el bloque `etabs`. **Las carg
 | `flexure` | `Cb` (opcional: si falta, cada caso lleva el de la Ec. 2.3.1-8 de su tramo, desde el diagrama de ETABS; declararlo = 1 en voladizos con el extremo libre sin arriostrar) y `twisting_prevented` (obligatorio: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro, condición del capítulo F; `false` remite a H4, M8). La reserva inelástica está incluida en las ecuaciones DSM de 2024, sin interruptor |
 | `tension` | `Anet_Ag`: área neta entre área bruta (1,0 sin perforaciones). Si falta y hay tracción, `INCOMPLETE` |
 | `web_crippling` | Lista de los puntos donde una carga o reacción se apoya sobre el ala: `x` (estación de ETABS, mm), `N` (longitud de apoyo, mm), `load_case` (`EOF`, `IOF`, `ETF`, `ITF`), `fastened` (ala fijada al apoyo) y `end_distance` (del borde del apoyo al final del miembro, mm). Pw se lee de V2. `[]`: nada se apoya sobre el alma (p. ej. conexiones con clip). Si falta el campo y V2 ≠ 0, `INCOMPLETE` ([capítulo G](docs/chapter-g.md)) |
-| `etabs` | `forces` y `combinations` (Excel de ETABS, rutas relativas a la plantilla), `unique_names` y `positive_M2_compresses` (`lips` o `web`: qué lado de la C comprime un M2 positivo). Pu = −P, Mux = M3, Muy = ±M2, Vuy = V2, Vux = V3 |
+| `etabs` | `forces` y `combinations` (Excel de ETABS, rutas relativas a la plantilla), `unique_names`, `positive_M2_compresses` (`lips` o `web`: qué lado de la C comprime un M2 positivo) y `analysis` (`second_order` o `p_delta`; obligatorio con compresión y flexión). Pu = −P, Mux = M3, Muy = ±M2, Vuy = V2, Vux = V3 |
 
 ### Salida
 
@@ -73,7 +77,8 @@ Tabla B4.1-1; ver [secciones](docs/chapter-sections.md)), `buckling` (Pcre, Pcrl
 Mcrl, Mcrd y Vcr por el Apéndice 2.3; ver [pandeo elástico](docs/chapter-appendix-2.md)), `etabs` (elementos, número de casos,
 origen de Cb y advertencias de la importación) y `cases`, cada uno
 con una comprobación por demanda (`compression`, `tension`, `flexure_x`, `flexure_y`,
-`shear_x`, `shear_y`, `web_crippling`, `torsion`) más `interaction` cuando actúan juntas.
+`shear_x`, `shear_y`, `web_crippling`, `torsion`) más las de interacción cuando actúan juntas (`interaction_H1`,
+`interaction_H2_web`, `interaction_H2_flanges`, `interaction_H3`, `interaction_H4`; ver [capítulo H](docs/chapter-h.md)).
 `tension`, `shear_x`, `shear_y` y `web_crippling` no dependen del método: una sola comprobación con `method` nulo.
 Cada comprobación trae `chapter`, `demand`, `capacity` (φRn), `ratio`, `method`, `result` y
 `errors`. Un dominio no soportado o con datos faltantes devuelve `INCOMPLETE` con el motivo;
@@ -85,4 +90,4 @@ nunca una resistencia supuesta.
 - [Arquitectura](docs/architecture.md)
 - [Decisiones de proyecto](docs/decisions.md)
 - [Hoja de ruta](docs/ROADMAP.md)
-- [Pruebas y validación](CONTRIBUTING.md) · [Contraste con Yu (2019)](docs/validation-yu-2019.md)
+- [Pruebas y validación](CONTRIBUTING.md) · [Contraste con Yu (2019)](docs/validation-yu-2019.md) · [Contraste con el Manual AISI 2013](docs/validation-aisi-2013.md)

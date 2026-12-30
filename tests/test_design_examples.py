@@ -1,9 +1,11 @@
-"""docs/validation-yu-2019.md is generated from tests/contrast/yu_2019.py and must match the current code.
+"""The contrast reports are generated from tests/contrast/ and must match the current code.
 
 The contrast is not an oracle: differences are adjudicated by the user in the report. This test only
 guarantees that the report shows what the code computes today (regenerate it after a calculation change).
 """
-from tests.contrast import yu_2019
+import pytest
+
+from tests.contrast import aisi_2013, yu_2019
 
 
 def _without_verdicts(text: str) -> list[str]:
@@ -17,6 +19,7 @@ def _without_verdicts(text: str) -> list[str]:
     return out
 
 
-def test_validation_report_is_current():
-    assert _without_verdicts(yu_2019.OUTPUT.read_text(encoding="utf-8")) == _without_verdicts(yu_2019.render()), \
-        "regenerate with: python tests/contrast/yu_2019.py"
+@pytest.mark.parametrize("contrast", [yu_2019, aisi_2013], ids=["yu_2019", "aisi_2013"])
+def test_validation_report_is_current(contrast):
+    assert _without_verdicts(contrast.OUTPUT.read_text(encoding="utf-8")) == _without_verdicts(contrast.render()), \
+        f"regenerate with: python -m {contrast.__name__}"

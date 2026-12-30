@@ -4,8 +4,9 @@ The section is resolved first (sections/, M1) and its elastic critical loads com
 M2); the material is validated against A3.1.1 (D15). A blocked section or material makes every
 check INCOMPLETE with that reason. With `method: both` each demand gets a DSM and an EWM check
 (DC-1), except tension, shear and web crippling, whose provisions do not depend on the method: one check with
-`method` null (M5-8). Implemented: E (M3) and F (M4) by DSM, D, G2 and G5 (M5); the rest yield INCOMPLETE naming
-their milestone.
+`method` null (M5-8). Implemented: E (M3) and F (M4) by DSM, D, G2 and G5 (M5), H1 to H3 (M6); the rest yield
+INCOMPLETE naming their milestone. The interaction checks of a case run after its component checks and reuse them; with
+compression and bending the required moments are those of C1 (domain/stability.py, M6-1).
 The cases come from ETABS (etabs.py, ET-1). A flexure check whose case carries a segment Cb (ET-3) gets the
 member's elastic buckling recomputed with that Cb, cached by value.
 
@@ -14,14 +15,16 @@ NOT_APPLICABLE does not count unless every check is NOT_APPLICABLE. A capacity i
 with PASS or FAIL.
 """
 import dataclasses
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from .buckling import member_buckling
 from .domain import DesignContext
 from .domain.compression import compression_check
 from .domain.flexure import flexure_check
+from .domain.interaction import h1_check, h2_flanges_check, h2_web_check, h3_check
 from .domain.shear import shear_x_check, shear_y_check
+from .domain.stability import required_moments
 from .domain.tension import tension_check
 from .domain.web_crippling import web_crippling_check
 from .errors import BLOCKING_ERRORS, CfsDesignError, OutOfMethodScopeError, RuleNotImplementedError
@@ -39,7 +42,11 @@ DEMAND_CHAPTERS: dict[str, tuple[str, str]] = {
     "shear_y": ("G2", "M5"),
     "web_crippling": ("G5", "M5"),
     "torsion": ("G8", "M8"),
-    "interaction": ("H", "M6"),
+    "interaction_H1": ("H1", "M6"),
+    "interaction_H2_web": ("H2", "M6"),
+    "interaction_H2_flanges": ("H2", "M6"),
+    "interaction_H3": ("H3", "M6"),
+    "interaction_H4": ("H4", "M8"),
 }
 
 PRECEDENCE = (Status.INCOMPLETE, Status.OUT_OF_METHOD_SCOPE, Status.FAIL, Status.PASS)
@@ -48,13 +55,14 @@ PRECEDENCE = (Status.INCOMPLETE, Status.OUT_OF_METHOD_SCOPE, Status.FAIL, Status
 METHOD_INDEPENDENT = ("tension", "shear_x", "shear_y", "web_crippling")
 
 Calculator = Callable[[DesignContext, float, str], Check]
+Interaction = Callable[[DesignContext, CaseDemand, Mapping[str, Check], str], Check]
 
 
 def demanded_checks(case: CaseDemand, bearings_declared: bool = True) -> list[tuple[str, float]]:
     """Checks the case requires, with their demand: magnitudes, except Muy, whose sign names the compressed side (D-F2).
     Web crippling at the declared bearing points; if the template declares none (bearings_declared False), in every case
-    with shear in the web, where it stays INCOMPLETE (M5-2). Interaction when axial and flexure act together or flexure is
-    biaxial or acts with shear, web crippling or torsion."""
+    with shear in the web, where it stays INCOMPLETE (M5-2). Interactions after their components: H1 with axial force and
+    bending or biaxial bending, H2 with bending and shear in the same plane (M6-3), H3 at a bearing point, H4 with Bu."""
     checks: list[tuple[str, float]] = []
     if case.Pu > 0:
         checks.append(("compression", case.Pu))
@@ -69,9 +77,14 @@ def demanded_checks(case: CaseDemand, bearings_declared: bool = True) -> list[tu
     if case.Bu != 0:
         checks.append(("torsion", abs(case.Bu)))
     flexures = sum(1 for v in (case.Mux, case.Muy) if v != 0)
-    if (case.Pu != 0 and flexures) or flexures == 2 or (flexures and (case.Vux or case.Vuy or crippling or case.Bu)):
-        checks.append(("interaction", 0.0))
-    return checks
+    interactions = {
+        "interaction_H1": flexures == 2 or (case.Pu != 0 and flexures == 1),
+        "interaction_H2_web": case.Mux != 0 and case.Vuy != 0,
+        "interaction_H2_flanges": case.Muy != 0 and case.Vux != 0,
+        "interaction_H3": case.Mux != 0 and case.bearing is not None and case.bearing.Pw != 0,
+        "interaction_H4": case.Bu != 0 and flexures > 0,
+    }
+    return checks + [(name, 0.0) for name, acts in interactions.items() if acts]
 
 
 def _not_implemented(check: str) -> Calculator:
@@ -91,14 +104,24 @@ CALCULATORS["web_crippling"] = lambda ctx, demand, method: web_crippling_check(c
 CALCULATORS["flexure_x"] = lambda ctx, demand, method: flexure_check(ctx, "flexure_x", demand, method)
 CALCULATORS["flexure_y"] = lambda ctx, demand, method: flexure_check(ctx, "flexure_y", demand, method)
 
+INTERACTIONS: dict[str, Interaction] = {
+    "interaction_H1": h1_check,
+    "interaction_H2_web": h2_web_check,
+    "interaction_H2_flanges": h2_flanges_check,
+    "interaction_H3": h3_check,
+}
 
-def _run_check(ctx: DesignContext | None, check: str, demand: float, calculation: str, blocked: list[dict[str, Any]]) -> Check:
+
+def _run_check(ctx: DesignContext | None, check: str, demand: float, calculation: str, blocked: list[dict[str, Any]],
+               case: CaseDemand, done: Mapping[str, Check]) -> Check:
     """The calculator receives the signed demand (D-F2); every check reports its magnitude."""
     chapter, magnitude = DEMAND_CHAPTERS[check][0], abs(demand)
     method = None if check in METHOD_INDEPENDENT else calculation
     if ctx is None:
         return Check(check=check, chapter=chapter, demand=magnitude, status=Status.INCOMPLETE, method=method, errors=blocked)
     try:
+        if check in INTERACTIONS:
+            return INTERACTIONS[check](ctx, case, done, calculation)
         return CALCULATORS[check](ctx, demand, calculation)
     except OutOfMethodScopeError as error:
         return Check(check=check, chapter=chapter, demand=magnitude, status=Status.OUT_OF_METHOD_SCOPE, method=method,
@@ -118,7 +141,7 @@ def _with_cb(ctx: DesignContext | None, cb: SegmentCb | None,
         member = ctx.member.model_copy(update={"flexure": flexure})
         cache[cb.Cb] = (member, member_buckling(member, ctx.section))
     member, buckling = cache[cb.Cb]
-    return DesignContext(member, ctx.material, ctx.section, buckling, cb)
+    return dataclasses.replace(ctx, member=member, buckling=buckling, cb=cb)
 
 
 def _aggregate(statuses: list[Status]) -> Status:
@@ -131,6 +154,29 @@ def _aggregate(statuses: list[Status]) -> Status:
 def _max_ratio(ratios: list[float | None]) -> float | None:
     known = [r for r in ratios if r is not None]
     return max(known) if known else None
+
+
+def _run_case(ctx: DesignContext | None, member: MemberInput, case: CaseDemand, blocked: list[dict[str, Any]],
+              cache: dict[float, tuple[MemberInput, dict[str, Any]]]) -> CaseResult:
+    """Component checks first and then the interactions, which reuse those of their method."""
+    forces = {k: getattr(case, k) for k in ("Pu", "Mux", "Muy", "Vux", "Vuy", "Bu")}
+    if ctx is not None:
+        case, stability = required_moments(ctx, case)
+        ctx = dataclasses.replace(ctx, bearing=case.bearing, stability=stability)
+    methods = ("DSM", "EWM") if member.method == "both" else (member.method,)
+    done: dict[str, dict[str, Check]] = {m: {} for m in methods}
+    checks: list[Check] = []
+    for name, demand in demanded_checks(case, member.web_crippling is not None):
+        cb = case.Cb_x if name == "flexure_x" else case.Cb_y if name == "flexure_y" else None
+        check_ctx = _with_cb(ctx, cb, cache)
+        for method in methods[:1] if name in METHOD_INDEPENDENT else methods:
+            check = _run_check(check_ctx, name, demand, method, blocked, case, done[method])
+            checks.append(check)
+            for m in methods if name in METHOD_INDEPENDENT else (method,):
+                done[m][name] = check
+    return CaseResult(name=case.name, element=case.element, combination=case.combination, station_m=case.station_m,
+                      forces=forces, status=_aggregate([c.status for c in checks]),
+                      ratio=_max_ratio([c.ratio for c in checks]), checks=checks)
 
 
 def run_member(member: MemberInput, cases: list[CaseDemand], etabs: dict[str, Any] | None = None) -> DesignResult:
@@ -152,20 +198,8 @@ def run_member(member: MemberInput, cases: list[CaseDemand], etabs: dict[str, An
             blocked.append(error.to_dict())
     except BLOCKING_ERRORS as error:
         blocked.append(error.to_dict())
-    methods = ("DSM", "EWM") if member.method == "both" else (member.method,)
     cache: dict[float, tuple[MemberInput, dict[str, Any]]] = {}
-    results: list[CaseResult] = []
-    for case in cases:
-        checks = []
-        for name, demand in demanded_checks(case, member.web_crippling is not None):
-            cb = case.Cb_x if name == "flexure_x" else case.Cb_y if name == "flexure_y" else None
-            check_ctx = _with_cb(ctx, cb, cache)
-            if check_ctx is not None and name == "web_crippling":
-                check_ctx = dataclasses.replace(check_ctx, bearing=case.bearing)
-            for method in methods[:1] if name in METHOD_INDEPENDENT else methods:
-                checks.append(_run_check(check_ctx, name, demand, method, blocked))
-        results.append(CaseResult(name=case.name, status=_aggregate([c.status for c in checks]),
-                                  ratio=_max_ratio([c.ratio for c in checks]), checks=checks))
+    results = [_run_case(ctx, member, case, blocked, cache) for case in cases]
     ratios = [(c.ratio, c.name) for c in results if c.ratio is not None]
     governing = max(ratios)[1] if ratios else None
     return DesignResult(status=_aggregate([c.status for c in results]), ratio=_max_ratio([c.ratio for c in results]),

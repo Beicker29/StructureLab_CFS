@@ -75,6 +75,35 @@ def _twisting_condition(ctx: DesignContext) -> dict[str, Any] | None:
     return None
 
 
+def globally_braced_strength(ctx: DesignContext, check: str, moment: float, method: str) -> dict[str, Any]:
+    """Mnℓo and Maℓo of H2 and H3 (pp. 71, 73): Section F3 with Mne = My, for a member without transverse web stiffeners.
+
+    Only local buckling enters: F4 is checked on its own in the flexure check. Same case, Table B4.1-1 rows and Chapter F
+    condition as that check. Mne = My gives M̄ne = My in Eq. F3.2-1, whose cap is still My3.
+    """
+    if method != "DSM":
+        raise RuleNotImplementedError("Maℓo by the Effective Width Method (F3.1 with Fn = Fy) is not implemented yet (milestone M7)",
+                                      details={"milestone": "M7", "method": method})
+    case = _case(ctx, check, moment)
+    applicability.check_dsm({case}, ctx.section.elements, ctx.material.Fy)
+    condition = _twisting_condition(ctx)
+    if condition is not None:
+        raise IncompleteDataError(condition["message"], details=condition["details"])
+    g = _geometry(ctx, case)
+    m_y, m_p = f.my(g["Sf"], ctx.material.Fy) / 1e6, f.mp(g["Zf"], ctx.material.Fy) / 1e6
+    m_crl = _critical(ctx, case, "local")["value"]
+    lam = f.lambda_local(m_y, m_crl)
+    if lam > f.LAMBDA_DSM_MAX:
+        raise OutOfMethodScopeError("λℓ > 5: Eq. F3.2-1 does not apply (no extrapolation; D13)",
+                                    details={"lambda_l": lam, "limit": f.LAMBDA_DSM_MAX})
+    k_s, alpha, b_s, m_y3 = f.ks(m_p, m_y), ALPHA_S[case][0], f.beta_s(g["yc"], g["d"]), f.my3(m_p, m_y)
+    m_nlo = f.mnl_dsm(k_s, m_y, alpha, b_s, lam, m_y3)
+    return {"case": case, "Fy_MPa": ctx.material.Fy, "Sf_mm3": g["Sf"], "Zf_mm3": g["Zf"], "d_mm": g["d"], "yc_mm": g["yc"],
+            "Mp_kNm": m_p, "My3_kNm": m_y3, "ks": k_s, "beta_s": b_s, "alpha_s": alpha, "My_kNm": m_y,
+            "Mcrl_kNm": m_crl, "lambda_l": lam, "Mnlo_kNm": m_nlo, "phi_b": f.PHI_B,
+            "Malo_kNm": f.PHI_B * m_nlo, "equation": "Eq. F3.2-1 with Mne = My"}
+
+
 def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) -> Check:
     """Design check for the factored moment `demand` (kN·m); its sign matters only about y (D-F2)."""
     if method != "DSM":
@@ -99,6 +128,8 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
     out_of_scope: list[str] = []
     condition = _twisting_condition(ctx)
     result["twisting_prevented"] = condition is None
+    if ctx.stability is not None:
+        result["required_moments"] = ctx.stability
     if condition is not None:
         errors.append(condition)
 
@@ -114,7 +145,7 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
 
     def f2() -> None:
         gl = _critical(ctx, case, "global")
-        result["F2"] = {"Mcre_kNm": gl["value"], "Cb": gl["Cb"], "Mne_kNm": f.mne_dsm(m_p, gl["value"]),
+        result["F2"] = {"Mcre_kNm": gl["value"], "elastic": gl, "Cb": gl["Cb"], "Mne_kNm": f.mne_dsm(m_p, gl["value"]),
                         "equation": "Eqs. F2.2-1 to F2.2-3"}
         if ctx.cb is not None:
             result["F2"]["Cb_segment"] = {**ctx.cb.model_dump(), "equation": "Eq. 2.3.1-8 (ET-3)"}

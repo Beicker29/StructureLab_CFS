@@ -54,4 +54,4 @@ jobs:
           cd "$RUNNER_TEMP"
           export PYTHONPATH="$RUNNER_TEMP/site"
           python -c "import pathlib, cfs_design; assert pathlib.Path(cfs_design.__file__).parents[1].name == 'site'"
-          python -m cfs_design.run "$GITHUB_WORKSPACE/examples/c_lipped.json" > /dev/null
+          python -m cfs_design.run "$GITHUB_WORKSPACE/examples/AISI S100-24/C_LIPPED/viga_c_etabs.json" --report memoria.txt > /dev/null

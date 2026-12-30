@@ -19,7 +19,8 @@ el mismo de StructureLab_HFS.
     "forces": "../../etabs/Element Forces - Vigas - Ultimas.xlsx",
     "combinations": "../../etabs/Combinaciones.xlsx",
     "unique_names": ["351"],
-    "positive_M2_compresses": "lips"
+    "positive_M2_compresses": "lips",
+    "analysis": "p_delta"
   }
 }
 ```
@@ -32,6 +33,7 @@ el mismo de StructureLab_HFS.
 | `combinations` | Excel de combinaciones (hoja `Combinaciones`), con su ruta relativa a la plantilla |
 | `unique_names` | Los Unique Name de ETABS de los elementos que forman el miembro, sin repetir. El analista garantiza que se unifican en un mismo miembro con características iguales. Si las longitudes difieren más de 1 %, se advierte |
 | `positive_M2_compresses` | `lips` o `web`: qué lado de la C comprime un M2 positivo de ETABS (ET-2). ETABS no exporta la orientación del perfil. Si falta en una C con M2 ≠ 0, su `flexure_y` queda `INCOMPLETE`. En la Z no se usa (la Z sobre y está fuera de alcance, D8) |
+| `analysis` | `second_order` (ETABS incluyó P-Δ y P-δ) o `p_delta` (solo P-Δ: el repo amplifica los momentos por B1). Obligatorio donde hay compresión con flexión; si falta, `interaction_H1` queda `INCOMPLETE` (M6-1, [chapter-h.md](chapter-h.md)) |
 
 Sin bloque `etabs`, la plantilla se rechaza con `ETABS_TEMPLATE_REQUIRED`. Con `cases`, se rechaza con `VALIDATION_ERROR`.
 
@@ -41,7 +43,7 @@ Sin bloque `etabs`, la plantilla se rechaza con `ETABS_TEMPLATE_REQUIRED`. Con `
 - **Unidades:** las de la fila de unidades deben ser m, kN y kN-m; con otras, `ETABS_TABLE_INVALID`.
 - **Filas que entran:** las de tipo `Combination` de los elementos declarados, cuya combinación fue elegida.
   - Cada fila es un caso: todas las estaciones de todas las combinaciones (ET-1).
-  - Max y Min de una envolvente son dos casos.
+  - Max y Min de una envolvente son dos casos, cada uno con sus propios P, M y V; nunca se cruzan (M6-2). Los valores de una misma fila tampoco tienen que ser simultáneos: sale una advertencia.
   - Una estación compartida por dos subelementos aparece dos veces, cada una con su `Element`.
 - **Nombre del caso:** `<Unique Name> · <combinación> [Max|Min] · x = <estación> m (<Element>)`.
 
@@ -75,9 +77,9 @@ una carga o reacción se apoya sobre el ala, y Pw se lee de V2 en esa estación:
 
 | Estación | Pw |
 | --- | --- |
-| Primera o última del elemento | \|V2\| (con Max y Min, el mayor) |
+| Primera o última del elemento | \|V2\| de la fila |
 | Intermedia, con una fila por cada lado (`Element` distinto) | Salto de V2 entre las dos filas |
-| Intermedia, con Max y Min | La mayor diferencia posible entre los valores de los dos lados (conservador: Max y Min no son simultáneos) |
+| Con Max y Min | Cada paso con los suyos: la fila Max usa los V2 Max de los dos lados y la fila Min los V2 Min (M6-2) |
 | Intermedia, con una sola fila | Desconocido: `INCOMPLETE` |
 
 - `x` va en mm y debe coincidir con una estación (± 1 mm); si no, `ETABS_STATION_MISSING`.

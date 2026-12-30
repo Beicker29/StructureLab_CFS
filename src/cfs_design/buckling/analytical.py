@@ -4,6 +4,7 @@ Selection only; formulas live in codes/aisi_s100_24/appendix_2.py and appendix_1
 D5-D11 are in docs/chapter-appendix-2.md. Each quantity is computed independently: missing data
 (lengths, Cb, Lm) or a case outside the analytical solutions blocks only that quantity.
 Internal units N, mm, MPa; reported forces in kN, moments in kN·m, stresses in MPa, lengths in mm.
+Each quantity also reports the intermediate values of its equations (`terms`), so that reporting/ never recalculates.
 """
 import math
 from collections.abc import Callable
@@ -82,8 +83,10 @@ def _compression_global(m: _Member) -> dict[str, Any]:
     p = m.p
     modes = {"flexural_x": a2.flexural_buckling_force(p["Ix"], v["KxLx"]),
              "flexural_y": a2.flexural_buckling_force(p["Iy"], v["KyLy"])}
+    terms = {"KxLx_mm": v["KxLx"], "KyLy_mm": v["KyLy"], "KtLt_mm": v["KtLt"], "Pt_kN": m.pt(v["KtLt"]) / 1e3}
     if m.is_c:
         beta = a2.beta_flexural_torsional(p["xo"], p["ro"], v["KtLt"], v["KxLx"])
+        terms["beta"] = beta
         modes["flexural_torsional"] = a2.flexural_torsional_force(modes["flexural_x"], m.pt(v["KtLt"]), beta)
         equation = "2.3.1.1.1-1; 2.3.1.1.2-1"
     else:
@@ -93,7 +96,7 @@ def _compression_global(m: _Member) -> dict[str, Any]:
     mode = min(modes, key=lambda k: modes[k])
     pcre = modes[mode]
     return {"value": pcre / 1e3, "stress_MPa": pcre / p["A"], "mode": mode, "equation": f"Eq. {equation}; 2.3.1.1-1",
-            "modes_kN": {k: val / 1e3 for k, val in modes.items()}}
+            "modes_kN": {k: val / 1e3 for k, val in modes.items()}, "terms": terms}
 
 
 def _flexure_global(m: _Member, axis: str, compression_at_tips: bool) -> dict[str, Any]:
@@ -101,6 +104,7 @@ def _flexure_global(m: _Member, axis: str, compression_at_tips: bool) -> dict[st
     if axis == "x":
         v = _need(KyLy=m.kyly, KtLt=m.ktlt, Cb=m.cb)
         p_ey, p_t = a2.flexural_buckling_force(p["Iy"], v["KyLy"]), m.pt(v["KtLt"])
+        terms = {"KyLy_mm": v["KyLy"], "KtLt_mm": v["KtLt"], "Pey_kN": p_ey / 1e3, "Pt_kN": p_t / 1e3}
         if m.is_c:
             mcre, eq, sfc = a2.mcre_symmetric_axis(v["Cb"], p["ro"], p_ey, p_t), "2.3.1.2.1-1", p["Sx"]
         else:
@@ -113,15 +117,18 @@ def _flexure_global(m: _Member, axis: str, compression_at_tips: bool) -> dict[st
         compression_side = 1 if compression_at_tips else -1          # +x is toward the tips
         cs = 1 if compression_side * p["xo"] > 0 else -1             # shear centre on the compression side
         p_ex = a2.flexural_buckling_force(p["Ix"], v["KxLx"])
-        mcre, eq = a2.mcre_non_symmetric_axis(v["Cb"], p_ex, cs, p["j_asym"], p["ro"], m.pt(v["KtLt"])), "2.3.1.2.2-1"
+        p_t = m.pt(v["KtLt"])
+        terms = {"KxLx_mm": v["KxLx"], "KtLt_mm": v["KtLt"], "Pex_kN": p_ex / 1e3, "Pt_kN": p_t / 1e3, "Cs": cs}
+        mcre, eq = a2.mcre_non_symmetric_axis(v["Cb"], p_ex, cs, p["j_asym"], p["ro"], p_t), "2.3.1.2.2-1"
         sfc = p["Sy_tip"] if compression_at_tips else p["Sy_web"]
-    return {"value": mcre / 1e6, "stress_MPa": mcre / sfc, "equation": f"Eq. {eq}; 2.3.1.2-1", "Cb": v["Cb"]}
+    return {"value": mcre / 1e6, "stress_MPa": mcre / sfc, "equation": f"Eq. {eq}; 2.3.1.2-1", "Cb": v["Cb"], "terms": terms}
 
 
 # --- local -----------------------------------------------------------------------------------------------------------
 
-def _element_stress(m: _Member, kind: str, line: Line, w: float, f: Stress, f_ext: float) -> tuple[float, float, str] | None:
-    """Local buckling stress of one element referred to the extreme compression fiber (D11), or None if in tension."""
+def _element_stress(m: _Member, kind: str, line: Line, w: float, f: Stress, f_ext: float) -> tuple[float, float, str, float] | None:
+    """Local buckling stress of one element referred to the extreme compression fiber (D11), its k, the source of k and the
+    extrapolation f_ext/f1 (User Note, p. 2-11); None if the element is in tension."""
     fp, fq = f(*line.p), f(*line.q)
     f1, f2 = max(fp, fq), min(fp, fq)
     if f1 <= 0:
@@ -144,7 +151,7 @@ def _element_stress(m: _Member, kind: str, line: Line, w: float, f: Stress, f_ex
     else:
         k, eq = a1.k_stiffened_both_compression(f2 / f1), "Eq. 1.1.2-8"
     fcr = a2.plate_buckling_stress(k, m.t, w)
-    return fcr * f_ext / f1, k, eq
+    return fcr * f_ext / f1, k, eq, f_ext / f1
 
 
 def _local(m: _Member, f: Stress, f_ext: float, sfc_or_area: float, to_unit: float, equation: str) -> dict[str, Any]:
@@ -152,23 +159,30 @@ def _local(m: _Member, f: Stress, f_ext: float, sfc_or_area: float, to_unit: flo
     for kind, line, w in m.elements:
         r = _element_stress(m, kind, line, w, f, f_ext)
         if r is not None:
-            results[kind] = r
+            results[kind] = (*r, w)
     governing = min(results, key=lambda k: results[k][0])
     fcr = results[governing][0]
     return {"value": sfc_or_area * fcr / to_unit, "stress_MPa": fcr, "governing_element": governing, "equation": equation,
-            "elements": {k: {"Fcr_MPa": r[0], "k": r[1], "k_source": r[2]} for k, r in results.items()}}
+            "elements": {k: {"Fcr_MPa": r[0], "k": r[1], "k_source": r[2], "extrapolation": r[3], "w_mm": r[4]}
+                         for k, r in results.items()}}
 
 
 # --- distortional ----------------------------------------------------------------------------------------------------
+
+def _stiffnesses(k_fe: float, k_we: float, k_phi: float, k_fg: float, k_wg: float) -> dict[str, float]:
+    """Rotational stiffnesses of Eqs. 2.3.3.1-2 and 2.3.3.2-2: elastic (N·mm/mm/rad) and geometric (mm²)."""
+    return {"k_phi_fe": k_fe, "k_phi_we": k_we, "k_phi": k_phi, "k_phi_fg": k_fg, "k_phi_wg": k_wg}
+
 
 def _compression_distortional(m: _Member) -> dict[str, Any]:
     f, t, ho = m.flange, m.t, m.H
     lcrd = a2.lcrd_compression(f, t, ho)
     ld, lm, lm_source = m.ld(lcrd)
-    fcrd = a2.fcrd_compression(a2.k_phi_fe(f, ld), a2.k_phi_we_compression(t, ho), m.k_phi,
-                               a2.k_phi_fg_compression(f, ld), a2.k_phi_wg_compression(t, ho, ld))
+    terms = _stiffnesses(a2.k_phi_fe(f, ld), a2.k_phi_we_compression(t, ho), m.k_phi,
+                         a2.k_phi_fg_compression(f, ld), a2.k_phi_wg_compression(t, ho, ld))
+    fcrd = a2.fcrd_compression(*terms.values())
     return {"value": m.p["A"] * fcrd / 1e3, "stress_MPa": fcrd, "Lcrd_mm": lcrd, "Lm_mm": lm, "Lm_source": lm_source,
-            "Ld_mm": ld, "equation": "Eqs. 2.3.3.1-1 to 2.3.3.1-7; Table 2.3.3-1"}
+            "Ld_mm": ld, "terms": terms, "equation": "Eqs. 2.3.3.1-1 to 2.3.3.1-7; Table 2.3.3-1"}
 
 
 def _flexure_x_distortional(m: _Member, f_web: tuple[float, float]) -> dict[str, Any]:
@@ -176,10 +190,12 @@ def _flexure_x_distortional(m: _Member, f_web: tuple[float, float]) -> dict[str,
     lcrd = a2.lcrd_flexure_perpendicular(f, t, ho)
     ld, lm, lm_source = m.ld(lcrd)
     xi_web = (f_web[0] - f_web[1]) / f_web[0]
-    fcrd = a2.fcrd_flexure(1.0, a2.k_phi_fe(f, ld), a2.k_phi_we_flexure_perpendicular(t, ho, ld), m.k_phi,
-                           a2.k_phi_fg_flexure(f, ld), a2.k_phi_wg_flexure_perpendicular(t, ho, ld, xi_web))
+    terms = _stiffnesses(a2.k_phi_fe(f, ld), a2.k_phi_we_flexure_perpendicular(t, ho, ld), m.k_phi,
+                         a2.k_phi_fg_flexure(f, ld), a2.k_phi_wg_flexure_perpendicular(t, ho, ld, xi_web))
+    fcrd = a2.fcrd_flexure(1.0, *terms.values())
     return {"value": m.p["Sx"] * fcrd / 1e6, "stress_MPa": fcrd, "Lcrd_mm": lcrd, "Lm_mm": lm, "Lm_source": lm_source,
-            "Ld_mm": ld, "xi_web": xi_web, "beta": 1.0, "equation": "Eqs. 2.3.3.2-1 to 2.3.3.2-7, case (a); Table 2.3.3-1"}
+            "Ld_mm": ld, "xi_web": xi_web, "beta": 1.0, "terms": terms,
+            "equation": "Eqs. 2.3.3.2-1 to 2.3.3.2-7, case (a); Table 2.3.3-1"}
 
 
 def _flexure_y_distortional(m: _Member, compression_at_tips: bool) -> dict[str, Any]:
@@ -195,11 +211,12 @@ def _flexure_y_distortional(m: _Member, compression_at_tips: bool) -> dict[str, 
     f1 = m.B - m.xc                                             # extreme compression fiber of flange and stiffener
     xi_f = (f1 - (m.junction_x - m.xc)) / f1
     psi_f = (m.junction_x - f.xhf - m.xc) / f1                  # flange centroid = junction − xhf
-    fcrd = a2.fcrd_flexure(1.0, a2.k_phi_fe(f, ld), a2.k_phi_we_flexure_parallel(t, he, ld), m.k_phi,
-                           a2.k_phi_fg_flexure_parallel(f, ld, psi_f, xi_f), 0.0)
+    terms = _stiffnesses(a2.k_phi_fe(f, ld), a2.k_phi_we_flexure_parallel(t, he, ld), m.k_phi,
+                         a2.k_phi_fg_flexure_parallel(f, ld, psi_f, xi_f), 0.0)
+    fcrd = a2.fcrd_flexure(1.0, *terms.values())
     return {"value": m.p["Sy_tip"] * fcrd / 1e6, "stress_MPa": fcrd, "Lcrd_mm": lcrd, "Lm_mm": lm, "Lm_source": lm_source,
-            "Ld_mm": ld, "he_mm": he,
-            "xi_f": xi_f, "psi_f": psi_f, "beta": 1.0, "equation": "Eqs. 2.3.3.2-1 to 2.3.3.2-3, 2.3.3.2-8 to 2.3.3.2-11, case (b)"}
+            "Ld_mm": ld, "he_mm": he, "xi_f": xi_f, "psi_f": psi_f, "beta": 1.0, "terms": terms,
+            "equation": "Eqs. 2.3.3.2-1 to 2.3.3.2-3, 2.3.3.2-8 to 2.3.3.2-11, case (b)"}
 
 
 # --- shear -----------------------------------------------------------------------------------------------------------

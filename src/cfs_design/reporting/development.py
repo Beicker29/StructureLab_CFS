@@ -1,0 +1,506 @@
+"""Development of one check: each equation of S100-24 with its numbers, its result and its page (M6-5).
+
+A step shows an equation, the same equation with the values of the result, and the value the engine obtained. Nothing is
+recalculated: `value` always comes from the result, and tests/test_reporting.py evaluates every substitution and compares it
+with that value. An equation too long for a line shows only its value and where it is.
+Forces in kN, moments in kN·m, stresses in MPa, lengths in mm.
+"""
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, NamedTuple
+
+from ..codes.aisi_s100_24 import web_crippling as wc
+from ..domain.applicability import DSM_LIMITS
+from .glossary import BENDING, CHECKS, ELEMENTS, LIMITS, LOAD_CASES, MODES, STATES, num
+
+Block = dict[str, Any]
+HEADERS = ["Paso", "Ecuación", "Sustitución", "Valor", "Unidad", "S100-24"]
+
+
+class Step(NamedTuple):
+    name: str
+    formula: str
+    substitution: str
+    value: float
+    unit: str
+    reference: str
+
+
+@dataclass(frozen=True)
+class View:
+    """What a development reads: the check, the other checks of its case and method, and the member data of the result."""
+
+    check: Mapping[str, Any]
+    others: Mapping[str, Mapping[str, Any]]
+    section: Mapping[str, Any]
+    buckling: Mapping[str, Any]
+
+    @property
+    def r(self) -> Mapping[str, Any]:
+        return self.check["result"]
+
+    @property
+    def p(self) -> Mapping[str, float]:
+        return self.section["properties"]
+
+    @property
+    def d(self) -> Mapping[str, float]:
+        return self.section["dimensions"]
+
+    @property
+    def e(self) -> str:
+        return num(self.buckling["constants"]["E_MPa"])
+
+    @property
+    def g(self) -> str:
+        return num(self.buckling["constants"]["G_MPa"])
+
+    @property
+    def mu(self) -> str:
+        return num(self.buckling["constants"]["mu"])
+
+
+def table(steps: list[Step]) -> Block:
+    return {"kind": "table", "headers": HEADERS, "steps": steps,
+            "rows": [[s.name, s.formula, s.substitution or "–", num(s.value), s.unit, s.reference] for s in steps]}
+
+
+def _title(text: str) -> Block:
+    return {"kind": "h3", "text": text}
+
+
+def _note(text: str) -> Block:
+    return {"kind": "note", "text": text}
+
+
+def _capacity(v: View, symbol: str, phi: float, nominal: float, reference: str, governing: str | None = None) -> list[Block]:
+    """Last step of every strength: φ times the nominal strength, and the demand over it."""
+    name, unit, demand = CHECKS[v.check["check"]]
+    c = v.check
+    out = [_title("Resistencia de diseño")]
+    if governing:
+        out.append({"kind": "p", "text": f"Gobierna {STATES[governing]}."})
+    return [*out, table([
+        Step("Resistencia de diseño", f"φ·{symbol}", f"{num(phi)}·{num(nominal)}", c["capacity"], unit, reference),
+        Step("Demanda / capacidad", f"{demand}/(φ·{symbol})", f"{num(c['demand'])}/{num(c['capacity'])}", c["ratio"], "–", "")])]
+
+
+# --- elastic buckling (Appendix 2) -------------------------------------------------------------------------------------
+
+def _euler(v: View, symbol: str, inertia: str, length: float, name: str, value: float) -> Step:
+    axis = symbol[-1]
+    return Step(name, f"{symbol} = π²·E·I{axis}/(K{axis}·L{axis})²", f"π²·{v.e}·{num(v.p[inertia])}/{num(length)}²/1000", value, "kN",
+                f"Ec. 2.3.1-{1 if axis == 'x' else 2} (p. 2-3)")
+
+
+def _torsional(v: View, terms: Mapping[str, float]) -> Step:
+    p = v.p
+    return Step("Pandeo por torsión", "Pt = [G·J + π²·E·Cw/(Kt·Lt)²]/ro²",
+                f"({v.g}·{num(p['J'])} + π²·{v.e}·{num(p['Cw'])}/{num(terms['KtLt_mm'])}²)/{num(p['ro'])}²/1000", terms["Pt_kN"], "kN",
+                "Ec. 2.3.1-3 (p. 2-3)")
+
+
+def _global_compression(v: View) -> list[Step]:
+    g, p = v.buckling["compression"]["global"], v.p
+    terms, modes = g["terms"], g["modes_kN"]
+    steps = [_euler(v, "Pex", "Ix", terms["KxLx_mm"], "Pandeo por flexión sobre x", modes["flexural_x"]),
+             _euler(v, "Pey", "Iy", terms["KyLy_mm"], "Pandeo por flexión sobre y", modes["flexural_y"]), _torsional(v, terms)]
+    if "beta" in terms:
+        x, t, b = num(modes["flexural_x"]), num(terms["Pt_kN"]), num(terms["beta"])
+        steps += [
+            Step("Factor de flexotorsión", "β = 1 − (xo/ro)²·(Kt·Lt/(Kx·Lx))²",
+                 f"1 − ({num(p['xo'])}/{num(p['ro'])})²·({num(terms['KtLt_mm'])}/{num(terms['KxLx_mm'])})²", terms["beta"], "–",
+                 "Ec. 2.3.1-4 (p. 2-3)"),
+            Step("Pandeo por flexotorsión", "[(Pex + Pt) − √((Pex + Pt)² − 4·β·Pex·Pt)]/(2·β)",
+                 f"(({x} + {t}) − √(({x} + {t})² − 4·{b}·{x}·{t}))/(2·{b})", modes["flexural_torsional"], "kN",
+                 "Ec. 2.3.1.1.2-1 (p. 2-6)")]
+    else:
+        longest = max(terms["KxLx_mm"], terms["KyLy_mm"])
+        steps.append(Step("Pandeo sobre el eje principal menor", "π²·E·I2/máx(Kx·Lx, Ky·Ly)²",
+                          f"π²·{v.e}·{num(p['I2'])}/{num(longest)}²/1000", modes["flexural_minor_principal"], "kN",
+                          "2.3.1.1.1 (pp. 2-5, 2-6)"))
+    return [*steps, Step(f"Esfuerzo crítico global: {MODES[g['mode']]}", "Fcre = Pcre/Ag", f"1000·{num(g['value'])}/{num(p['A'])}",
+                         g["stress_MPa"], "MPa", "Ec. 2.3.1.1-1 (p. 2-5)")]
+
+
+def _global_flexure(v: View) -> list[Step]:
+    f2 = v.r["F2"]
+    g, p = f2["elastic"], v.p
+    terms, cb = g["terms"], num(f2["Cb"])
+    segment = f2.get("Cb_segment")
+    if segment:
+        m, a, b, c = (num(segment[k]) for k in ("Mmax", "MA", "MB", "MC"))
+        steps = [Step(f"Cb del tramo x = {segment['segment_start_m']:.3f} a {segment['segment_end_m']:.3f} m",
+                      "Cb = 12.5·Mmax/(2.5·Mmax + 3·MA + 4·MB + 3·MC)", f"12.5·{m}/(2.5·{m} + 3·{a} + 4·{b} + 3·{c})", f2["Cb"], "–",
+                      "Ec. 2.3.1-8 (p. 2-4)")]
+    else:
+        steps = [Step("Cb declarado en la plantilla", "Cb", "", f2["Cb"], "–", "2.3.1 (p. 2-4)")]
+    if "Pex_kN" in terms:
+        x, t, j = num(terms["Pex_kN"]), num(terms["Pt_kN"]), num(abs(p["j_asym"]))
+        steps += [_euler(v, "Pex", "Ix", terms["KxLx_mm"], "Pandeo por flexión sobre x", terms["Pex_kN"]), _torsional(v, terms),
+                  Step("Momento crítico global", "Mcre = Cb·Pex·[Cs·|j| + √(j² + ro²·Pt/Pex)]",
+                       f"{cb}·{x}·({terms['Cs']}·{j} + √({j}² + {num(p['ro'])}²·{t}/{x}))/1000", g["value"], "kN·m",
+                       "Ec. 2.3.1.2.2-1 (p. 2-8)")]
+        return steps
+    is_c = v.section["shape"] == "C_LIPPED"
+    root = f"√({num(terms['Pey_kN'])}·{num(terms['Pt_kN'])})/1000"
+    return [*steps, _euler(v, "Pey", "Iy", terms["KyLy_mm"], "Pandeo por flexión sobre y", terms["Pey_kN"]), _torsional(v, terms),
+            Step("Momento crítico global", "Mcre = Cb·ro·√(Pey·Pt)" if is_c else "Mcre = (Cb·ro/2)·√(Pey·Pt)",
+                 f"{cb}·{num(p['ro'])}{'' if is_c else '/2'}·{root}", g["value"], "kN·m",
+                 "Ec. 2.3.1.2.1-1 (p. 2-7)" if is_c else "Ec. 2.3.1.2.3-1 (p. 2-8)")]
+
+
+def _modulus(v: View, case: str) -> tuple[str, float]:
+    """Section property that turns a critical stress into the critical load: Ag, or Sfc of the extreme compression fiber."""
+    symbol, key = {"compression": ("Ag", "A"), "flexure_x": ("Sfc", "Sx"), "flexure_y_tips_compression": ("Sfc", "Sy_tip"),
+                   "flexure_y_web_compression": ("Sfc", "Sy_web")}[case]
+    return symbol, v.p[key]
+
+
+def _critical_load(v: View, case: str, mode: str, item: Mapping[str, Any], reference: str) -> Step:
+    symbol, modulus = _modulus(v, case)
+    axial = case == "compression"
+    letter = "P" if axial else "M"
+    return Step("Carga crítica" if axial else "Momento crítico", f"{letter}cr{mode} = {symbol}·Fcr{mode}",
+                f"{num(modulus)}·{num(item['stress_MPa'])}/{'1000' if axial else '10⁶'}", item["value"], "kN" if axial else "kN·m",
+                reference)
+
+
+def _local_buckling(v: View, case: str) -> list[Step]:
+    """The element that governs; the others are in the table of critical loads of the report."""
+    item = v.buckling[case]["local"]
+    e = item["elements"][item["governing_element"]]
+    section = "2.3.2.1" if case == "compression" else "2.3.2.2"
+    scaled = abs(e["extrapolation"] - 1) > 1e-9
+    formula = "Fcrℓ = k·π²·E/[12·(1 − μ²)]·(t/w)²" + ("·f_ext/f1" if scaled else "")
+    numbers = f"{num(e['k'])}·π²·{v.e}/(12·(1 − {v.mu}²))·({num(v.d['t'])}/{num(e['w_mm'])})²"
+    return [Step(f"Esfuerzo crítico local: {ELEMENTS[item['governing_element']].lower()} (k según {e['k_source'].replace('Eq.', 'Ec.')})",
+                 formula, numbers + (f"·{num(e['extrapolation'])}" if scaled else ""), item["stress_MPa"], "MPa",
+                 f"Ec. {section}-2 (p. 2-10)" + ("; User Note (p. 2-11)" if scaled else "")),
+            _critical_load(v, case, "ℓ", item, f"Ec. {section}-1 (p. 2-10)")]
+
+
+_DISTORTIONAL = {  # case -> references of Lcrd, k̄φwe, k̃φfg, k̃φwg, Fcrd and the critical load
+    "compression": ("Ec. 2.3.3.1-7 (p. 2-14)", "Ec. 2.3.3.1-4 (p. 2-13)", "Ec. 2.3.3.1-5 (p. 2-13)", "Ec. 2.3.3.1-6 (p. 2-13)",
+                    "Ec. 2.3.3.1-2 (p. 2-13)", "Ec. 2.3.3.1-1 (p. 2-13)"),
+    "flexure_x": ("Ec. 2.3.3.2-4 (p. 2-15)", "Ec. 2.3.3.2-5 (p. 2-15)", "Ec. 2.3.3.2-6 (p. 2-15)", "Ec. 2.3.3.2-7 (p. 2-15)",
+                  "Ec. 2.3.3.2-2 (p. 2-14)", "Ec. 2.3.3.2-1 (p. 2-14)"),
+    "flexure_y_tips_compression": ("Ec. 2.3.3.2-8 (p. 2-16)", "Ec. 2.3.3.2-9 (p. 2-16)", "Ec. 2.3.3.2-10 (p. 2-16)",
+                                   "2.3.3.2(b) (p. 2-16)", "Ec. 2.3.3.2-2 (p. 2-14)", "Ec. 2.3.3.2-1 (p. 2-14)"),
+}
+
+
+def _distortional_buckling(v: View, case: str) -> list[Step]:
+    item = v.buckling[case]["distortional"]
+    k, refs = item["terms"], _DISTORTIONAL[case]
+    fe, we, phi, fg, wg = (num(k[n]) for n in ("k_phi_fe", "k_phi_we", "k_phi", "k_phi_fg", "k_phi_wg"))
+    unit = "N·mm/mm/rad"
+    beta = "" if case == "compression" else "β·"
+    return [
+        Step("Semionda crítica", "Lcrd", "", item["Lcrd_mm"], "mm", refs[0]),
+        Step("Longitud de pandeo", "Ld = mín(Lcrd, Lm)", f"mín({num(item['Lcrd_mm'])}, {num(item['Lm_mm'])})", item["Ld_mm"], "mm",
+             "2.3.3 (p. 2-14)"),
+        Step("Rigidez elástica del ala", "kφfe", "", k["k_phi_fe"], unit, "Ec. 2.3.3.1-3 (p. 2-13)"),
+        Step("Rigidez elástica del alma", "kφwe", "", k["k_phi_we"], unit, refs[1]),
+        Step("Rigidez geométrica del ala", "kφfg", "", k["k_phi_fg"], "mm²", refs[2]),
+        Step("Rigidez geométrica del alma", "kφwg", "", k["k_phi_wg"], "mm²", refs[3]),
+        Step("Esfuerzo crítico distorsional", f"Fcrd = {beta}(kφfe + kφwe + kφ)/(kφfg + kφwg)",
+             f"{num(item['beta']) + '·' if beta else ''}({fe} + {we} + {phi})/({fg} + {wg})", item["stress_MPa"], "MPa", refs[4]),
+        _critical_load(v, case, "d", item, refs[5])]
+
+
+# --- strength of each chapter ------------------------------------------------------------------------------------------
+
+def tension(v: View) -> list[Block]:
+    r = v.r
+    d2, d3 = r["D2"], r["D3"]
+    return [
+        _title(STATES["D2"]), table([
+            Step("Resistencia nominal", "Tn = Ag·Fy", f"{num(r['Ag_mm2'])}·{num(r['Fy_MPa'])}/1000", d2["Tn_kN"], "kN",
+                 "Ec. D2-1 (p. 42)"),
+            Step("Resistencia de diseño", "φt·Tn", f"{num(d2['phi_t'])}·{num(d2['Tn_kN'])}", d2["phi_Tn_kN"], "kN", "D2 (p. 42)")]),
+        _title(STATES["D3"]), table([
+            Step("Área neta declarada", "Anet = (Anet/Ag)·Ag", f"{num(d3['Anet_Ag'])}·{num(r['Ag_mm2'])}", d3["Anet_mm2"], "mm²", "M5-3"),
+            Step("Resistencia nominal", "Tn = Anet·Fu", f"{num(d3['Anet_mm2'])}·{num(r['Fu_MPa'])}/1000", d3["Tn_kN"], "kN",
+                 "Ec. D3-1 (p. 42)"),
+            Step("Resistencia de diseño", "φt·Tn", f"{num(d3['phi_t'])}·{num(d3['Tn_kN'])}", d3["phi_Tn_kN"], "kN", "D3 (p. 42)")]),
+        *_capacity(v, "Tn", r[r["governing"]]["phi_t"], r[r["governing"]]["Tn_kN"], "D1 (p. 42)", r["governing"]),
+        _note("D1 (p. 42) también limita Tn por la resistencia de las conexiones (capítulo J), que esta memoria no evalúa."),
+    ]
+
+
+def compression(v: View) -> list[Block]:
+    r = v.r
+    e2, e3, e4 = r["E2"], r["E3"], r["E4"]
+    fy, lc = num(r["Fy_MPa"]), num(e2["lambda_c"])
+    inelastic = e2["lambda_c"] <= 1.5
+    pne, ll, py, ld = num(e2["Pne_kN"]), num(e3["lambda_l"]), num(e4["Py_kN"]), num(e4["lambda_d"])
+    return [
+        _title(STATES["E2"]), table([
+            *_global_compression(v),
+            Step("Esbeltez global", "λc = √(Fy/Fcre)", f"√({fy}/{num(e2['Fcre_MPa'])})", e2["lambda_c"], "–", "Ec. E2-4 (p. 43)"),
+            Step("Esfuerzo global", "Fn = 0.658^(λc²)·Fy, λc ≤ 1.5" if inelastic else "Fn = (0.877/λc²)·Fy, λc > 1.5",
+                 f"0.658^({lc}²)·{fy}" if inelastic else f"(0.877/{lc}²)·{fy}", e2["Fn_MPa"], "MPa",
+                 f"Ec. E2-{2 if inelastic else 3} (p. 43)"),
+            Step("Resistencia global", "Pne = Ag·Fn", f"{num(r['Ag_mm2'])}·{num(e2['Fn_MPa'])}/1000", e2["Pne_kN"], "kN",
+                 "Ec. E2-1 (p. 43)")]),
+        _title(STATES["E3"]), table([
+            *_local_buckling(v, "compression"),
+            Step("Esbeltez local", "λℓ = √(Pne/Pcrℓ)", f"√({pne}/{num(e3['Pcrl_kN'])})", e3["lambda_l"], "–", "Ec. E3.2-2 (p. 45)"),
+            Step("Resistencia local", "Pnℓ = 1.2·Pne·(1 + 0.10·λℓ²)/(1 + 0.55·λℓ²) ≤ Pne",
+                 f"mín(1.2·{pne}·(1 + 0.10·{ll}²)/(1 + 0.55·{ll}²), {pne})", e3["Pnl_kN"], "kN", "Ec. E3.2-1 (p. 45)")]),
+        _title(STATES["E4"]), table([
+            *_distortional_buckling(v, "compression"),
+            Step("Carga de fluencia", "Py = Ag·Fy", f"{num(r['Ag_mm2'])}·{fy}/1000", e4["Py_kN"], "kN", "Ec. E4-3 (p. 46)"),
+            Step("Esbeltez distorsional", "λd = √(Py/Pcrd)", f"√({py}/{num(e4['Pcrd_kN'])})", e4["lambda_d"], "–", "Ec. E4-2 (p. 46)"),
+            Step("Resistencia distorsional", "Pnd = 1.2·Py·(1 + 0.05·λd²)/(1 + 0.67·λd²) ≤ Py",
+                 f"mín(1.2·{py}·(1 + 0.05·{ld}²)/(1 + 0.67·{ld}²), {py})", e4["Pnd_kN"], "kN", "Ec. E4-1 (p. 46)")]),
+        *_capacity(v, "Pn", r["phi_c"], r["Pn_kN"], "E1; φc de E2 a E4 (pp. 43-46)", r["governing"]),
+    ]
+
+
+def _yielding(r: Mapping[str, Any]) -> list[Step]:
+    """My, Mp, ks, βs and My3, shared by F2 to F4 and by Mnℓo; `r` holds the values under the same keys in both."""
+    fy, my, mp = num(r["Fy_MPa"]), num(r["My_kNm"]), num(r["Mp_kNm"])
+    return [
+        Step("Momento de primera fluencia", "My = Sf·Fy", f"{num(r['Sf_mm3'])}·{fy}/10⁶", r["My_kNm"], "kN·m", "Ec. F2.1-2 (p. 48)"),
+        Step("Momento plástico", "Mp = Zf·Fy", f"{num(r['Zf_mm3'])}·{fy}/10⁶", r["Mp_kNm"], "kN·m", "Ec. F2.2-3 (p. 50)"),
+        Step("Factor de forma", "ks = Mp/My", f"{mp}/{my}", r["ks"], "–", "Ec. F3.2-3 (p. 52)"),
+        Step("Posición del eje neutro", "βs = 2·yc/d ≥ 0.4", f"máx(2·{num(r['yc_mm'])}/{num(r['d_mm'])}, 0.4)", r["beta_s"], "–",
+             "Ec. F3.2-4 (p. 52)"),
+        Step("Momento en el límite de deformación", "My3 = Mp − (Mp − My)/9", f"{mp} − ({mp} − {my})/9", r["My3_kNm"], "kN·m",
+             "Ec. F3.2-5 (p. 52)")]
+
+
+def _local_moment(ks: float, m: float, alpha: float, beta: float, lam: float, my3: float) -> str:
+    return (f"mín({num(ks)}·{num(m)}·(1 + 0.10·{num(alpha)}·{num(lam)}²)/(1 + 0.55·{num(beta)}·{num(lam)}²), {num(my3)})")
+
+
+def flexure(v: View) -> list[Block]:
+    r = v.r
+    f2, f3, f4 = r["F2"], r["F3"], r["F4"]
+    alpha = r["alpha_s"]
+    my, mp, mcre, ld = num(r["My_kNm"]), num(r["Mp_kNm"]), num(f2["Mcre_kNm"]), num(f4["lambda_d"])
+    inelastic = f2["Mcre_kNm"] > 0.5 * r["Mp_kNm"]
+    return [
+        {"kind": "p", "text": f"Caso: {BENDING[r['case']]}. αs = {num(alpha['local'])} en F3 (User Note, p. 53) y "
+                              f"{num(alpha['distortional'])} en F4 (User Note, p. 55)."},
+        *_second_order(v),
+        _title("Momentos de fluencia"), table(_yielding(r)),
+        _title(STATES["F2"]), table([
+            *_global_flexure(v),
+            Step("Resistencia global", "Mne = Mp·(1 − 0.25·Mp/Mcre), Mcre > 0.5·Mp" if inelastic else "Mne = Mcre, Mcre ≤ 0.5·Mp",
+                 f"{mp}·(1 − 0.25·{mp}/{mcre})" if inelastic else mcre, f2["Mne_kNm"], "kN·m",
+                 f"Ec. F2.2-{1 if inelastic else 2} (p. 50)")]),
+        _title(STATES["F3"]), table([
+            *_local_buckling(v, r["case"]),
+            Step("Momento global limitado (Mne con barra en la norma)", "Mne,lím = mín(Mne, My)",
+                 f"mín({num(f2['Mne_kNm'])}, {my})", f3["Mne_bar_kNm"], "kN·m", "F3.2 (p. 52)"),
+            Step("Esbeltez local", "λℓ = √(Mne,lím/Mcrℓ)", f"√({num(f3['Mne_bar_kNm'])}/{num(f3['Mcrl_kNm'])})", f3["lambda_l"], "–",
+                 "Ec. F3.2-2 (p. 52)"),
+            Step("Resistencia local", "Mnℓ = ks·Mne,lím·(1 + 0.10·αs·λℓ²)/(1 + 0.55·βs·λℓ²) ≤ My3",
+                 _local_moment(r["ks"], f3["Mne_bar_kNm"], alpha["local"], r["beta_s"], f3["lambda_l"], r["My3_kNm"]), f3["Mnl_kNm"],
+                 "kN·m", "Ec. F3.2-1 (p. 52)")]),
+        _title(STATES["F4"]), table([
+            *_distortional_buckling(v, r["case"]),
+            Step("Esbeltez distorsional", "λd = √(My/Mcrd)", f"√({my}/{num(f4['Mcrd_kNm'])})", f4["lambda_d"], "–", "Ec. F4-2 (p. 54)"),
+            Step("Resistencia distorsional", "Mnd = Mp·(1 + 0.07·αs·λd²)/(1 + 0.60·βs·λd²) ≤ My3",
+                 f"mín({mp}·(1 + 0.07·{num(alpha['distortional'])}·{ld}²)/(1 + 0.60·{num(r['beta_s'])}·{ld}²), {num(r['My3_kNm'])})",
+                 f4["Mnd_kNm"], "kN·m", "Ec. F4-1 (p. 54)")]),
+        *_capacity(v, "Mn", r["phi_b"], r["Mn_kNm"], "F1; φb de F2 a F4 (pp. 48-54)", r["governing"]),
+    ]
+
+
+def _shear_plate(v: View, width: str, value: float, kv: float, s: Mapping[str, float], references: tuple[str, str]) -> list[Step]:
+    """Vcr, Vy, λv and Vn of G2.1 for a flat element of `width`."""
+    b, t, vy, lam = num(value), num(v.d["t"]), num(s["Vy_kN"]), num(s["lambda_v"])
+    return [
+        Step("Coeficiente de pandeo", "kv", "", kv, "–", references[0]),
+        Step("Cortante crítico", f"Vcr = π²·E·kv·{width}·t/[12·(1 − μ²)·({width}/t)²]",
+             f"π²·{v.e}·{num(kv)}·{b}·{t}/(12·(1 − {v.mu}²)·({b}/{t})²)/1000", s["Vcr_kN"], "kN", references[1]),
+        Step("Cortante de fluencia", f"Vy = 0.6·{width}·t·Fy", f"0.6·{b}·{t}·{num(v.r['Fy_MPa'])}/1000", s["Vy_kN"], "kN",
+             "Ec. G2.1-3 (p. 57)"),
+        Step("Esbeltez", "λv = √(Vy/Vcr)", f"√({vy}/{num(s['Vcr_kN'])})", s["lambda_v"], "–", "Ec. G2.1-2 (p. 57)"),
+        Step("Resistencia nominal", "Vn = 1.2·Vy/(1 + 0.57·λv²) ≤ Vy", f"mín(1.2·{vy}/(1 + 0.57·{lam}²), {vy})", s["Vn_kN"], "kN",
+             "Ec. G2.1-1 (p. 56)")]
+
+
+def shear_y(v: View) -> list[Block]:
+    r = v.r
+    return [
+        _title("G2.1, alma sin rigidizadores"),
+        table(_shear_plate(v, "h", r["h_mm"], r["kv"], r, ("Ecs. 2.3.4-2 a 2.3.4-8 (p. 2-18)", "Ec. 2.3.4-1 (p. 2-18)"))),
+        *_capacity(v, "Vn", r["phi_v"], r["Vn_kN"], "G2 (p. 56)"),
+    ]
+
+
+def shear_x(v: View) -> list[Block]:
+    r = v.r
+    one = r["one_flange"]
+    return [
+        _title("G2.1 aplicada a cada ala"),
+        table([*_shear_plate(v, "b", r["b_mm"], r["kv"], one, ("G2.3(a) (p. 57)", "Ecs. G2.3-1 a G2.3-3 (p. 57)")),
+               Step("Resistencia de las dos alas", "Vn = 2·Vn,ala", f"2·{num(one['Vn_kN'])}", r["Vn_kN"], "kN", "M5-6")]),
+        *_capacity(v, "Vn", r["phi"], r["Vn_kN"], "A1.2.6(c) (p. 2)"),
+        _note("Análisis racional (A1.2.6(c), p. 2; decisión M5-6): G1 solo cubre el cortante en el plano del alma. Las dos alas actúan "
+              "como almas, kv = 5.34 supone que el labio sostiene el borde del ala y los labios no aportan resistencia."),
+    ]
+
+
+def web_crippling(v: View) -> list[Block]:
+    r = v.r
+    point, c = r["point"], r["coefficients"]
+    t, h, n = num(v.d["t"]), num(r["h_mm"]), num(point["N"])
+    page = str(c["source"]).replace("Table", "Tabla")
+    steps = [Step("Resistencia de un alma, θ = 90°", "Pn = C·t²·Fy·(1 − CR·√(R/t))·(1 + CN·√(N/t))·(1 − Ch·√(h/t))",
+                  f"{num(c['C'])}·{t}²·{num(r['Fy_MPa'])}·(1 − {num(c['CR'])}·√({num(v.d['R'])}/{t}))·(1 + {num(c['CN'])}·√({n}/{t}))"
+                  f"·(1 − {num(c['Ch'])}·√({h}/{t}))/1000", r["Pn_kN"], "kN", "Ec. G5-1 (p. 60)")]
+    nominal, over = r["Pn_kN"], r.get("overhang")
+    if over:
+        nominal = over["Pnc_kN"]
+        a = num(over["alpha"])
+        steps.append(Step(f"Factor por voladizo, Lo/h = {num(over['Lo_h'])}", "α", "", over["alpha"], "–", "Ec. G5-3 (p. 61)"))
+        capped = "Pn_IOF_kN" in over
+        pn = num(r["Pn_kN"])
+        steps.append(Step("Resistencia con voladizo", "Pnc = α·Pn ≤ Pn,IOF" if capped else "Pnc = α·Pn",
+                          f"máx({pn}, mín({a}·{pn}, {num(over['Pn_IOF_kN'])}))" if capped else f"{a}·{pn}",
+                          nominal, "kN", "Ec. G5-2 (p. 60)"))
+    fastened = "sujeta" if point["fastened"] else "sin sujetar"
+    jump = r["Pw_source"].startswith("jump")
+    return [
+        {"kind": "p", "text": f"Punto de apoyo en x = {num(point['x'])} mm, N = {n} mm: {LOAD_CASES[point['load_case']]}, "
+                              f"ala {fastened} al apoyo, a {num(point['end_distance'])} mm del extremo. Pw es "
+                              + ("el salto de V2 entre los dos lados de la estación." if jump else "|V2| en el extremo del elemento.")},
+        {"kind": "p", "text": f"Coeficientes de la {page}: C = {num(c['C'])}, CR = {num(c['CR'])}, CN = {num(c['CN'])}, "
+                              f"Ch = {num(c['Ch'])}, φw = {num(r['phi_w'])}."},
+        _title("G5, un alma sin perforaciones"), table(steps),
+        *_capacity(v, "Pn" if not over else "Pnc", r["phi_w"], nominal, page),
+    ]
+
+
+# --- interaction (Chapter H) -------------------------------------------------------------------------------------------
+
+def _second_order(v: View) -> list[Block]:
+    """Required moments with compression and bending (C1, M6-1)."""
+    info = v.r.get("required_moments")
+    if not info:
+        return []
+    if info["analysis"] == "second_order":
+        return [_note("Momentos de segundo orden: la plantilla declara que ETABS incluye P-Δ y P-δ (C1.1.1.1, p. 30).")]
+    steps: list[Step] = []
+    pu = v.others["compression"]["demand"]
+    for axis in ("x", "y"):
+        a = info.get(axis)
+        if not a or "B1" not in a:
+            continue
+        steps += [
+            Step(f"Carga elástica en el plano de flexión, {axis}", "Pe1 = π²·(0.90·τb·E·I)/(K1·L)²",
+                 f"π²·0.90·{num(a['tau_b'])}·{v.e}·{num(v.p['I' + axis])}/({num(a['K1'])}·{num(a['L_mm'])})²/1000", a["Pe1_kN"], "kN",
+                 "Ec. C1.2.1.1-5 (p. 34)"),
+            Step(f"Amplificador P-δ, {axis}", "B1 = Cm/(1 − Pu/Pe1) ≥ 1", f"máx({num(a['Cm'])}/(1 − {num(pu)}/{num(a['Pe1_kN'])}), 1)",
+                 a["B1"], "–", "Ec. C1.2.1.1-3 (p. 34)")]
+    note = _note("La plantilla declara que ETABS incluye solo P-Δ: los momentos se amplifican por B1 (C1.1.1.1, p. 31).")
+    return [_title("Momentos de segundo orden"), note, *([table(steps)] if steps else [])]
+
+
+def _component(v: View, name: str, label: str) -> Step:
+    c = v.others[name]
+    return Step(CHECKS[name][0], label, f"{num(c['demand'])}/{num(c['capacity'])}", c["ratio"], "–",
+                f"{'Capítulo' if len(c['chapter']) == 1 else 'Sección'} {c['chapter']}")
+
+
+def _verdict(v: View, labels: Mapping[str, tuple[str, str, str]]) -> list[Block]:
+    """Every expression of the provision and the one that governs. labels: equation -> (formula, substitution, reference)."""
+    r = v.r
+    steps = [Step("Ecuación", *labels[e["equation"]][:2], e["value"], "–", labels[e["equation"]][2]) for e in r["expressions"]]
+    return [table([*steps, Step("Demanda / límite", "valor / límite", f"{num(v.check['demand'])}/{num(v.check['capacity'])}",
+                                v.check["ratio"], "–", labels[r["governing"]][2])])]
+
+
+def h1(v: View) -> list[Block]:
+    r = v.r
+    if "component_ratios" not in r:                          # unstable member: B1 has no value (domain/interaction.py)
+        return [{"kind": "alert", "text": f"Pu = {num(v.check['demand'])} kN alcanza Py o Pe1 = {num(v.check['capacity'])} kN: B1 no "
+                                          "existe y el miembro es inestable (C1.2.1.1, p. 34)."}]
+    ratios = r["component_ratios"]
+    names = {"tension": "T/Ta", "compression": "P/Pa", "flexure_x": "Mx/Max", "flexure_y": "My/May"}
+    axial = next((n for n in ("tension", "compression") if n in ratios), None)
+    bending = [n for n in ("flexure_x", "flexure_y") if n in ratios]
+    steps = [_component(v, n, names[n]) for n in ratios]
+    moments = " + ".join(num(ratios[n]) for n in bending)
+    symbols = " + ".join(names[n] for n in bending)
+    if axial != "tension":
+        prefix, value = ("P/Pa + ", f"{num(ratios['compression'])} + ") if axial else ("", "")
+        return [*_second_order(v), _title("Razones de cada componente"), table(steps), _title("H1.2"), *_verdict(v, {
+            "Eq. H1.2-1": (f"{prefix}{symbols} ≤ 1", value + moments, "Ec. H1.2-1 (p. 70)")})]
+    tension_steps = []
+    for n in bending:
+        y, axis = r["tension_yielding"][n], n[-1]
+        tension_steps += [
+            Step(f"Fluencia de la fibra traccionada, {axis}", f"M{axis}at = φb·Sft·Fy",
+                 f"0.90·{num(y['Sft_mm3'])}·{num(v.others[n]['result']['Fy_MPa'])}/10⁶", y["Mat_kNm"], "kN·m", "Ec. H1.1-3b (p. 69)"),
+            Step(f"Razón, {axis}", f"M{axis}/M{axis}at", f"{num(v.others[n]['demand'])}/{num(y['Mat_kNm'])}", y["ratio"], "–", "")]
+    first = " + ".join(num(r["tension_yielding"][n]["ratio"]) for n in bending)
+    t = num(ratios["tension"])
+    return [_title("Razones de cada componente"), table(steps + tension_steps), _title("H1.1"), *_verdict(v, {
+        "Eq. H1.1-1": (" + ".join(f"M{n[-1]}/M{n[-1]}at" for n in bending) + " + T/Ta ≤ 1", f"{first} + {t}", "Ec. H1.1-1 (p. 69)"),
+        "Eq. H1.1-2": (f"{symbols} − T/Ta ≤ 1", f"{moments} − {t}", "Ec. H1.1-2 (p. 69)")})]
+
+
+def _braced(v: View) -> list[Block]:
+    """Mnℓo and Maℓo: F3 with Mne,lím = My."""
+    m = v.r["Malo"]
+    return [
+        _title(f"Maℓo: F3 con Mne,lím = My, {BENDING[m['case']]}"), table([
+            *_yielding(m), *_local_buckling(v, m["case"]),
+            Step("Esbeltez local", "λℓ = √(My/Mcrℓ)", f"√({num(m['My_kNm'])}/{num(m['Mcrl_kNm'])})", m["lambda_l"], "–",
+                 "Ec. F3.2-2 (p. 52)"),
+            Step("Momento nominal", "Mnℓo = ks·My·(1 + 0.10·αs·λℓ²)/(1 + 0.55·βs·λℓ²) ≤ My3",
+                 _local_moment(m["ks"], m["My_kNm"], m["alpha_s"], m["beta_s"], m["lambda_l"], m["My3_kNm"]), m["Mnlo_kNm"], "kN·m",
+                 "Ec. F3.2-1 (p. 52)"),
+            Step("Momento disponible", "Maℓo = φb·Mnℓo", f"{num(m['phi_b'])}·{num(m['Mnlo_kNm'])}", m["Malo_kNm"], "kN·m",
+                 "H2 y H3 (pp. 71, 73)")])]
+
+
+def h2(v: View) -> list[Block]:
+    r = v.r
+    m, s = num(r["M_Malo"]), num(r["V_Va"])
+    out = [*_second_order(v), *_braced(v), _title("H2, flexión y cortante"), table([
+        Step("Flexión", "M/Maℓo", f"{num(r['M_kNm'])}/{num(r['Malo']['Malo_kNm'])}", r["M_Malo"], "–", "H2 (p. 70)"),
+        _component(v, r["shear_check"], "V/Va")]), *_verdict(v, {
+            "Eq. H2-1": ("√((M/Maℓo)² + (V/Va)²) ≤ 1", f"√({m}² + {s}²)", "Ec. H2-1 (p. 70)")})]
+    if r["shear_check"] == "shear_x":
+        out.append(_note("Análisis racional (A1.2.6(c), p. 2; decisión M6-3): la Ec. H2-1 se extiende a la flexión sobre y con cortante "
+                         "en las alas, que G1 no cubre."))
+    return out
+
+
+def h3(v: View) -> list[Block]:
+    r = v.r
+    m = r["Malo"]
+    return [*_second_order(v), *_braced(v), _title("H3, flexión y web crippling"), *_verdict(v, {
+        "Eq. H3-1b": ("0.91·P/Pn + M/Mnℓo ≤ 1.33·φ", f"0.91·{num(r['Pw_kN'])}/{num(r['Pn_kN'])} + {num(r['M_kNm'])}/{num(m['Mnlo_kNm'])}",
+                      "Ec. H3-1b (p. 71)"),
+        "M ≤ Maℓo (H3, p. 71)": ("M ≤ Maℓo, en kN·m", num(r["M_kNm"]), "H3(a) (p. 71)")})]
+
+
+DEVELOPMENTS = {
+    "compression": compression, "tension": tension, "flexure_x": flexure, "flexure_y": flexure, "shear_y": shear_y, "shear_x": shear_x,
+    "web_crippling": web_crippling, "interaction_H1": h1, "interaction_H2_web": h2, "interaction_H2_flanges": h2, "interaction_H3": h3,
+}
+
+
+def limits(v: View) -> list[Block]:
+    """Applicability of the check: Table B4.1-1, or the table of G5."""
+    r = v.r
+    if "B4_1" in r:
+        rows = [[*LIMITS[k], float(x), DSM_LIMITS[k][0]] for k, x in r["B4_1"].items()]
+        source = "Tabla B4.1-1 (pp. 25-26)"
+    elif "limits" in r:
+        maxima = {"h_t": wc.H_T_MAX, "N_t": wc.N_T_MAX, "N_h": wc.N_H_MAX, "R_t": float(r["coefficients"]["R_t_max"])}
+        rows = [[*LIMITS[k], float(x), maxima[k]] for k, x in r["limits"].items()]
+        source = str(r["coefficients"]["source"]).replace("Table", "Tabla")
+    else:
+        return []
+    return [_title(f"Límites de aplicación: {source}"),
+            {"kind": "table", "headers": ["Variable", "Elemento", "Valor", "Máximo"], "rows": rows}]

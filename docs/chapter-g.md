@@ -33,7 +33,7 @@ interior; ETF e ITF, las dos alas (< 1,5h). Es extremo si el borde del apoyo est
 
 | Id | Decisión |
 | --- | --- |
-| M5-1 | **Pw sale de V2.** La plantilla declara en `web_crippling` los puntos de apoyo o carga: `x` (estación, mm), `N`, `load_case`, `fastened` y `end_distance`. Pw = \|V2\| en los extremos del elemento y salto de V2 en una estación intermedia. Con Max/Min, la mayor diferencia posible entre los dos lados |
+| M5-1 | **Pw sale de V2.** La plantilla declara en `web_crippling` los puntos de apoyo o carga: `x` (estación, mm), `N`, `load_case`, `fastened` y `end_distance`. Pw = \|V2\| en los extremos del elemento y salto de V2 en una estación intermedia. Cada fila usa su propio V2: combinación a combinación, Max con Max y Min con Min, sin cruzar (M6-2; cambiado por el usuario el 2026-12-30, antes se tomaba la mayor diferencia posible) |
 | M5-2 | **Puntos no declarados.** Sin `web_crippling`, todo caso con V2 ≠ 0 queda `INCOMPLETE`. `[]` declara que ninguna carga se apoya sobre el alma sin rigidizar (por ejemplo, conexiones del alma con clip): no se comprueba y el reporte lo dice. Las fuerzas concentradas que ETABS muestra y nadie declaró salen como advertencia |
 | M5-4 | **kv de la Ec. 2.3.4-2** (sección completa, miembros dentro de B4.1). El resultado con kv = 5,34 se reporta en `flat_web_alone` |
 | M5-5 | **Sin perforaciones (G3, G6) ni rigidizadores (G2.2, G4, G7).** Las perforaciones pasan a un hito propio que cubra todos los capítulos |
@@ -44,6 +44,11 @@ interior; ETF e ITF, las dos alas (< 1,5h). Es extremo si el borde del apoyo est
 **Consecuencia de M5-4.** En los 125 perfiles del catálogo con espesor de diseño (Fy = 340 MPa), kv va de 7,66 a 8,23, casi
 un borde empotrado, frente a 5,34. φvVn sube un 21 % de mediana y hasta un 40 % en las almas más esbeltas; en las robustas no
 cambia, porque gobierna Vy. Con estas cifras a la vista, el usuario confirmó mantener la Ec. 2.3.4-2.
+
+**Dato en contra (Manual AISI 2013, Ej. II-15).** Para la 9CS2.5×059, el Manual obtiene Vcr = 4,06 kip por franjas finitas
+(kv ≈ 6,3); la Ec. 2.3.4-2 da 5,25 kip (kv = 8,2) y un Vn 19 % mayor. La transcripción se revisó otra vez contra la p. 2-18.
+El Commentary (p. 2-47) llama a 2.3.4 el cálculo más refinado y advierte que Lv = 0,85h es aproximado. El usuario la mantuvo con
+este dato (2026-12-30); se revisará con franjas finitas en M8.
 
 **Detalles de web crippling:**
 - `load_case` y `end_distance` deben concordar (1,5h, p. 61); si no, la plantilla se rechaza.

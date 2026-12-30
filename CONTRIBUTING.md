@@ -28,7 +28,8 @@ instalada fuera del repositorio.
 | `tests/test_buckling.py` | Apéndice 2.3: identidades de la transcripción (Tabla 2.3.3-1 Z(90°) = C, ecuaciones no fusionadas), casos límite, selección del modo y bloqueos |
 | `tests/test_sections.py` | Motor geométrico contra las 125 filas de `Sections.xlsx` (±0,5 %), control en forma cerrada (C de esquinas rectas), origen `catalog`/`geometry` y bloqueos |
 | `tests/test_etabs.py` | Importación de ETABS con Excel sintéticos: ejes y signos, un caso por fila, Cb por tramo (Ec. 2.3.1-8 a mano), filtro de combinaciones, advertencias y errores, Cb del caso en Mcre, Pw en extremos, saltos y envolventes |
-| `tests/test_interfaces.py` | CLI sin escritura por defecto, `--output`, errores con código 2, plantilla sin `etabs`; los ejemplos de cada forma corren sobre `examples/etabs` |
+| `tests/test_reporting.py` | Memoria: cada sustitución da el valor del motor, páginas citadas iguales a las de `codes/`, un solo caso desarrollado por comprobación, razón por combinación sin cruzar, motivos de los casos sin resultado, mensajes traducidos, texto y PDF |
+| `tests/test_interfaces.py` | CLI sin escritura por defecto, `--output`, `--report` y `--pdf`, errores con código 2, plantilla sin `etabs`; los ejemplos de cada forma corren sobre `examples/etabs` |
 
 ## Oráculo independiente
 
@@ -41,18 +42,20 @@ solo cambia por una razón normativa documentada, nunca para que pase el softwar
 
 ## Contraste externo
 
-Ejemplos resueltos de Yu, LaBoube y Chen, *Cold-Formed Steel Design*, 5.ª ed. (2019; sigue S100-16):
-`tests/contrast/yu_2019.py` calcula los valores del repo y genera
-[docs/validation-yu-2019.md](docs/validation-yu-2019.md) junto a los del libro, con la formulación de cada
+Ejemplos resueltos de Yu, LaBoube y Chen, *Cold-Formed Steel Design*, 5.ª ed. (2019; sigue S100-16) y del Manual AISI 2013
+(sigue S100-12): `tests/contrast/yu_2019.py` y `tests/contrast/aisi_2013.py` calculan los valores del repo y generan
+[docs/validation-yu-2019.md](docs/validation-yu-2019.md) y [docs/validation-aisi-2013.md](docs/validation-aisi-2013.md) junto a los de la referencia, con la formulación de cada
 fila y una atribución preliminar. **El usuario dirime cada diferencia** en la columna *Dictamen*, que se
 conserva al regenerar. Si la formulación difiere (S100-16 vs S100-24, método de propiedades, CUFSM), la
-diferencia se atribuye en primera instancia a la formulación. Un ejemplo que use CUFSM en cualquiera de sus
-valores no se usa para comparar (el repo no tiene análisis numérico hasta M8); solo se lista con el motivo.
-`tests/test_design_examples.py` exige que el
-informe esté al día con el código. Más adelante, el Manual AISI y CUFSM. Nada de esto reemplaza al oráculo.
+diferencia se atribuye en primera instancia a la formulación. De un ejemplo que use CUFSM solo se
+contrastan los valores analíticos; los de franjas finitas se muestran como referencia (M6-6), porque el repo no tiene análisis
+numérico hasta M8.
+`tests/test_design_examples.py` exige que los
+informes estén al día con el código. Más adelante, CUFSM. Nada de esto reemplaza al oráculo.
 
 ```powershell
-python tests/contrast/yu_2019.py   # regenera el informe tras un cambio de cálculo
+python -m tests.contrast.yu_2019     # regeneran los informes tras un cambio de cálculo
+python -m tests.contrast.aisi_2013
 ```
 
 ## Reglas
