@@ -1,7 +1,8 @@
 """Input (MemberInput, CaseDemand) and result (DesignResult) models. Units: mm, MPa, kN, kN·m.
 
 Input policy: unknown keys are rejected; a section is given by catalog name or by geometry,
-never by loose properties; a material is a catalog name, never loose Fy/Fu numbers.
+never by loose properties; a material is a catalog name, never loose Fy/Fu numbers; the loads come
+only from the ETABS workbooks named in `etabs` (ET-1), never typed as cases.
 Shape-specific required dimensions are checked by sections/.
 """
 from enum import Enum
@@ -101,10 +102,25 @@ class WebCripplingInput(_Strict):
 DEMAND_FIELDS = ("Pu", "Mux", "Muy", "Vux", "Vuy", "Pw", "Bu")
 
 
-class CaseDemand(_Strict):
-    """One LRFD combination. Pu > 0 compression, < 0 tension (kN); M in kN·m; V, Pw in kN; Bu in kN·m².
+class SegmentCb(_Strict):
+    """Cb of Eq. 2.3.1-8 (p. 2-4) for the unbraced segment that holds a station, from the ETABS moment diagram (ET-3)."""
 
-    Muy > 0 puts the lip tips of a C in compression, Muy < 0 its web (D-F2); the sign of Mux does not matter.
+    Cb: float
+    Mmax: float
+    MA: float
+    MB: float
+    MC: float
+    segment_start_m: float
+    segment_end_m: float
+    unbraced_length_m: float
+
+
+class CaseDemand(_Strict):
+    """One LRFD load case: one row (station, combination, step) of the ETABS tables (ET-1), never typed by the user.
+
+    Pu > 0 compression, < 0 tension (kN); M in kN·m; V, Pw in kN; Bu in kN·m². Muy > 0 puts the lip tips of a C in
+    compression, Muy < 0 its web (D-F2); the sign of Mux does not matter. Cb_x and Cb_y: Cb of the segment of the
+    station for bending about x and y (ET-3); None when the template declares flexure.Cb or Cb cannot be computed.
     """
 
     name: str
@@ -115,16 +131,36 @@ class CaseDemand(_Strict):
     Vuy: float = 0.0
     Pw: float = 0.0
     Bu: float = 0.0
+    Cb_x: SegmentCb | None = None
+    Cb_y: SegmentCb | None = None
+
+
+class EtabsInput(_Strict):
+    """Where the loads of the member come from (ET-1): the Element Forces table and the combinations workbook that ETABS
+    exports, as paths relative to the template, and the Unique Names of the elements that make up the member.
+
+    positive_M2_compresses: which side of a C a positive ETABS M2 compresses, `lips` or `web` (ET-2); ETABS does not
+    export the orientation of the section. Required for a C with M2 ≠ 0; otherwise its flexure_y check is INCOMPLETE.
+    """
+
+    forces: str
+    combinations: str
+    unique_names: list[str] = Field(min_length=1)
+    positive_M2_compresses: Literal["lips", "web"] | None = None
 
     @model_validator(mode="after")
-    def _has_demand(self) -> "CaseDemand":
-        if all(getattr(self, f) == 0 for f in DEMAND_FIELDS):
-            raise ValueError(f"case '{self.name}' has no demand")
+    def _unique(self) -> "EtabsInput":
+        if len(set(self.unique_names)) != len(self.unique_names):
+            raise ValueError("etabs.unique_names must not repeat")
         return self
 
 
 class MemberInput(_Strict):
-    """One file per member: member data at top level and its load combinations in `cases`."""
+    """One template per member: the member data and the `etabs` block its load cases come from (ET-1).
+
+    The public input (execution.execute_template, CLI) requires `etabs`; the engine itself takes the member and its
+    cases, so that internal callers (tests, the contrast report) can run it without workbooks.
+    """
 
     section: SectionInput
     material: str
@@ -134,14 +170,7 @@ class MemberInput(_Strict):
     buckling: BucklingInput = BucklingInput()
     flexure: FlexureInput | None = None
     web_crippling: WebCripplingInput | None = None
-    cases: list[CaseDemand] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def _unique_case_names(self) -> "MemberInput":
-        names = [c.name for c in self.cases]
-        if len(names) != len(set(names)):
-            raise ValueError("case names must be unique")
-        return self
+    etabs: EtabsInput | None = None
 
 
 class Check(BaseModel):
@@ -178,5 +207,6 @@ class DesignResult(BaseModel):
     material: dict[str, Any]
     section: dict[str, Any] | None = None
     buckling: dict[str, Any] | None = None
+    etabs: dict[str, Any] | None = None
     cases: list[CaseResult]
     errors: list[dict[str, Any]] = Field(default_factory=list)

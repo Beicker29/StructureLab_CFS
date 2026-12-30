@@ -1,0 +1,13 @@
+{
+  "section": {"name": "PHR Z203x67x19-2.0"},
+  "material": "ASTM A653 SS Grade 50 Class 1",
+  "lengths": {"Lx": 2580, "Ly": 2580, "Lz": 2580},
+  "method": "both",
+  "flexure": {"twisting_prevented": true},
+  "buckling": {"Lm": 1290},
+  "etabs": {
+    "forces": "../../etabs/Element Forces - Vigas - Ultimas.xlsx",
+    "combinations": "../../etabs/Combinaciones.xlsx",
+    "unique_names": ["351"]
+  }
+}

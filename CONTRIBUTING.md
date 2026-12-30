@@ -24,7 +24,8 @@ instalada fuera del repositorio.
 | `tests/test_flexure.py` | Capítulo F por DSM: ecuaciones a mano (forma 2024: Mp, ks, αs, βs, My3), capacidad φbMn, signo de Muy, filas de la Tabla B4.1-1 por estado de esfuerzo, λ > 5, condición del capítulo F y bloqueos |
 | `tests/test_buckling.py` | Apéndice 2.3: identidades de la transcripción (Tabla 2.3.3-1 Z(90°) = C, ecuaciones no fusionadas), casos límite, selección del modo y bloqueos |
 | `tests/test_sections.py` | Motor geométrico contra las 125 filas de `Sections.xlsx` (±0,5 %), control en forma cerrada (C de esquinas rectas), origen `catalog`/`geometry` y bloqueos |
-| `tests/test_interfaces.py` | CLI sin escritura por defecto, `--output`, errores con código 2, ejemplos |
+| `tests/test_etabs.py` | Importación de ETABS con Excel sintéticos: ejes y signos, un caso por fila, Cb por tramo (Ec. 2.3.1-8 a mano), filtro de combinaciones, advertencias y errores, Cb del caso en Mcre |
+| `tests/test_interfaces.py` | CLI sin escritura por defecto, `--output`, errores con código 2, plantilla sin `etabs`; los ejemplos de cada forma corren sobre `examples/etabs` |
 
 ## Oráculo independiente
 

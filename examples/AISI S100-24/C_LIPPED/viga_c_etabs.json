@@ -1,0 +1,14 @@
+{
+  "section": {"shape": "C_LIPPED", "H": 203.2, "B": 63.5, "D": 15.9, "t": 1.519, "R": 3.2},
+  "material": "ASTM A653 SS Grade 50 Class 1",
+  "lengths": {"Lx": 2580, "Ly": 2580, "Lz": 2580},
+  "method": "DSM",
+  "flexure": {"twisting_prevented": true},
+  "buckling": {"Lm": 1290},
+  "etabs": {
+    "forces": "../../etabs/Element Forces - Vigas - Ultimas.xlsx",
+    "combinations": "../../etabs/Combinaciones.xlsx",
+    "unique_names": ["351"],
+    "positive_M2_compresses": "lips"
+  }
+}

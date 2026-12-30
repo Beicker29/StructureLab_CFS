@@ -35,6 +35,9 @@ def _case(ctx: DesignContext, check: str, demand: float) -> str:
     if ctx.section.shape != "C_LIPPED":
         raise RuleNotImplementedError("flexure of the Z about the y-axis is outside the analytical scope (D8)",
                                       details={"decision": "D8"})
+    if ctx.member.etabs is None or ctx.member.etabs.positive_M2_compresses is None:
+        raise IncompleteDataError("which side of the C a positive ETABS M2 compresses is not declared",
+                                  details={"missing": ["etabs.positive_M2_compresses"], "decision": "ET-2"})
     return "flexure_y_tips_compression" if demand > 0 else "flexure_y_web_compression"
 
 
@@ -113,6 +116,8 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
         gl = _critical(ctx, case, "global")
         result["F2"] = {"Mcre_kNm": gl["value"], "Cb": gl["Cb"], "Mne_kNm": f.mne_dsm(m_p, gl["value"]),
                         "equation": "Eqs. F2.2-1 to F2.2-3"}
+        if ctx.cb is not None:
+            result["F2"]["Cb_segment"] = {**ctx.cb.model_dump(), "equation": "Eq. 2.3.1-8 (ET-3)"}
 
     def f3() -> None:
         if "F2" not in result:

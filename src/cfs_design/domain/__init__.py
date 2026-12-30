@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..materials import Material
-from ..models import MemberInput
+from ..models import MemberInput, SegmentCb
 from ..sections import SectionProperties
 
 
@@ -15,3 +15,5 @@ class DesignContext:
     material: Material
     section: SectionProperties
     buckling: dict[str, Any]
+    cb: SegmentCb | None = None
+    """Cb of Eq. 2.3.1-8 for the case's unbraced segment, already in `member.flexure` and `buckling` (ET-3)."""

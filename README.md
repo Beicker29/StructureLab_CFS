@@ -27,27 +27,29 @@ python -m venv .venv
 ## Uso
 
 ```powershell
-python -m cfs_design.run examples/c_lipped.json                  # imprime JSON
-python -m cfs_design.run examples/c_lipped.json --output r.json  # además lo guarda
+python -m cfs_design.run "examples/AISI S100-24/C_LIPPED/viga_c_etabs.json"                  # imprime JSON
+python -m cfs_design.run "examples/AISI S100-24/C_LIPPED/viga_c_etabs.json" --output r.json  # además lo guarda
 ```
+
+Ejemplos: una carpeta por forma en `examples/AISI S100-24/` (`C_LIPPED`, `Z_LIPPED`). Todos leen sus cargas de
+`examples/etabs/` ([LEEME](examples/etabs/LEEME.md)).
 
 Desde Python:
 
 ```python
-from cfs_design.execution import execute_payload
+import json
+from pathlib import Path
+from cfs_design.execution import execute_template
 
-result = execute_payload({
-    "section": {"shape": "C_LIPPED", "H": 203.2, "B": 63.5, "D": 15.9, "t": 1.519, "R": 3.2},
-    "material": "ASTM A653 SS Grade 50 Class 1",
-    "lengths": {"Lx": 3000, "Ly": 1000, "Lz": 1000},
-    "cases": [{"name": "1.2D + 1.6L", "Pu": 18.0, "Mux": 2.1}],
-})
-print(result["status"])  # INCOMPLETE en M0
+path = Path("examples/AISI S100-24/C_LIPPED/viga_c_etabs.json")
+result = execute_template(json.loads(path.read_text(encoding="utf-8")), path.parent)
+print(result["status"], result["etabs"]["cases"])
 ```
 
 ### Entrada (unidades: mm, MPa, kN, kN·m)
 
-Un archivo por miembro; los datos del miembro van arriba y sus combinaciones en `cases`.
+Una plantilla por miembro: los datos del miembro y el bloque `etabs`. **Las cargas salen solo de las tablas de ETABS**
+(DC-13; formato en [docs/etabs.md](docs/etabs.md)): cada fila (estación, combinación y paso) es un caso.
 
 | Campo | Descripción |
 | --- | --- |
@@ -57,9 +59,9 @@ Un archivo por miembro; los datos del miembro van arriba y sus combinaciones en 
 | `factors` | `Kx`, `Ky`, `Kt` (1 por defecto) |
 | `method` | `DSM` (por defecto) o `EWM` calculan solo ese método; `both` calcula y reporta los dos |
 | `buckling` | `source`: `analytical` (por defecto) o `fsm` (M8); `Lm`: distancia entre restricciones discretas del pandeo distorsional (mm; si falta, Lm = Lcrd, conservador, DC-12); `k_phi`: rigidez rotacional continua en la unión ala/alma (N·mm/mm/rad; si falta, 0 conservador según 2.3.3) |
-| `flexure` | `Cb` (obligatorio para Mcre) y `twisting_prevented` (obligatorio: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro, condición del capítulo F; `false` remite a H4, M8). La reserva inelástica está incluida en las ecuaciones DSM de 2024, sin interruptor |
+| `flexure` | `Cb` (opcional: si falta, cada caso lleva el de la Ec. 2.3.1-8 de su tramo, desde el diagrama de ETABS; declararlo = 1 en voladizos con el extremo libre sin arriostrar) y `twisting_prevented` (obligatorio: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro, condición del capítulo F; `false` remite a H4, M8). La reserva inelástica está incluida en las ecuaciones DSM de 2024, sin interruptor |
 | `web_crippling` | `N` (mm), `load_case` (`EOF`, `IOF`, `ETF`, `ITF`), `fastened` |
-| `cases[]` | `name` y demandas: `Pu` (> 0 compresión, < 0 tracción), `Mux`, `Muy` (> 0 comprime los labios de la C, < 0 su alma), `Vux`, `Vuy`, `Pw`, `Bu` |
+| `etabs` | `forces` y `combinations` (Excel de ETABS, rutas relativas a la plantilla), `unique_names` y `positive_M2_compresses` (`lips` o `web`: qué lado de la C comprime un M2 positivo). Pu = −P, Mux = M3, Muy = ±M2, Vuy = V2, Vux = V3 |
 
 ### Salida
 
@@ -67,7 +69,8 @@ Un archivo por miembro; los datos del miembro van arriba y sus combinaciones en 
 B4.1-1 o con esbeltez DSM > 5; `NOT_APPLICABLE`; ver DC-11), `ratio`, `governing`, `material`, `section` (origen
 `catalog` o `geometry`, dimensiones, propiedades y anchos planos con las relaciones de la
 Tabla B4.1-1; ver [secciones](docs/chapter-sections.md)), `buckling` (Pcre, Pcrl, Pcrd y Mcre,
-Mcrl, Mcrd por el Apéndice 2.3; ver [pandeo elástico](docs/chapter-appendix-2.md)) y `cases`, cada uno
+Mcrl, Mcrd por el Apéndice 2.3; ver [pandeo elástico](docs/chapter-appendix-2.md)), `etabs` (elementos, número de casos,
+origen de Cb y advertencias de la importación) y `cases`, cada uno
 con una comprobación por demanda (`compression`, `tension`, `flexure_x`, `flexure_y`,
 `shear_x`, `shear_y`, `web_crippling`, `torsion`) más `interaction` cuando actúan juntas.
 Cada comprobación trae `chapter`, `demand`, `capacity` (φRn), `ratio`, `method`, `result` y

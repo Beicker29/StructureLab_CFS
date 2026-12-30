@@ -7,7 +7,9 @@ import pytest
 
 from cfs_design import engine
 from cfs_design.codes.aisi_s100_24 import flexure as f
-from cfs_design.execution import execute_payload, parse_member
+from cfs_design.execution import parse_member
+
+from .conftest import execute_payload
 
 
 @pytest.fixture

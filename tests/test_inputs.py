@@ -20,9 +20,12 @@ def test_valid_payload_parses(member_payload):
 
 
 @pytest.mark.parametrize("change", [
-    {"cases": []},
-    {"cases": [{"name": "empty"}]},
-    {"cases": [{"name": "a", "Pu": 1}, {"name": "a", "Pu": 2}]},
+    {"cases": [{"name": "a", "Pu": 1}]},                # loads come only from ETABS (ET-1)
+    {"etabs": {"forces": "f.xlsx", "combinations": "c.xlsx", "unique_names": []}},
+    {"etabs": {"forces": "f.xlsx", "combinations": "c.xlsx", "unique_names": ["1", "1"]}},
+    {"etabs": {"forces": "f.xlsx", "combinations": "c.xlsx", "unique_names": ["1"], "positive_M2_compresses": "top"}},
+    {"etabs": {"forces": "f.xlsx", "unique_names": ["1"]}},
+    {"flexure": {"Cb": 1.0, "inelastic_reserve": True}},  # D-F3
     {"method": "LRFD"},
     {"Fy": 345},
     {"section": {"name": "600S162-54", "shape": "C_LIPPED", "t": 1.4}},

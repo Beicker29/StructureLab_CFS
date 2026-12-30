@@ -5,8 +5,9 @@ import pytest
 
 from cfs_design import engine
 from cfs_design.engine import DEMAND_CHAPTERS, demanded_checks
-from cfs_design.execution import execute_payload, parse_member
-from cfs_design.models import Status
+from cfs_design.models import CaseDemand, Status
+
+from .conftest import execute_payload
 
 
 @pytest.mark.parametrize("demand, expected", [
@@ -21,9 +22,8 @@ from cfs_design.models import Status
     ({"Mux": 1, "Bu": 2}, ["flexure_x", "torsion", "interaction"]),
     ({"Vux": 3}, ["shear_x"]),
 ])
-def test_demanded_checks(member_payload, demand, expected):
-    member = parse_member({**member_payload, "cases": [{"name": "c", **demand}]})
-    assert [name for name, _ in demanded_checks(member.cases[0])] == expected
+def test_demanded_checks(demand, expected):
+    assert [name for name, _ in demanded_checks(CaseDemand(name="c", **demand))] == expected
 
 
 def test_unimplemented_chapters_are_incomplete_with_their_milestone(member_payload, validated_material):

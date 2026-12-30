@@ -8,7 +8,8 @@ import math
 import pytest
 
 from cfs_design.codes.aisi_s100_24 import compression as e
-from cfs_design.execution import execute_payload
+
+from .conftest import execute_payload
 
 
 @pytest.fixture

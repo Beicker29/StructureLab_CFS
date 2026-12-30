@@ -9,9 +9,10 @@ import json
 import pytest
 
 from cfs_design.errors import IncompleteDataError, RuleNotImplementedError, SectionNotFoundError, ValidationError
-from cfs_design.execution import execute_payload
 from cfs_design.models import SectionInput
 from cfs_design.sections import _geometric, catalog, resolve_section
+
+from .conftest import execute_payload
 
 ENTRIES = [e for e in catalog.catalog().values() if e.t_design is not None]
 

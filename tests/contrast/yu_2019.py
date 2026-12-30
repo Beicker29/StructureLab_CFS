@@ -18,7 +18,9 @@ from pathlib import Path
 from typing import Any
 
 from cfs_design.codes.aisi_s100_24 import appendix_2 as a2
-from cfs_design.execution import execute_payload
+from cfs_design.engine import run_member
+from cfs_design.execution import parse_member
+from cfs_design.models import CaseDemand
 
 OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "validation-yu-2019.md"
 IN, KIP, KSI = 25.4, 4448.2216152605, 6.894757293168
@@ -44,8 +46,8 @@ EXCLUDED = (
 
 def _member(H: float, B: float, D: float, t: float, R: float, **extra: Any) -> dict[str, Any]:
     payload = {"section": {"shape": "C_LIPPED", "H": H * IN, "B": B * IN, "D": D * IN, "t": t * IN, "R": R * IN},
-               "material": MATERIAL, "cases": [{"name": "contrast", "Pu": 1.0}], **extra}
-    return execute_payload(payload)
+               "material": MATERIAL, **extra}
+    return run_member(parse_member(payload), [CaseDemand(name="contrast", Pu=1.0)]).model_dump(mode="json")
 
 
 def _flange(result: dict[str, Any]) -> a2.FlangeProperties:

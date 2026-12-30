@@ -13,7 +13,8 @@ src/cfs_design/
 ├── errors.py              [M0] errores estructurados
 ├── materials.py           [M0] catálogo data/Materiales.xlsx (Fy, Fu, grupo de alargamiento)
 ├── engine.py              [M0] una comprobación por demanda → PASS / FAIL / INCOMPLETE
-├── execution.py           [M0] ejecución en memoria de un miembro (CLI y web)
+├── etabs.py               casos de carga desde las tablas de ETABS (DC-13); Cb por tramo (Ec. 2.3.1-8)
+├── execution.py           [M0] plantilla → casos de ETABS → motor (CLI y web)
 ├── run.py                 [M0] CLI: JSON a stdout; archivos solo con --output
 ├── data/                  [M0] Materiales.xlsx; Sections.xlsx (dimensiones y propiedades, C y Z)
 ├── sections/              [M1] resolve_section (catálogo o geometría), catalog, geometry,
@@ -36,7 +37,8 @@ src/cfs_design/
 
 ## Flujo
 
-1. `engine.run_member(member)` valida la entrada y resuelve el material del catálogo.
+1. `execution.execute_template` valida la plantilla y `etabs.load_cases` lee sus casos de ETABS (DC-13);
+   `engine.run_member(member, cases)` resuelve el material del catálogo.
 2. [M1] `sections/` toma del catálogo las propiedades brutas y `t_design_mm`, o las calcula
    desde la geometría si la sección no está en el catálogo, y calcula anchos planos, ejes
    principales, Sy en ambas fibras y Zx, Zy. Reporta el origen (`catalog` o `geometry`).
@@ -67,6 +69,7 @@ bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobac
 | Estados límite obligatorios | `domain/coverage.py` |
 | Fy, Fu y grupo de alargamiento | `materials.py` + `data/Materiales.xlsx` |
 | Qué capítulo cubre cada demanda | `engine.py` (`DEMAND_CHAPTERS`) |
+| Casos de carga, ejes y signos de ETABS, Cb por tramo | `etabs.py` |
 | PASS / FAIL / INCOMPLETE | `engine.py` |
 | Presentación | `reporting/` |
 

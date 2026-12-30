@@ -32,6 +32,13 @@ def beta_flexural_torsional(xo: float, ro: float, kt_lt: float, kx_lx: float) ->
     return 1 - (xo / ro) ** 2 * (kt_lt / kx_lx) ** 2
 
 
+def cb_moment_gradient(m_max: float, m_a: float, m_b: float, m_c: float) -> float:
+    """Eq. 2.3.1-8, p. 2-4: Cb = 12.5 Mmax/(2.5 Mmax + 3 MA + 4 MB + 3 MC), absolute values of the maximum moment and of the
+    moments at the quarter point, centerline and three-quarter point of the unbraced segment. Cb = 1.0 is permitted
+    conservatively, and required for cantilevers or overhangs with the free end unbraced (p. 2-4)."""
+    return 12.5 * m_max / (2.5 * m_max + 3 * m_a + 4 * m_b + 3 * m_c)
+
+
 def flexural_torsional_force(p_ex: float, p_t: float, beta: float) -> float:
     """Eq. 2.3.1.1.2-1, p. 2-6: singly-symmetric section, x the axis of symmetry."""
     return ((p_ex + p_t) - math.sqrt((p_ex + p_t) ** 2 - 4 * beta * p_ex * p_t)) / (2 * beta)

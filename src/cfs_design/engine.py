@@ -4,6 +4,8 @@ The section is resolved first (sections/, M1) and its elastic critical loads com
 M2); the material is validated against A3.1.1 (D15). A blocked section or material makes every
 check INCOMPLETE with that reason. With `method: both` each demand gets a DSM and an EWM check
 (DC-1). Implemented chapters: E (M3) and F (M4) by DSM; the rest yield INCOMPLETE naming their milestone.
+The cases come from ETABS (etabs.py, ET-1). A flexure check whose case carries a segment Cb (ET-3) gets the
+member's elastic buckling recomputed with that Cb, cached by value.
 
 Status precedence (DC-1, extended in D14): INCOMPLETE > OUT_OF_METHOD_SCOPE > FAIL > PASS;
 NOT_APPLICABLE does not count unless every check is NOT_APPLICABLE. A capacity is reported only
@@ -18,7 +20,7 @@ from .domain.compression import compression_check
 from .domain.flexure import flexure_check
 from .errors import BLOCKING_ERRORS, CfsDesignError, OutOfMethodScopeError, RuleNotImplementedError
 from .materials import get_material, validate_a3_1_1
-from .models import CaseDemand, CaseResult, Check, DesignResult, MemberInput, Status
+from .models import CaseDemand, CaseResult, Check, DesignResult, FlexureInput, MemberInput, SegmentCb, Status
 from .sections import resolve_section
 
 # check name -> (S100-24 chapter/sections, milestone)
@@ -86,6 +88,19 @@ def _run_check(ctx: DesignContext | None, check: str, demand: float, method: str
                      errors=[error.to_dict()])
 
 
+def _with_cb(ctx: DesignContext | None, cb: SegmentCb | None,
+             cache: dict[float, tuple[MemberInput, dict[str, Any]]]) -> DesignContext | None:
+    """The context of a flexure check whose case carries a segment Cb (ET-3); the base context otherwise."""
+    if ctx is None or cb is None:
+        return ctx
+    if cb.Cb not in cache:
+        flexure = (ctx.member.flexure or FlexureInput()).model_copy(update={"Cb": cb.Cb})
+        member = ctx.member.model_copy(update={"flexure": flexure})
+        cache[cb.Cb] = (member, member_buckling(member, ctx.section))
+    member, buckling = cache[cb.Cb]
+    return DesignContext(member, ctx.material, ctx.section, buckling, cb)
+
+
 def _aggregate(statuses: list[Status]) -> Status:
     for status in PRECEDENCE:
         if status in statuses:
@@ -98,8 +113,9 @@ def _max_ratio(ratios: list[float | None]) -> float | None:
     return max(known) if known else None
 
 
-def run_member(member: MemberInput) -> DesignResult:
-    """Evaluate every combination of one member. Raises CfsDesignError only for invalid input (unknown material or section)."""
+def run_member(member: MemberInput, cases: list[CaseDemand], etabs: dict[str, Any] | None = None) -> DesignResult:
+    """Evaluate every load case of one member (from etabs.load_cases; `etabs` is its import summary).
+    Raises CfsDesignError only for invalid input (unknown material or section)."""
     material = get_material(member.material)
     section: dict[str, Any] | None = None
     buckling: dict[str, Any] | None = None
@@ -117,16 +133,21 @@ def run_member(member: MemberInput) -> DesignResult:
     except BLOCKING_ERRORS as error:
         blocked.append(error.to_dict())
     methods = ("DSM", "EWM") if member.method == "both" else (member.method,)
-    cases: list[CaseResult] = []
-    for case in member.cases:
-        checks = [_run_check(ctx, name, demand, method, blocked) for name, demand in demanded_checks(case) for method in methods]
-        cases.append(CaseResult(name=case.name, status=_aggregate([c.status for c in checks]),
-                                ratio=_max_ratio([c.ratio for c in checks]), checks=checks))
-    ratios = [(c.ratio, c.name) for c in cases if c.ratio is not None]
+    cache: dict[float, tuple[MemberInput, dict[str, Any]]] = {}
+    results: list[CaseResult] = []
+    for case in cases:
+        checks = []
+        for name, demand in demanded_checks(case):
+            cb = case.Cb_x if name == "flexure_x" else case.Cb_y if name == "flexure_y" else None
+            check_ctx = _with_cb(ctx, cb, cache)
+            checks += [_run_check(check_ctx, name, demand, method, blocked) for method in methods]
+        results.append(CaseResult(name=case.name, status=_aggregate([c.status for c in checks]),
+                                  ratio=_max_ratio([c.ratio for c in checks]), checks=checks))
+    ratios = [(c.ratio, c.name) for c in results if c.ratio is not None]
     governing = max(ratios)[1] if ratios else None
-    return DesignResult(status=_aggregate([c.status for c in cases]), ratio=_max_ratio([c.ratio for c in cases]),
-                        governing=governing, material=material.to_dict(), section=section, buckling=buckling, cases=cases,
-                        errors=blocked)
+    return DesignResult(status=_aggregate([c.status for c in results]), ratio=_max_ratio([c.ratio for c in results]),
+                        governing=governing, material=material.to_dict(), section=section, buckling=buckling, etabs=etabs,
+                        cases=results, errors=blocked)
 
 
 __all__ = ["DEMAND_CHAPTERS", "CfsDesignError", "demanded_checks", "run_member"]

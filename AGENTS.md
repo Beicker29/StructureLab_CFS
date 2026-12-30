@@ -26,6 +26,7 @@
   `data/Sections.xlsx` (DC-7). `sections/` calcula desde la geometría lo que el Excel no trae y,
   para secciones fuera del catálogo, todas las propiedades; el resultado reporta su origen
   (`catalog` o `geometry`). Por ahora el alcance son perfiles C y Z con labio.
+- Las cargas salen solo de las tablas de ETABS (`etabs.py`, DC-13); la plantilla no lleva `cases`.
 - Las interfaces (CLI, web) llaman a `engine`/`execution`; nunca calculan capacidades.
 - No fusionar ecuaciones por parecido algebraico; exigir equivalencia de norma, dominio,
   unidades y estado límite.
