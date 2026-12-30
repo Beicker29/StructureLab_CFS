@@ -9,8 +9,8 @@ Cargas críticas elásticas de miembros C y Z con labio por AISI S100-24, Apénd
 | Salida | Bloque `buckling` del resultado, a nivel de miembro |
 
 **Estado:** implementado (2026-11-03).
-**Pendiente:** oráculo independiente y contraste de Pcrd con CUFSM, en espera hasta nuevo aviso (DC-10).
-**Uso de estos valores:** ningún capítulo de resistencia los consume todavía; entran en M3 (compresión) y M4 (flexión).
+**Oráculo:** 2.3.1, 2.3.2, Tabla 2.3.3-1 y 2.3.3 en verde, 97 casos (`tests/oracles/appendix_2.py`, DC-10). **Pendiente:** el de 2.3.4 y el
+contraste de Pcrd con CUFSM.
 
 ## Base normativa
 
@@ -66,7 +66,53 @@ buckling.flexure_y_web_compression   solo la C: alma comprimida (Cs = +1; distor
 - **Supuestos:** el resultado trae `k_phi` y `beta_distortional` con su origen.
 - **Valores bloqueados:** si a un valor le falta un dato o está fuera del alcance, trae `error` en lugar de `value`; los demás valores se calculan igual.
 
-## Verificación (sin oráculo)
+## Lecturas del revisor independiente (2026-12-30)
+
+El revisor leyó el PDF sin ver el código ni este documento. **Coincide** con D5 (línea media, sin radio, ho exterior), D8, D11 y el signo de Cs.
+Además señaló:
+
+| Punto | Página | Qué hace el repo |
+| --- | --- | --- |
+| Con rigidez continua (kφ > 0), Lm = Lcrd | 2-14 | Texto literal desde A2-1 (abajo). Antes, con kφ > 0 y Lm < Lcrd, usaba Lm |
+| k̃φfg en flexión (2.3.3.2-6) no lleva el término (x_of − x_hf)²(I_xyf/I_yf)², que sí está en compresión | 2-15 | Texto literal. Con el término, Mcrd de las Z del catálogo bajaría entre 0,6 y 2,5 %, y la resistencia hasta 0,6 % |
+| I_xyf de la columna Z omite el producto de inercia propio del labio inclinado | 2-12 | Texto literal. Con él, Pcrd y Mcrd de las Z del catálogo bajarían entre 1,5 y 3,5 %, y la resistencia hasta 1,4 % |
+| Eje principal menor de la Z: longitud máxima entre arriostramientos adyacentes, en cualquier dirección | 2-6, 2-30 | max(KxLx, KyLy) (D10): igual o conservador |
+
+**No comparado con el oráculo:** β de la Ec. 2.3.3.2-3 y Mcre de la Ec. 2.3.1.2.3-2, que el repo no usa (D7: β = 1,0).
+
+## A2-1: Lm con rigidez rotacional continua (aprobada por el usuario el 2026-12-30)
+
+- **Problema:** un miembro puede declarar a la vez kφ > 0 y restricciones discretas con Lm < Lcrd.
+- **Norma (p. 2-14):** Ld es el mínimo entre Lcrd y Lm, y para alas con rigidez rotacional continua Lm = Lcrd.
+- **Decisión:** texto literal. Con kφ > 0, Lm = Lcrd en compresión y en flexión, y un Lm declarado menor no se usa. `Lm_source` lo reporta y la
+  memoria lo avisa.
+- **Alternativas descartadas:** sumar los dos beneficios (lo que hacía el repo) y tomar el mayor de los dos cálculos por separado. Las dos son
+  interpretaciones, no texto de la norma.
+
+Efecto en los 125 perfiles del catálogo (DSM, Lx = 3000, Ly = Lz = 1000 mm), respecto al cálculo anterior:
+
+| kφ (N·mm/mm/rad) | Lm (mm) | Mcrd media / peor | φMn media / peor |
+| --- | --- | --- | --- |
+| 400 | 300 | −33,3 / −78,4 % | −4,6 / −18,4 % |
+| 1500 | 300 | −24,2 / −71,5 % | −2,3 / −15,7 % |
+| 400 | 500 | −6,0 / −45,9 % | −0,9 / −11,4 % |
+
+φPn no cambia en estos casos, aunque Pcrd sí baja: gobierna otro modo. En columnas cortas (Lx = Ly = Lz = 600 mm, kφ = 400, Lm = 0,5·Lcrd) baja
+hasta 5,6 %.
+
+**Limitaciones:**
+
+- No es el mejor modelo físico: añadir rigidez no puede bajar la carga crítica, y sin embargo, con kφ = 400 y Lm = 300,
+  98 de los 125 perfiles dan menos φMn que declarando solo Lm.
+- **No es siempre conservadora.** La Lcrd de la norma no depende de kφ, y con kφ alto la semionda crítica real es más corta. Frente al mínimo de
+  Fcrd en Ld entre 0,3·Lcrd y Lcrd, φMn queda por encima hasta 1,4 % (kφ = 400), 3,1 % (1500) y 3,6 % (4500); Mcrd, hasta 4, 27 y 76 %; φPn,
+  hasta 0,4 %. Viene de la formulación de la norma y ocurre también sin declarar Lm. Con Lm poco menor que Lcrd (0,8·Lcrd), φMn puede quedar
+  hasta 3,6 % por encima de la regla anterior.
+- La norma no dice qué hacer si hay a la vez restricción continua y discreta; el Commentary (pp. 2-43 a 2-45) tampoco. El revisor lo señaló.
+- El oráculo no distingue qué Lm entra en β (Ec. 2.3.3.2-3) con kφ > 0 y Lm > Lcrd. No afecta al repo, que toma β = 1,0 (D7).
+- Si hay revestimiento y se declara solo Lm (kφ = 0), el repo no puede detectarlo. Usar Lm < Lcrd en ese caso es criterio del ingeniero.
+
+## Verificación propia
 
 | Prueba | Qué comprueba |
 | --- | --- |
@@ -91,6 +137,7 @@ Los órdenes de magnitud son razonables, pero falta compararlos con CUFSM y con 
 
 ## Pendiente
 
-- Oráculo del Apéndice 2 y Pcrd/Mcrd frente a CUFSM (DC-10).
+- Oráculo de 2.3.4 (DC-10) y Pcrd/Mcrd frente a CUFSM.
+- Comprobar A2-1 con franjas finitas (M8): si se justifica algo menos conservador con kφ y restricciones discretas a la vez.
 - Z alrededor de y (2.3.1.2.5 biaxial) y distorsional con el alma comprimida: requieren solución numérica (M8) o una decisión nueva.
 - Labio con tracción en el pandeo local (Ecs. 1.2.2-4/-5 y el caso del borde apoyado comprimido).

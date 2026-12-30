@@ -1,14 +1,16 @@
-"""Oráculo del Capítulo E de AISI S100-24: E2 (fluencia y pandeo global) y E3.2 (pandeo local, DSM).
+"""Oráculo del Capítulo E de AISI S100-24: E2 (fluencia y pandeo global), E3.2 (pandeo local, DSM) y
+E4 (pandeo distorsional).
 
-Miembros sin agujeros, LRFD. Fcre y Pcrl son datos: el Apéndice 2 no se calcula aquí.
+Miembros sin agujeros, LRFD. Fcre, Pcrl y Pcrd son datos: el Apéndice 2 no se calcula aquí.
 """
 
 from decimal import Decimal as D
 
 from _common import case, write_reference
 
-PHI_C = D("0.85")  # E2, p. 43 y E3, p. 44: φc = 0.85 (LRFD)
+PHI_C = D("0.85")  # E2, p. 43; E3, p. 44 y E4, p. 46: φc = 0.85 (LRFD)
 LAMBDA_L_MAX = D(5)  # E3.2, p. 45: "as follows for λl ≤ 5"
+LAMBDA_D_MAX = D(5)  # E4, p. 46: "in accordance with this section for λd ≤ 5"
 
 
 def e2(ag, fy, fcre):
@@ -52,6 +54,34 @@ def e3_2(pne, pcrl):
     }
 
 
+def e4(ag, fy, pcrd):
+    """Sección E4, Ecs. E4-1 a E4-3 y φc, p. 46.
+
+    Py = Ag Fy (E4-3); λd = sqrt(Py/Pcrd) (E4-2);
+    Pnd = 1.2 Py (1 + 0.05 λd²)/(1 + 0.67 λd²) ≤ Py (E4-1), para λd ≤ 5.
+    """
+    py = ag * fy
+    lambda_d = (py / pcrd).sqrt()
+    if lambda_d > LAMBDA_D_MAX:
+        return {
+            "out_of_scope": True,
+            "reason": "lambda_d > 5: la Sección E4 solo se da para lambda_d <= 5 (p. 46)",
+            "Py_N": py,
+            "lambda_d": lambda_d,
+            "lambda_d_limit": LAMBDA_D_MAX,
+        }
+    uncapped = D("1.2") * py * (1 + D("0.05") * lambda_d**2) / (1 + D("0.67") * lambda_d**2)
+    pnd = min(uncapped, py)
+    return {
+        "Py_N": py,
+        "lambda_d": lambda_d,
+        "Pnd_uncapped_N": uncapped,
+        "Pnd_N": pnd,
+        "phi_c": PHI_C,
+        "phi_Pnd_N": PHI_C * pnd,
+    }
+
+
 E2_CASES = [
     ("E2-01", "480", "345", "5520", "lambda_c = 0.25: columna corta, Fn cercano a Fy (E2-2)"),
     ("E2-02", "250", "230", "920", "lambda_c = 0.5 (E2-2)"),
@@ -79,6 +109,24 @@ E3_2_CASES = [
     ("E3.2-11", "180000", "5000", "lambda_l = 6: fuera de validez"),
 ]
 
+# Fin exacto del tope Pnd = Py: 1.2(1 + 0.05x) = 1 + 0.67x, x = λd² = 20/61, Pcrd = 3.05 Py.
+E4_CASES = [
+    ("E4-01", "500", "400", "3200000", "lambda_d = 0.25: tope Py activo"),
+    ("E4-02", "500", "400", "671000", "Pcrd 10 % por encima del fin del tope: tope Py activo"),
+    ("E4-03", "500", "400", "610001", "justo antes del fin del tope: tope Py activo"),
+    ("E4-04", "500", "400", "610000", "fin exacto del tope: lambda_d² = 20/61, Pnd = Py"),
+    ("E4-05", "500", "400", "609999", "justo después del fin del tope: tope inactivo"),
+    ("E4-06", "500", "400", "579500", "Pcrd 5 % por debajo del fin del tope: tope inactivo"),
+    ("E4-07", "699", "345", "241155", "lambda_d = 1: Pnd = 1.2 Py (1.05/1.67)"),
+    ("E4-08", "272.4", "550", "88350", "lambda_d no exacto, acero de alta resistencia"),
+    ("E4-09", "1085", "230", "62387.5", "lambda_d = 2"),
+    ("E4-10", "500", "400", "8800", "Pcrd 10 % por encima de lambda_d = 5: válido"),
+    ("E4-11", "500", "400", "8001", "justo por debajo de lambda_d = 5: válido"),
+    ("E4-12", "500", "400", "8000", "lambda_d = 5 exacto: válido por el signo <="),
+    ("E4-13", "500", "400", "7999", "justo por encima de lambda_d = 5: fuera de validez"),
+    ("E4-14", "272.4", "550", "4161.666666", "lambda_d cercano a 6: fuera de validez"),
+]
+
 
 def build():
     cases = []
@@ -89,8 +137,11 @@ def build():
     for case_id, pne, pcrl, note in E3_2_CASES:
         inputs = {"Pne_N": D(pne), "Pcrl_N": D(pcrl)}
         cases.append(case(case_id, "E3.2", ["E3.2-1", "E3.2-2"], [44, 45], inputs, e3_2(*inputs.values()), note))
+    for case_id, ag, fy, pcrd, note in E4_CASES:
+        inputs = {"Ag_mm2": D(ag), "Fy_MPa": D(fy), "Pcrd_N": D(pcrd)}
+        cases.append(case(case_id, "E4", ["E4-1", "E4-2", "E4-3"], [46], inputs, e4(*inputs.values()), note))
     return cases
 
 
 if __name__ == "__main__":
-    write_reference("chapter_e", "Secciones E2 (p. 43), E3 (p. 44) y E3.2 (p. 45)", build())
+    write_reference("chapter_e", "Secciones E2 (p. 43), E3 (p. 44), E3.2 (p. 45) y E4 (p. 46)", build())

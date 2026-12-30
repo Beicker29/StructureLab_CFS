@@ -67,13 +67,15 @@ class _Member:
         return a2.torsional_buckling_force(self.p["ro"], self.p["J"], self.p["Cw"], ktlt)
 
     def ld(self, lcrd: float) -> tuple[float, float, str]:
-        """Ld = min(Lcrd, Lm) (2.3.3.1, 2.3.3.2). Without Lm, Lm = Lcrd: no discrete restraint shorter than the
-        critical half-wavelength, the conservative case (D14, reported); with continuous restraint the
-        Specification itself sets Lm = Lcrd."""
-        if self.lm is not None:
-            return min(lcrd, self.lm), self.lm, "input"
-        source = "2.3.3: continuous restraint, Lm = Lcrd" if self.k_phi > 0 else "D14: Lm not given, Lm = Lcrd (conservative)"
-        return lcrd, lcrd, source
+        """Ld = min(Lcrd, Lm) (2.3.3.1, 2.3.3.2; p. 2-14). With continuous rotational stiffness the definition of Lm sets
+        Lm = Lcrd, even if a shorter Lm is declared (A2-1, reported). Without Lm, Lm = Lcrd: no discrete restraint
+        shorter than the critical half-wavelength, the conservative case (D14, reported)."""
+        if self.k_phi > 0:
+            shorter = self.lm is not None and self.lm < lcrd
+            return lcrd, lcrd, "2.3.3: continuous restraint, Lm = Lcrd" + ("; declared Lm not used (A2-1)" if shorter else "")
+        if self.lm is None:
+            return lcrd, lcrd, "D14: Lm not given, Lm = Lcrd (conservative)"
+        return min(lcrd, self.lm), self.lm, "input"
 
 
 # --- global ----------------------------------------------------------------------------------------------------------

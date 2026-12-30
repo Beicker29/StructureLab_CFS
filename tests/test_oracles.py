@@ -1,10 +1,11 @@
 """The code against the independent oracles (DC-10): frozen references of tests/fixtures/, written by tests/oracles/ from the PDF.
 
-Chapter D goes through its check (domain/tension.py). E2, E3.2, F2.1, F2.2 and H1.1 compare the functions of codes/; how the domain
-feeds them (section, elastic loads, tension fiber) is covered by the tests of each chapter. A reference value is never changed to
-make this pass.
+Chapter D goes through its check (domain/tension.py), and the global buckling and the length Ld of Appendix 2 through buckling/. The
+rest compares the functions of codes/; how the domain feeds them (section, stresses, tension fiber) is covered by the tests of each
+chapter. A reference value is never changed to make this pass.
 """
 import json
+import math
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,10 +13,13 @@ from typing import Any
 
 import pytest
 
+from cfs_design.buckling import analytical
+from cfs_design.codes.aisi_s100_24 import appendix_2 as a2
 from cfs_design.codes.aisi_s100_24 import compression as e
 from cfs_design.codes.aisi_s100_24 import flexure as f
 from cfs_design.codes.aisi_s100_24 import interaction as h
 from cfs_design.domain.tension import tension_check
+from cfs_design.errors import RuleNotImplementedError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ORACLES = Path(__file__).parent / "oracles"
@@ -40,6 +44,15 @@ def _e3_2(i: Values) -> Values:
     return {"lambda_l": lam, "Pnl_N": p_nl, "phi_c": e.PHI_C, "phi_Pnl_N": e.PHI_C * p_nl}
 
 
+def _e4(i: Values) -> Values:
+    p_y = e.py(i["Ag_mm2"], i["Fy_MPa"])
+    lam = e.lambda_distortional(p_y, i["Pcrd_N"])
+    if lam > e.LAMBDA_DSM_MAX:
+        return {"out_of_scope": True, "Py_N": p_y, "lambda_d": lam, "lambda_d_limit": e.LAMBDA_DSM_MAX, "phi_c": e.PHI_C}
+    p_nd = e.pnd_dsm(p_y, lam)
+    return {"Py_N": p_y, "lambda_d": lam, "Pnd_N": p_nd, "phi_c": e.PHI_C, "phi_Pnd_N": e.PHI_C * p_nd}
+
+
 def _f2_1(i: Values) -> Values:
     return {"My_Nmm": f.my(i["Sf_mm3"], i["Fy_MPa"])}
 
@@ -48,6 +61,131 @@ def _f2_2(i: Values) -> Values:
     m_p = f.mp(i["Zf_mm3"], i["Fy_MPa"])
     m_ne = f.mne_dsm(m_p, i["Mcre_Nmm"])
     return {**_f2_1(i), "Mp_Nmm": m_p, "Mne_Nmm": m_ne, "phi_b": f.PHI_B, "phi_Mne_Nmm": f.PHI_B * m_ne}
+
+
+def _bending(i: Values) -> Values:
+    """Values of F3.2 and F4 that do not depend on the mode."""
+    m_y, m_p = f.my(i["Sf_mm3"], i["Fy_MPa"]), f.mp(i["Zf_mm3"], i["Fy_MPa"])
+    return {"My_Nmm": m_y, "Mp_Nmm": m_p, "ks": f.ks(m_p, m_y), "beta_s": f.beta_s(i["yc_mm"], i["d_mm"]), "My3_Nmm": f.my3(m_p, m_y),
+            "phi_b": f.PHI_B}
+
+
+def _f3_2(i: Values) -> Values:
+    b = _bending(i)
+    m_ne = f.mne_bar(i["Mne_Nmm"], b["My_Nmm"])
+    lam = f.lambda_local(m_ne, i["Mcrl_Nmm"])
+    b |= {"Mne_bar_Nmm": m_ne, "lambda_l": lam}
+    if lam > f.LAMBDA_DSM_MAX:
+        return b | {"out_of_scope": True, "lambda_l_limit": f.LAMBDA_DSM_MAX}
+    m_nl = f.mnl_dsm(b["ks"], m_ne, i["alpha_s"], b["beta_s"], lam, b["My3_Nmm"])
+    return b | {"Mnl_Nmm": m_nl, "phi_Mnl_Nmm": f.PHI_B * m_nl}
+
+
+def _f4(i: Values) -> Values:
+    b = _bending(i)
+    lam = f.lambda_distortional(b["My_Nmm"], i["Mcrd_Nmm"])
+    b["lambda_d"] = lam
+    if lam > f.LAMBDA_DSM_MAX:
+        return b | {"out_of_scope": True, "lambda_d_limit": f.LAMBDA_DSM_MAX}
+    m_nd = f.mnd_dsm(b["Mp_Nmm"], i["alpha_s"], b["beta_s"], lam, b["My3_Nmm"])
+    return b | {"Mnd_Nmm": m_nd, "phi_Mnd_Nmm": f.PHI_B * m_nd}
+
+
+def _member(i: Values, is_c: bool) -> Any:
+    """What buckling/analytical.py reads of a member, from the data of the oracle."""
+    names = {"Ag_mm2": "A", "Ix_mm4": "Ix", "Iy_mm4": "Iy", "I_minor_mm4": "I2", "ro_mm": "ro", "xo_mm": "xo", "J_mm4": "J", "Cw_mm6": "Cw",
+             "j_mm": "j_asym"}
+    p = {names[k]: v for k, v in i.items() if k in names}
+    return SimpleNamespace(p=p, is_c=is_c, cb=i.get("Cb"), kxlx=i.get("KxLx_mm"), kyly=i.get("KyLy_mm"), ktlt=i.get("KtLt_mm"),
+                           pt=lambda ktlt: a2.torsional_buckling_force(p["ro"], p["J"], p["Cw"], ktlt))
+
+
+def _global_compression(i: Values) -> Values:
+    single = i["symmetry"] == "single"
+    r = analytical._compression_global(_member(i, single))
+    modes = {k: v * 1e3 for k, v in r["modes_kN"].items()}
+    out = {"Pex_N": modes["flexural_x"], "Pey_N": modes["flexural_y"], "Pt_N": r["terms"]["Pt_kN"] * 1e3, "governing": r["mode"],
+           "Pcre_N": r["value"] * 1e3, "Fcre_MPa": r["stress_MPa"]}
+    if single:
+        return out | {"beta": r["terms"]["beta"], "P_flexural_torsional_N": modes["flexural_torsional"]}
+    if i["KL_minor_mm"] != max(i["KxLx_mm"], i["KyLy_mm"]):
+        # D10: the engine takes max(KxLx, KyLy) for the minor principal axis; here the length is a datum of the oracle
+        modes["flexural_minor_principal"] = a2.flexural_buckling_force(i["I_minor_mm4"], i["KL_minor_mm"])
+        governing = min(modes, key=lambda k: modes[k])
+        out |= {"governing": governing, "Pcre_N": modes[governing], "Fcre_MPa": modes[governing] / i["Ag_mm2"]}
+    return out | {"P_minor_N": modes["flexural_minor_principal"]}
+
+
+def _global_flexure(i: Values) -> Values:
+    kind = i["kind"]
+    if kind == "Cb":
+        if i["free_end_unbraced"]:
+            return {"Cb": 1.0}      # declared by the user: the engine does not detect cantilevers (docs/etabs.md)
+        return {"Cb": a2.cb_moment_gradient(*(abs(i[f"{m}_Nmm"]) for m in ("Mmax", "MA", "MB", "MC")))}
+    m = _member(i, kind != "Z_x")
+    m.p |= {k: i["Sfc_mm3"] for k in ("Sx", "Sy_tip", "Sy_web")} | ({"xo": -45.0} if kind == "C_y" else {})
+    r = analytical._flexure_global(m, "y" if kind == "C_y" else "x", i.get("compression_side") == "lips")
+    terms = {k.removesuffix("_kN") + "_N": v * 1e3 for k, v in r["terms"].items() if k.endswith("_kN")}
+    return {**terms, "Mcre_Nmm": r["value"] * 1e6, "Fcre_MPa": r["stress_MPa"], "Cs": r["terms"].get("Cs")}
+
+
+def _local(i: Values) -> Values:
+    plates = {k: a2.plate_buckling_stress(p["k"], p["t_mm"], p["w_mm"]) for k, p in i["elements"].items()}
+    out: Values = {"Fcr_elements_MPa": plates}
+    if i["member"] == "flexure":
+        plates = {k: v * i["yc_mm"] / i["elements"][k]["y_mm"] for k, v in plates.items()}
+        out["Fcr_extreme_fiber_MPa"] = plates
+    governing = min(plates, key=lambda k: plates[k])
+    name, factor = ("Mcrl_Nmm", i["Sfc_mm3"]) if i["member"] == "flexure" else ("Pcrl_N", i["Ag_mm2"])
+    return {**out, "governing": governing, "Fcrl_MPa": plates[governing], name: factor * plates[governing]}
+
+
+def _flange(i: Values) -> a2.FlangeProperties:
+    if i["shape"] == "C":
+        return a2.flange_properties_c(i["b_mm"], i["d_mm"], i["t_mm"])
+    return a2.flange_properties_z(i["b_mm"], i["d_mm"], i["t_mm"], math.radians(i["theta_deg"]))
+
+
+def _table_2_3_3_1(i: Values) -> Values:
+    units = {"Af": "mm2", "Jf": "mm4", "Ixf": "mm4", "Iyf": "mm4", "Ixyf": "mm4", "Cwf": "mm6",
+             "xof": "mm", "xhf": "mm", "yhf": "mm", "yof": "mm"}
+    flange = _flange(i)
+    return {f"{k}_{unit}": getattr(flange, k) for k, unit in units.items()}
+
+
+def _ld(i: Values, lcrd: float) -> float:
+    return analytical._Member.ld(SimpleNamespace(lm=i["Lm_mm"], k_phi=i["k_phi_N"]), lcrd)[0]      # type: ignore[arg-type]
+
+
+def _stiffnesses(lcrd: float, ld: float, k_fe: float, k_we: float, k_fg: float, k_wg: float) -> Values:
+    return {"Lcrd_mm": lcrd, "Ld_mm": ld, "k_phi_fe_N": k_fe, "k_phi_we_N": k_we, "k_phi_fg_mm2": k_fg, "k_phi_wg_mm2": k_wg}
+
+
+def _distortional_compression(i: Values) -> Values:
+    flange, t, ho = _flange(i), i["t_mm"], i["ho_mm"]
+    lcrd = a2.lcrd_compression(flange, t, ho)
+    ld = _ld(i, lcrd)
+    k = (a2.k_phi_fe(flange, ld), a2.k_phi_we_compression(t, ho), a2.k_phi_fg_compression(flange, ld), a2.k_phi_wg_compression(t, ho, ld))
+    fcrd = a2.fcrd_compression(k[0], k[1], i["k_phi_N"], k[2], k[3])
+    return _stiffnesses(lcrd, ld, *k) | {"Fcrd_MPa": fcrd, "Pcrd_N": i["Ag_mm2"] * fcrd}
+
+
+def _distortional_flexure(i: Values) -> Values:
+    flange, t, xi = _flange(i), i["t_mm"], (i["f1_MPa"] - i["f2_MPa"]) / i["f1_MPa"]
+    if i["axis"] == "perpendicular_to_web":
+        lcrd = a2.lcrd_flexure_perpendicular(flange, t, i["ho_mm"])
+        ld = _ld(i, lcrd)
+        k = (a2.k_phi_fe(flange, ld), a2.k_phi_we_flexure_perpendicular(t, i["ho_mm"], ld), a2.k_phi_fg_flexure(flange, ld),
+             a2.k_phi_wg_flexure_perpendicular(t, i["ho_mm"], ld, xi))
+        extra = {"xi_web": xi}
+    else:
+        he, psi = a2.he_parallel(flange), i["fcg_MPa"] / i["f1_MPa"]
+        lcrd = a2.lcrd_flexure_parallel(flange, t, he)
+        ld = _ld(i, lcrd)
+        k = (a2.k_phi_fe(flange, ld), a2.k_phi_we_flexure_parallel(t, he, ld), a2.k_phi_fg_flexure_parallel(flange, ld, psi, xi), 0.0)
+        extra = {"he_mm": he, "xi_f": xi, "psi_f": psi}
+    fcrd = a2.fcrd_flexure(i["beta"], k[0], k[1], i["k_phi_N"], k[2], k[3])
+    return _stiffnesses(lcrd, ld, *k) | extra | {"Fcrd_MPa": fcrd, "Mcrd_Nmm": i["Sfc_mm3"] * fcrd}
 
 
 def _d(i: Values) -> Values:
@@ -72,10 +210,27 @@ def _h1_1(i: Values) -> Values:
             "governing": "H1.1-1" if first > second else "H1.1-2", "satisfied": max(first, second) <= h.LIMIT_H1}
 
 
-PROVISIONS: dict[str, Callable[[Values], Values]] = {"E2": _e2, "E3.2": _e3_2, "F2.1": _f2_1, "F2.2": _f2_2, "D2, D3": _d, "H1.1": _h1_1}
+PROVISIONS: dict[str, Callable[[Values], Values]] = {
+    "E2": _e2, "E3.2": _e3_2, "E4": _e4, "F2.1": _f2_1, "F2.2": _f2_2, "F3.2": _f3_2, "F4": _f4, "D2, D3": _d, "H1.1": _h1_1,
+    "2.3.1.1": _global_compression, "2.3.1.2": _global_flexure, "2.3.2": _local, "Table 2.3.3-1": _table_2_3_3_1,
+    "2.3.3.1": _distortional_compression, "2.3.3.2": _distortional_flexure,
+}
 
-# expected keys without a counterpart in the code: the text of the reason and the value before the cap
-NOT_COMPARED = {"reason", "Pnl_uncapped_N"}
+NOT_COMPARED = {
+    "reason", "Pnl_uncapped_N", "Pnd_uncapped_N", "Mnl_uncapped_Nmm", "Mnd_uncapped_Nmm",     # text and values before the cap
+    "beta_uncapped",                                                    # Eq. 2.3.3.2-3: the code always takes β = 1.0 (D7)
+    "Mcre_alternative_Nmm", "Fcre_alternative_MPa",                     # Eq. 2.3.1.2.3-2: alternative permitted, not used
+}
+
+
+def _numbers(value: Any) -> Any:
+    """Text of the fixture to float; labels, booleans and nulls stay."""
+    if isinstance(value, dict):
+        return {k: _numbers(v) for k, v in value.items()}
+    try:
+        return value if isinstance(value, bool) or value is None else float(value)
+    except ValueError:
+        return value
 
 
 def _is_tie(case: Values) -> bool:
@@ -84,19 +239,33 @@ def _is_tie(case: Values) -> bool:
     return "=" in expected.get("governing", "") or expected.get("governing_ratio") == expected.get("limit", "-")
 
 
+def _outside(case: Values) -> bool:
+    """Cases outside the provision that the engine rejects before reaching the equation, or sends to another one."""
+    i = case["inputs"]
+    if case["expected"].get("out_of_scope") and case["provision"] == "H1.1":
+        assert float(i["Tu_N"]) < 0                  # axial compression: the engine uses H1.2 (tests/test_interaction.py)
+        return True
+    if case["expected"].get("out_of_scope") and case["provision"] == "2.3.3.2":
+        assert float(i["f1_MPa"]) < 0 and i["axis"] == "parallel_to_web"
+        with pytest.raises(RuleNotImplementedError):          # web in compression (D8)
+            analytical._flexure_y_distortional(SimpleNamespace(is_c=True), compression_at_tips=False)      # type: ignore[arg-type]
+        return True
+    return False
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
 def test_code_matches_the_oracle(case):
-    inputs = {k: float(v) for k, v in case["inputs"].items()}
-    expected = {k: v for k, v in case["expected"].items() if k not in NOT_COMPARED}
-    if case["provision"] == "H1.1" and expected.get("out_of_scope"):
-        assert inputs["Tu_N"] < 0      # axial compression: the engine uses H1.2 (tests/test_interaction.py)
+    if _outside(case):
         return
+    inputs, expected = _numbers(case["inputs"]), _numbers(case["expected"])
+    if case["provision"] == "2.3.3.2":
+        inputs["beta"] = expected.pop("beta")        # D7: the engine always takes 1.0; the equation is checked with the β of the oracle
     computed = PROVISIONS[case["provision"]](inputs)
-    for key, value in expected.items():
-        if isinstance(value, bool) or key == "governing":
-            assert _is_tie(case) or computed[key] == value, key
+    for key in expected.keys() - NOT_COMPARED:
+        if isinstance(expected[key], bool | str):
+            assert _is_tie(case) or computed[key] == expected[key], key
         else:
-            assert computed[key] == pytest.approx(float(value), rel=TOLERANCE, abs=TOLERANCE), key
+            assert computed[key] == pytest.approx(expected[key], rel=TOLERANCE, abs=TOLERANCE), key
 
 
 def test_every_oracle_has_its_reference_and_does_not_import_the_package():

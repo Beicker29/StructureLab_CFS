@@ -1,6 +1,6 @@
 """Elastic buckling (M2), AISI S100-24 Appendix 2.3.
 
-No independent oracle yet (DC-10): these tests check transcription identities, limiting cases and
+The independent oracle of 2.3.1 to 2.3.3 is in test_oracles.py (DC-10). These tests check transcription identities, limiting cases and
 selection, not normative accuracy against the AISI Manual or CUFSM.
 """
 import math
@@ -107,6 +107,19 @@ def test_rotational_restraint_raises_distortional_buckling(c_member):
 def test_continuous_restraint_without_lm_takes_lm_as_lcrd(c_member):
     d = _buckling({**c_member, "buckling": {"k_phi": 500.0}})["compression"]["distortional"]
     assert d["Lm_mm"] == d["Lcrd_mm"] == d["Ld_mm"] and d["Lm_source"].startswith("2.3.3")
+
+
+@pytest.mark.parametrize("group", ["compression", "flexure_x", "flexure_y_tips_compression"])
+def test_continuous_restraint_ignores_a_shorter_declared_lm(c_member, group):
+    """A2-1 (2.3.3, p. 2-14): with k_phi > 0, Lm = Lcrd; the result says when a shorter declared Lm is not used."""
+    def distortional(**buckling):
+        return _buckling({**c_member, "buckling": buckling})[group]["distortional"]
+
+    without, shorter, longer = distortional(k_phi=500.0), distortional(k_phi=500.0, Lm=50), distortional(k_phi=500.0, Lm=5000)
+    assert shorter["Ld_mm"] == shorter["Lm_mm"] == shorter["Lcrd_mm"] and shorter["value"] == without["value"] == longer["value"]
+    assert "A2-1" in shorter["Lm_source"] and "A2-1" not in without["Lm_source"] + longer["Lm_source"]
+    zero = distortional(k_phi=0.0, Lm=50)                       # without continuous restraint the declared Lm governs
+    assert zero["Ld_mm"] == 50 and zero["Lm_source"] == "input"
 
 
 def test_missing_lm_is_taken_as_lcrd_and_reported(c_member):

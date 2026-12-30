@@ -126,6 +126,13 @@ def test_equations_are_cited_with_the_page_of_the_transcription(member_payload, 
         assert any(re.search(rf"(?<![\d-]){page}(?![\d-])", line) for line in lines), (equation, page, lines)
 
 
+@pytest.mark.parametrize("buckling, warned", [({"Lm": 300, "k_phi": 100}, True), ({"k_phi": 100}, False), ({"Lm": 300}, False)])
+def test_a_declared_lm_that_is_not_used_is_warned(member_payload, tmp_path, validated_material, buckling, warned):
+    """A2-1: with continuous rotational stiffness, Lm = Lcrd (2.3.3, p. 2-14)."""
+    text = _text(_report(member_payload, tmp_path, [{"x": 0.0, "M3": 1.0}], buckling=buckling)[0])
+    assert ("Aviso: el Lm declarado es menor que Lcrd y no se usa" in text) is warned
+
+
 def test_only_the_worst_case_of_each_check_is_developed(member_payload, tmp_path, validated_material):
     rows = [{"x": x, "M3": m} for x, m in ((0.0, 0.5), (1.0, 1.5), (2.0, 1.0))]
     text = _text(_report(member_payload, tmp_path, rows)[0])

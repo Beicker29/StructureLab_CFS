@@ -187,6 +187,9 @@ def _buckling(result: Result) -> list[Block]:
         out.append(_note("kφ = 0 y β = 1.0 en el distorsional: valores conservadores que la norma permite (pp. 2-13 a 2-15)."))
     if any("D14" in b[c]["distortional"].get("Lm_source", "") for c in cases):
         out.append(_note("Lm no se declaró: se toma Lm = Lcrd, el caso conservador (DC-12)."))
+    if any("A2-1" in b[c]["distortional"].get("Lm_source", "") for c in cases):
+        out.append(_note("Aviso: el Lm declarado es menor que Lcrd y no se usa en el distorsional. Con rigidez rotacional continua "
+                         "(kφ > 0), la norma define Lm = Lcrd (2.3.3, p. 2-14; decisión A2-1)."))
     return out
 
 

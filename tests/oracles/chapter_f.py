@@ -1,14 +1,17 @@
-"""Oráculo del Capítulo F de AISI S100-24: My de F2.1 y Mne de F2.2 (fluencia y pandeo global, DSM).
+"""Oráculo del Capítulo F de AISI S100-24: My de F2.1, Mne de F2.2 (fluencia y pandeo global, DSM),
+Mnl de F3.2 (pandeo local, DSM) y Mnd de F4 (pandeo distorsional).
 
 Miembros sin agujeros, LRFD, sin incremento por conformado en frío (A3.3.2 no se usa).
-Mcre es dato: el Apéndice 2 no se calcula aquí.
+Mcre, Mcrl y Mcrd son datos: el Apéndice 2 no se calcula aquí. alpha_s también es dato (0 o 1).
 """
 
 from decimal import Decimal as D
 
 from _common import case, write_reference
 
-PHI_B = D("0.90")  # F2, p. 48: φb = 0.90 (LRFD)
+PHI_B = D("0.90")  # F2, p. 48; F3, p. 51 y F4, p. 54: φb = 0.90 (LRFD)
+LAMBDA_MAX = D(5)  # F3.2, p. 52: "as follows for λl ≤ 5"; F4, p. 54: "for λd ≤ 5"
+BETA_S_MIN = D("0.4")  # Ecs. F3.2-4 (p. 52) y F4-3 (p. 55)
 
 
 def yield_moment(sf, fy):
@@ -39,6 +42,58 @@ def f2_2(sf, zf, fy, mcre):
     return branch, expected
 
 
+def section_terms(sf, zf, fy, yc, d):
+    """My (F2.1-2, p. 48), Mp (F2.2-3, p. 50), ks (F3.2-3), βs (F3.2-4 = F4-3, pp. 52 y 55) y My3 (F3.2-5, p. 52).
+
+    ks = Mp/My; βs = 2 yc/d ≥ 0.4; My3 = Mp - (Mp - My)/9.
+    """
+    my = yield_moment(sf, fy)
+    mp = zf * fy
+    return {
+        "My_Nmm": my,
+        "Mp_Nmm": mp,
+        "ks": mp / my,
+        "beta_s": max(2 * yc / d, BETA_S_MIN),
+        "My3_Nmm": mp - (mp - my) / 9,
+    }
+
+
+def f3_2(sf, zf, fy, mne, mcrl, alpha_s, yc, d):
+    """Sección F3.2, Ecs. F3.2-1 a F3.2-5, p. 52; φb en F3, p. 51.
+
+    Mne_bar = menor de Mne y My; λl = sqrt(Mne_bar/Mcrl) (F3.2-2);
+    Mnl = ks Mne_bar (1 + 0.10 αs λl²)/(1 + 0.55 βs λl²) ≤ My3 (F3.2-1), para λl ≤ 5.
+    """
+    terms = section_terms(sf, zf, fy, yc, d)
+    mne_bar = min(mne, terms["My_Nmm"])
+    lambda_l = (mne_bar / mcrl).sqrt()
+    expected = {**terms, "Mne_bar_Nmm": mne_bar, "lambda_l": lambda_l}
+    if lambda_l > LAMBDA_MAX:
+        reason = "lambda_l > 5: la Ec. F3.2-1 solo se da para lambda_l <= 5 (F3.2, p. 52)"
+        return {"out_of_scope": True, "reason": reason, **expected, "lambda_l_limit": LAMBDA_MAX}
+    x = lambda_l**2
+    uncapped = terms["ks"] * mne_bar * (1 + D("0.10") * alpha_s * x) / (1 + D("0.55") * terms["beta_s"] * x)
+    mnl = min(uncapped, terms["My3_Nmm"])
+    return {**expected, "Mnl_uncapped_Nmm": uncapped, "Mnl_Nmm": mnl, "phi_b": PHI_B, "phi_Mnl_Nmm": PHI_B * mnl}
+
+
+def f4(sf, zf, fy, mcrd, alpha_s, yc, d):
+    """Sección F4, Ecs. F4-1 a F4-3 y φb, pp. 54-55; My3 de la Ec. F3.2-5, p. 52.
+
+    λd = sqrt(My/Mcrd) (F4-2); Mnd = Mp (1 + 0.07 αs λd²)/(1 + 0.60 βs λd²) ≤ My3 (F4-1), para λd ≤ 5.
+    """
+    terms = section_terms(sf, zf, fy, yc, d)
+    lambda_d = (terms["My_Nmm"] / mcrd).sqrt()
+    expected = {**terms, "lambda_d": lambda_d}
+    if lambda_d > LAMBDA_MAX:
+        reason = "lambda_d > 5: la Sección F4 solo se da para lambda_d <= 5 (p. 54)"
+        return {"out_of_scope": True, "reason": reason, **expected, "lambda_d_limit": LAMBDA_MAX}
+    x = lambda_d**2
+    uncapped = terms["Mp_Nmm"] * (1 + D("0.07") * alpha_s * x) / (1 + D("0.60") * terms["beta_s"] * x)
+    mnd = min(uncapped, terms["My3_Nmm"])
+    return {**expected, "Mnd_uncapped_Nmm": uncapped, "Mnd_Nmm": mnd, "phi_b": PHI_B, "phi_Mnd_Nmm": PHI_B * mnd}
+
+
 F2_1_CASES = [
     ("F2.1-01", "6400", "230", "C pequeño, Fy bajo"),
     ("F2.1-02", "12750", "275", "C mediano"),
@@ -67,6 +122,58 @@ F2_2_CASES = [
     ("F2.2-14", "33000", "38500", "340", "6283200", "Mcre/Mp = 0.48, 4 % por debajo de la transición (F2.2-2)"),
 ]
 
+# (id, Sf, Zf, Fy, Mne, Mcrl, alpha_s, yc, d, nota). Con Sf = 20000, Zf = 24000 y Fy = 345: My = 6.9e6, Mp = 8.28e6,
+# ks = 1.2 y My3 = (53/54) Mp. Con Mne >= My, αs = 1 y βs = 1 el tope termina en λl² = 4/95, Mcrl = 23.75 My = 163875000;
+# con αs = 0, en λl² = 1/29.15, Mcrl = 29.15 My = 201135000.
+F3_2_CASES = [
+    ("F3.2-01", "20000", "24000", "345", "7500000", "690000000", "1", "100", "200", "Mne > My: Mne_bar = My; tope My3 activo"),
+    ("F3.2-02", "20000", "24000", "345", "7500000", "180262500", "1", "100", "200", "Mcrl 10 % por encima del fin del tope: activo"),
+    ("F3.2-03", "20000", "24000", "345", "7500000", "163875001", "1", "100", "200", "justo antes del fin del tope: activo"),
+    ("F3.2-04", "20000", "24000", "345", "7500000", "163875000", "1", "100", "200", "fin exacto del tope: Mnl = My3"),
+    ("F3.2-05", "20000", "24000", "345", "7500000", "163874999", "1", "100", "200", "justo después del fin del tope: inactivo"),
+    ("F3.2-06", "20000", "24000", "345", "7500000", "155681250", "1", "100", "200", "Mcrl 5 % por debajo del fin del tope: inactivo"),
+    ("F3.2-07", "20000", "24000", "345", "7500000", "201135000", "0", "100", "200", "alpha_s = 0: fin exacto del tope en otro Mcrl"),
+    ("F3.2-08", "20000", "24000", "345", "6900000", "6900000", "1", "100", "200", "Mne = My exacto, lambda_l = 1"),
+    ("F3.2-09", "20000", "24000", "345", "7100000", "6900000", "1", "100", "200", "Mne 3 % mayor que My: mismo resultado que F3.2-08"),
+    ("F3.2-10", "20000", "24000", "345", "6555000", "6900000", "1", "100", "200", "Mne 5 % menor que My: Mne_bar = Mne"),
+    ("F3.2-11", "33000", "38500", "340", "7650000", "9180000", "1", "125", "250", "pandeo global activo, lambda_l < 1"),
+    ("F3.2-12", "33000", "38500", "340", "7650000", "9180000", "0", "125", "250", "igual que F3.2-11 con alpha_s = 0"),
+    ("F3.2-13", "2185.4", "3410", "345", "700000", "520000", "1", "38.6", "60", "eje débil, labios comprimidos: beta_s = 1.2867 > 1"),
+    ("F3.2-14", "2185.4", "3410", "345", "700000", "520000", "1", "21.4", "60", "eje débil, alma comprimida: beta_s = 0.7133 < 1"),
+    ("F3.2-15", "2185.4", "3410", "550", "1100000", "310000", "1", "10", "60", "2 yc/d = 1/3: piso beta_s = 0.4 activo"),
+    ("F3.2-16", "2185.4", "3410", "550", "1100000", "310000", "1", "12", "60", "2 yc/d = 0.4 exacto: mismo resultado que F3.2-15"),
+    ("F3.2-17", "2185.4", "3410", "550", "1100000", "310000", "1", "12.6", "60", "2 yc/d = 0.42: piso inactivo"),
+    ("F3.2-18", "20000", "24000", "345", "6900000", "276001", "1", "100", "200", "justo por debajo de lambda_l = 5: válido"),
+    ("F3.2-19", "20000", "24000", "345", "6900000", "276000", "1", "100", "200", "lambda_l = 5 exacto: válido por el signo <="),
+    ("F3.2-20", "20000", "24000", "345", "6900000", "275999", "1", "100", "200", "justo por encima de lambda_l = 5: fuera de validez"),
+    ("F3.2-21", "20000", "24000", "345", "6500000", "262200", "1", "100", "200", "sqrt(My/Mcrl) > 5 pero sqrt(Mne/Mcrl) < 5: válido"),
+    ("F3.2-22", "20000", "24000", "345", "6500000", "240000", "0", "100", "200", "lambda_l = 5.2: fuera de validez"),
+]
+
+# (id, Sf, Zf, Fy, Mcrd, alpha_s, yc, d, nota). Mismos My, Mp y My3: con αs = 1 y βs = 1 el tope termina en
+# λd² = 1/28.02, Mcrd = 28.02 My = 193338000; con αs = 0, en λd² = 1/31.8, Mcrd = 31.8 My = 219420000.
+F4_CASES = [
+    ("F4-01", "20000", "24000", "345", "690000000", "1", "100", "200", "lambda_d = 0.1: tope My3 activo"),
+    ("F4-02", "20000", "24000", "345", "212671800", "1", "100", "200", "Mcrd 10 % por encima del fin del tope: activo"),
+    ("F4-03", "20000", "24000", "345", "193338001", "1", "100", "200", "justo antes del fin del tope: activo"),
+    ("F4-04", "20000", "24000", "345", "193338000", "1", "100", "200", "fin exacto del tope: Mnd = My3"),
+    ("F4-05", "20000", "24000", "345", "193337999", "1", "100", "200", "justo después del fin del tope: inactivo"),
+    ("F4-06", "20000", "24000", "345", "183671100", "1", "100", "200", "Mcrd 5 % por debajo del fin del tope: inactivo"),
+    ("F4-07", "20000", "24000", "345", "219420000", "0", "100", "200", "alpha_s = 0: fin exacto del tope en otro Mcrd"),
+    ("F4-08", "20000", "24000", "345", "6900000", "1", "100", "200", "lambda_d = 1"),
+    ("F4-09", "33000", "38500", "340", "8415000", "1", "125", "250", "lambda_d no exacto, alpha_s = 1"),
+    ("F4-10", "33000", "38500", "340", "8415000", "0", "125", "250", "igual que F4-09 con alpha_s = 0"),
+    ("F4-11", "2185.4", "3410", "345", "610000", "0", "38.6", "60", "eje débil, labios comprimidos: beta_s = 1.2867 > 1"),
+    ("F4-12", "27300", "31850.5", "550", "5900000", "1", "72", "200", "beta_s = 0.72 < 1, acero de alta resistencia"),
+    ("F4-13", "2185.4", "3410", "550", "310000", "0", "10", "60", "2 yc/d = 1/3: piso beta_s = 0.4 activo"),
+    ("F4-14", "2185.4", "3410", "550", "310000", "0", "12", "60", "2 yc/d = 0.4 exacto: mismo resultado que F4-13"),
+    ("F4-15", "2185.4", "3410", "550", "310000", "0", "12.6", "60", "2 yc/d = 0.42: piso inactivo"),
+    ("F4-16", "20000", "24000", "345", "276001", "1", "100", "200", "justo por debajo de lambda_d = 5: válido"),
+    ("F4-17", "20000", "24000", "345", "276000", "1", "100", "200", "lambda_d = 5 exacto: válido por el signo <="),
+    ("F4-18", "20000", "24000", "345", "275999", "1", "100", "200", "justo por encima de lambda_d = 5: fuera de validez"),
+    ("F4-19", "20000", "24000", "345", "200000", "0", "100", "200", "lambda_d = 5.87: fuera de validez"),
+]
+
 
 def build():
     cases = []
@@ -77,8 +184,18 @@ def build():
         inputs = {"Sf_mm3": D(sf), "Zf_mm3": D(zf), "Fy_MPa": D(fy), "Mcre_Nmm": D(mcre)}
         branch, expected = f2_2(*inputs.values())
         cases.append(case(case_id, "F2.2", ["F2.1-2", branch, "F2.2-3"], [48, 50, 51], inputs, expected, note))
+    for case_id, *data, note in F3_2_CASES:
+        keys = ("Sf_mm3", "Zf_mm3", "Fy_MPa", "Mne_Nmm", "Mcrl_Nmm", "alpha_s", "yc_mm", "d_mm")
+        inputs = dict(zip(keys, map(D, data), strict=True))
+        equations = ["F2.1-2", "F2.2-3", "F3.2-1", "F3.2-2", "F3.2-3", "F3.2-4", "F3.2-5"]
+        cases.append(case(case_id, "F3.2", equations, [48, 50, 51, 52], inputs, f3_2(*inputs.values()), note))
+    for case_id, *data, note in F4_CASES:
+        keys = ("Sf_mm3", "Zf_mm3", "Fy_MPa", "Mcrd_Nmm", "alpha_s", "yc_mm", "d_mm")
+        inputs = dict(zip(keys, map(D, data), strict=True))
+        equations = ["F2.1-2", "F2.2-3", "F3.2-3", "F3.2-5", "F4-1", "F4-2", "F4-3"]
+        cases.append(case(case_id, "F4", equations, [48, 50, 52, 54, 55], inputs, f4(*inputs.values()), note))
     return cases
 
 
 if __name__ == "__main__":
-    write_reference("chapter_f", "Secciones F2 (p. 48), F2.1 solo My (pp. 48-49) y F2.2 (pp. 50-51)", build())
+    write_reference("chapter_f", "Secciones F2 (p. 48), F2.1 solo My (pp. 48-49), F2.2 (pp. 50-51), F3.2 (p. 52) y F4 (pp. 54-55)", build())

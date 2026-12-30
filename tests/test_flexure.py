@@ -1,6 +1,6 @@
 """Flexure by DSM (M4), AISI S100-24 Chapter F.
 
-The oracle of F2.2 is in test_oracles.py; F3.2 and F4 have none yet (DC-10): hand checks of the transcribed 2024 equations, limiting cases,
+The independent oracle is in test_oracles.py (DC-10). Here: hand checks of the transcribed 2024 equations, limiting cases,
 applicability per bending case (D-F5), statuses and decisions D-F1 to D-F4.
 """
 import pytest

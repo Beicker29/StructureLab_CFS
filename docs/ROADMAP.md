@@ -16,7 +16,7 @@ externo documentado y su `docs/chapter-<x>.md` actualizado. Unidades: mm, MPa, k
 | M8 FSM y torsión | `buckling/fsm.py` (extra `[fsm]`), G8 y H4 por bimomento | Paridad con CUFSM; oráculo G8/H4 | |
 
 **Oráculos (decisión del usuario, 2026-12-30):** la espera de DC-10 quedó levantada. Los oráculos de M1 a M7 se escriben por
-grupos, en el orden de DC-10 ([decisions.md](decisions.md)). El primero (E2, E3.2, F2.2, D2, D3 y H1.1) está en verde: 69 casos. "En espera" en la tabla significa que el oráculo de ese hito
+grupos, en el orden de DC-10 ([decisions.md](decisions.md)). Los dos primeros (E2, E3.2, E4, F2.2, F3.2, F4, D2, D3, H1.1 y Apéndice 2.3.1 a 2.3.3) están en verde: 221 casos. "En espera" en la tabla significa que el oráculo de ese hito
 todavía no está. Ningún hito se marca como cerrado hasta que su oráculo esté en verde.
 
 **Por revisar (usuario, 2026-12-30), sin hito asignado:** combinaciones de ETABS con condición de construcción,

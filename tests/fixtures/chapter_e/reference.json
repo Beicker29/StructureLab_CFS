@@ -1,5 +1,5 @@
 {
-  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones E2 (p. 43), E3 (p. 44) y E3.2 (p. 45). Solo LRFD.",
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones E2 (p. 43), E3 (p. 44), E3.2 (p. 45) y E4 (p. 46). Solo LRFD.",
   "units": {
     "force": "N",
     "length": "mm",
@@ -519,6 +519,368 @@
         "lambda_l_limit": "5"
       },
       "note": "lambda_l = 6: fuera de validez"
+    },
+    {
+      "id": "E4-01",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "3200000"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "0.25",
+        "Pnd_uncapped_N": "231073.78524295140972",
+        "Pnd_N": "200000",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "170000"
+      },
+      "note": "lambda_d = 0.25: tope Py activo"
+    },
+    {
+      "id": "E4-02",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "671000"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "0.5459510904326140804",
+        "Pnd_uncapped_N": "203031.05590062111801",
+        "Pnd_N": "200000",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "170000"
+      },
+      "note": "Pcrd 10 % por encima del fin del tope: tope Py activo"
+    },
+    {
+      "id": "E4-03",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "610001"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "0.57259786497154829948",
+        "Pnd_uncapped_N": "200000.05376336859762",
+        "Pnd_N": "200000",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "170000"
+      },
+      "note": "justo antes del fin del tope: tope Py activo"
+    },
+    {
+      "id": "E4-04",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "610000"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "0.57259833431386821791",
+        "Pnd_uncapped_N": "200000",
+        "Pnd_N": "200000",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "170000"
+      },
+      "note": "fin exacto del tope: lambda_d² = 20/61, Pnd = Py"
+    },
+    {
+      "id": "E4-05",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "609999"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "0.57259880365734225822",
+        "Pnd_uncapped_N": "199999.946236486877",
+        "Pnd_N": "199999.946236486877",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "169999.95430101384545"
+      },
+      "note": "justo después del fin del tope: tope inactivo"
+    },
+    {
+      "id": "E4-06",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "579500"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "0.58747349544604665818",
+        "Pnd_uncapped_N": "198290.11913104414856",
+        "Pnd_N": "198290.11913104414856",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "168546.60126138752628"
+      },
+      "note": "Pcrd 5 % por debajo del fin del tope: tope inactivo"
+    },
+    {
+      "id": "E4-07",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "699",
+        "Fy_MPa": "345",
+        "Pcrd_N": "241155"
+      },
+      "expected": {
+        "Py_N": "241155",
+        "lambda_d": "1",
+        "Pnd_uncapped_N": "181949.2814371257485",
+        "Pnd_N": "181949.2814371257485",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "154656.88922155688623"
+      },
+      "note": "lambda_d = 1: Pnd = 1.2 Py (1.05/1.67)"
+    },
+    {
+      "id": "E4-08",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "272.4",
+        "Fy_MPa": "550",
+        "Pcrd_N": "88350"
+      },
+      "expected": {
+        "Py_N": "149820",
+        "lambda_d": "1.3022117791768069886",
+        "Pnd_uncapped_N": "91298.326302102375147",
+        "Pnd_N": "91298.326302102375147",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "77603.577356787018875"
+      },
+      "note": "lambda_d no exacto, acero de alta resistencia"
+    },
+    {
+      "id": "E4-09",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "1085",
+        "Fy_MPa": "230",
+        "Pcrd_N": "62387.5"
+      },
+      "expected": {
+        "Py_N": "249550",
+        "lambda_d": "2",
+        "Pnd_uncapped_N": "97650",
+        "Pnd_N": "97650",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "83002.5"
+      },
+      "note": "lambda_d = 2"
+    },
+    {
+      "id": "E4-10",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "8800"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "4.7673129462279615772",
+        "Pnd_uncapped_N": "31596.638655462184874",
+        "Pnd_N": "31596.638655462184874",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "26857.142857142857143"
+      },
+      "note": "Pcrd 10 % por encima de lambda_d = 5: válido"
+    },
+    {
+      "id": "E4-11",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "8001"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "4.9996875292938235759",
+        "Pnd_uncapped_N": "30424.011098513390751",
+        "Pnd_N": "30424.011098513390751",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "25860.409433736382138"
+      },
+      "note": "justo por debajo de lambda_d = 5: válido"
+    },
+    {
+      "id": "E4-12",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "8000"
+      },
+      "expected": {
+        "Py_N": "200000",
+        "lambda_d": "5",
+        "Pnd_uncapped_N": "30422.535211267605634",
+        "Pnd_N": "30422.535211267605634",
+        "phi_c": "0.85",
+        "phi_Pnd_N": "25859.154929577464789"
+      },
+      "note": "lambda_d = 5 exacto: válido por el signo <="
+    },
+    {
+      "id": "E4-13",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "500",
+        "Fy_MPa": "400",
+        "Pcrd_N": "7999"
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "lambda_d > 5: la Sección E4 solo se da para lambda_d <= 5 (p. 46)",
+        "Py_N": "200000",
+        "lambda_d": "5.0003125292999270916",
+        "lambda_d_limit": "5"
+      },
+      "note": "justo por encima de lambda_d = 5: fuera de validez"
+    },
+    {
+      "id": "E4-14",
+      "provision": "E4",
+      "equations": [
+        "E4-1",
+        "E4-2",
+        "E4-3"
+      ],
+      "pages": [
+        46
+      ],
+      "inputs": {
+        "Ag_mm2": "272.4",
+        "Fy_MPa": "550",
+        "Pcrd_N": "4161.666666"
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "lambda_d > 5: la Sección E4 solo se da para lambda_d <= 5 (p. 46)",
+        "Py_N": "149820",
+        "lambda_d": "6.0000000004805766921",
+        "lambda_d_limit": "5"
+      },
+      "note": "lambda_d cercano a 6: fuera de validez"
     }
   ]
 }
