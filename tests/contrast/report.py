@@ -8,9 +8,11 @@ from pathlib import Path
 from typing import Any
 
 from cfs_design.codes.aisi_s100_24 import appendix_2 as a2
+from cfs_design.domain import effective_width as ew
 from cfs_design.engine import run_member
 from cfs_design.execution import parse_member
 from cfs_design.models import CaseDemand
+from cfs_design.sections import SectionProperties
 
 IN, KIP, KSI = 25.4, 4448.2216152605, 6.894757293168
 IN2, IN3, IN4, IN6 = IN**2, IN**3, IN**4, IN**6
@@ -28,6 +30,48 @@ def member(H: float, B: float, D: float, t: float, R: float, **extra: Any) -> di
     payload = {"section": {"shape": "C_LIPPED", "H": H * IN, "B": B * IN, "D": D * IN, "t": t * IN, "R": R * IN},
                "material": MATERIAL, **extra}
     return run_member(parse_member(payload), [CaseDemand(name="contrast", Pu=1.0, Mux=1.0)]).model_dump(mode="json")
+
+
+def section(shape: str, H: float, B: float, D: float, t: float, R: float, lip_angle: float = 90.0) -> SectionProperties:
+    """Section of the engine from dimensions in inches, for the effective section of Appendix 1."""
+    payload = {"section": {"shape": shape, "H": H * IN, "B": B * IN, "D": D * IN, "t": t * IN, "R": R * IN, "lip_angle": lip_angle},
+               "material": MATERIAL}
+    return SectionProperties(**run_member(parse_member(payload), []).model_dump(mode="json")["section"])
+
+
+# magnitude of the effective section -> (label, element or None, unit, factor)
+EFFECTIVE = {
+    "S": ("S (Ec. 1.3-7)", "flange", "-", 1.0), "Ia": ("Ia (Ec. 1.3-8)", "flange", "in⁴", IN4),
+    "Is": ("Is (Ec. 1.3-10)", "flange", "in⁴", IN4), "RI": ("RI (Ec. 1.3-9)", "flange", "-", 1.0),
+    "k": ("k del ala (Tabla 1.3-1)", "flange", "-", 1.0), "lambda": ("λ del ala (Ec. 1.1-3)", "flange", "-", 1.0),
+    "b": ("b del ala (Ec. 1.1-1)", "flange", "in", IN), "b1": ("b1 del ala (Ec. 1.3-4)", "flange", "in", IN),
+    "b2": ("b2 del ala (Ec. 1.3-5)", "flange", "in", IN), "ds": ("ds del labio (Ec. 1.3-6)", "lip", "in", IN),
+    "psi": ("ψ del alma (Ec. 1.1.2-1)", "web", "-", 1.0), "k_web": ("k del alma (Ec. 1.1.2-2)", "web", "-", 1.0),
+    "b_web": ("b del alma", "web", "in", IN), "b1_web": ("b1 del alma (Ec. 1.1.2-3)", "web", "in", IN),
+    "b2_web": ("b2 del alma (Ec. 1.1.2-4)", "web", "in", IN),
+    "ycg": ("Eje neutro desde la fibra comprimida", None, "in", IN), "Ixe": ("Ixe", None, "in⁴", IN4),
+    "Sec": ("Se en la fibra comprimida", None, "in³", IN3), "Ae": ("Ae", None, "in²", IN2),
+}
+UNIT_SUFFIX = {"in": "_mm", "in²": "_mm2", "in³": "_mm3", "in⁴": "_mm4", "-": ""}
+
+
+def effective_rows(effective: dict[str, Any], book: dict[str, float], formulation: str, note: str = "") -> list[Row]:
+    """Book values of an effective section against the ones of domain/effective_width.py."""
+    rows: list[Row] = []
+    for name, value in book.items():
+        label, element, unit, factor = EFFECTIVE[name]
+        values = effective["elements"][element] if element else effective
+        repo = values[name.removesuffix("_web") + UNIT_SUFFIX[unit]] / factor
+        rows.append((label + note, value, repo, unit, formulation))
+    return rows
+
+
+def flexure_effective(s: SectionProperties, f_ksi: float) -> dict[str, Any]:
+    return ew.flexure_x_section(s, f_ksi * KSI)
+
+
+def compression_effective(s: SectionProperties, f_ksi: float) -> dict[str, Any]:
+    return ew.compression_section(s, f_ksi * KSI)
 
 
 def flange(result: dict[str, Any]) -> a2.FlangeProperties:

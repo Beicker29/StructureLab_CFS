@@ -16,6 +16,7 @@ from cfs_design.codes.aisi_s100_24 import interaction as hh
 from cfs_design.codes.aisi_s100_24 import shear as g2
 from cfs_design.codes.aisi_s100_24 import stability as c1
 from cfs_design.codes.aisi_s100_24 import web_crippling as wc
+from tests.contrast import aisi_2013_tables as tables
 from tests.contrast import report
 from tests.contrast.report import F_FSM, IN, IN2, IN3, IN4, IN6, KIP, KIP_IN, KSI, SAME, Example, Row
 
@@ -25,15 +26,52 @@ F_CONST = "igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa)"
 F_CORNERS = "distinta: esquinas rectas (Manual) vs redondeadas (D1)"
 
 
+C_9X059 = (9.0, 2.5, 0.773, 0.059, 0.1875)            # 9CS2.5x059 (p. I-84)
+
+
+def example_i_8() -> Example:
+    """9CS2.5x059, Fy = 55 ksi: Se at first yield and Ae at 37.25 ksi (pp. I-84 to I-90)."""
+    s = report.section("C_LIPPED", *C_9X059)
+    e = report.flexure_effective(s, 55.0)
+    rows = report.effective_rows(e, {"S": 29.64, "Ia": 0.00166, "Is": 0.000720, "RI": 0.434, "k": 2.62, "b": 1.618}, F_CONST, ", a 55 ksi")
+    rows += report.effective_rows(e, {"ycg": 4.859, "Ixe": 9.18, "Sec": 1.89}, F_CONST, ", convergido")
+    rows += report.effective_rows(report.compression_effective(s, 37.25), {
+        "Ia": 0.00113, "RI": 0.637, "k": 2.906, "b": 1.897, "ds": 0.336, "b_web": 2.901, "Ae": 0.515}, F_CONST, ", a 37,25 ksi")
+    r_i = report.compression_effective(s, 37.25 * a2.E / (29500 * KSI))["elements"]["flange"]["RI"]
+    return ("Ejemplo I-8, pp. I-84 a I-90", "C 9CS2.5×059 (9 × 2,5 × 0,773 × 0,059 in, R = 0,1875 in), Fy = 55 ksi. Sección efectiva a "
+            "flexión y en compresión uniforme. Ia varía con el cubo de (w/t)/S, así que RI y ds amplifican la diferencia de E y el "
+            f"redondeo del Manual: con E = 29 500 ksi el repo da RI = {report.comma(r_i, 4)} a 37,25 ksi.", rows)
+
+
+def example_i_10() -> Example:
+    """8ZS2.25x059, lip at 50 degrees, Fy = 55 ksi: Se at first yield and Ae at 25.9 ksi (pp. I-94 to I-100)."""
+    s = report.section("Z_LIPPED", 8.0, 2.25, 0.910, 0.059, 0.1875, 50.0)
+    e = report.flexure_effective(s, 55.0)
+    rows: list[Row] = [
+        ("w del ala", 1.889, s.elements["b"] / IN, "in", SAME), ("d del labio", 0.795, s.elements["d"] / IN, "in", SAME),
+        ("Ag", 0.822, s.properties["A"] / IN2, "in²", SAME), ("Ix", 7.76, s.properties["Ix"] / IN4, "in⁴", SAME)]
+    rows += report.effective_rows(e, {
+        "S": 29.64, "Ia": 0.00156, "Is": 0.00145, "RI": 0.929, "k": 2.78, "lambda": 0.872, "b": 1.619, "ds": 0.635, "psi": 0.939,
+        "k_web": 22.46, "b1_web": 1.313, "b2_web": 2.586, "ycg": 4.119, "Ixe": 7.394, "Sec": 7.394 / 4.119}, F_CONST, ", a 55 ksi")
+    rows += [("Mnℓo = Se·Fy (Ec. F3.1-1)", 99.0, ff.mnl_ewm(e["Sec_mm3"], 55 * KSI, e["Set_mm3"], 55 * KSI) / KIP_IN, "kip·in", F_CONST)]
+    rows += report.effective_rows(report.compression_effective(s, 25.9), {"b_web": 3.371, "Ae": 0.578}, F_CONST, ", a 25,9 ksi")
+    return ("Ejemplo I-10, pp. I-94 a I-100", "Z 8ZS2.25×059 (8 × 2,25 × 0,91 × 0,059 in, labio a 50°, R = 0,1875 in), Fy = 55 ksi. "
+            "Único contraste de resistencia de la Z con labio. Se se toma de 7,394/4,119 = 1,795 in³; el Manual lo redondea a 1,80, "
+            "y su Mn = 99,0 kip·in sale de ese redondeo.", rows)
+
+
 def example_ii_1() -> Example:
     """Lapped C-purlins 9CS2.5x070 and 9CS2.5x059, Fy = 55 ksi, LRFD: shear, web crippling, H2 and H3 (pp. II-104 to II-107)."""
     fy, r, n = 55 * KSI, 0.1875 * IN, 5.0 * IN
     rows: list[Row] = []
-    for name, t_in, v_book, iof in (("t = 0,070 in", 0.070, 5.76, 4.24), ("t = 0,059 in", 0.059, 3.44, 2.96)):
+    for name, t_in, v_book, iof, mn_book in (("t = 0,070 in", 0.070, 5.76, 4.24, 11.3), ("t = 0,059 in", 0.059, 3.44, 2.96, 8.66)):
         t = t_in * IN
-        h = report.member(9.0, 2.5, 0.773, t_in, 0.1875)["section"]["elements"]["h"]
+        s = report.section("C_LIPPED", 9.0, 2.5, tables.LIP_C[t_in], t_in, 0.1875)
+        h, e = s.elements["h"], report.flexure_effective(s, 55.0)
         rows += [(f"Vcr del alma sola, {name} (Ecs. G2.3-1 a -3)", v_book, g2.vcr_flat_web(h, t, g2.KV_UNREINFORCED) / KIP, "kip", F_CONST),
                  (f"Pn, IOF, {name} (Ec. G5-1)", iof, wc.pn(wc.TABLE_G5_2_C[(True, "IOF")], t, fy, r, n, h) / KIP, "kip", SAME)]
+        rows.append((f"Mn, {name} (Ec. F3.1-1, Fn = Fy)", mn_book, ff.mnl_ewm(e["Sec_mm3"], fy, e["Set_mm3"], fy) / KIP_IN / 12,
+                     "kip·ft", F_CONST))
         if t_in == 0.070:
             rows.append((f"Pn, EOF, {name} (Ec. G5-1)", 2.56, wc.pn(wc.TABLE_G5_2_C[(True, "EOF")], t, fy, r, n, h) / KIP, "kip", SAME))
     for place, book, m, mn, v, vn in (("traslapo derecho, vano extremo", 0.824, 7.34, 11.3, 2.18, 5.76),
@@ -45,8 +83,8 @@ def example_ii_1() -> Example:
              ("H3-1b, apoyo central", 0.976, hh.h3_1(3.66 / (2 * 2.96), 7.16 / (2 * 8.66)), "-", SAME),
              ("Límite 1,33φ de H3-1b", 1.20, hh.LIMIT_H3, "-", SAME)]
     return ("Ejemplo II-1, pp. II-104 a II-107", "Correas C 9CS2.5×070 y 9CS2.5×059 traslapadas, Fy = 55 ksi, LRFD, N = 5 in. Las "
-            "ecuaciones de interacción se contrastan con los M, V, P y resistencias que da el Manual (φv = 0,95 en 2012), porque su "
-            "Mn es del EWM.", rows)
+            "ecuaciones de interacción se contrastan con los M, V, P y resistencias que da el Manual (φv = 0,95 en 2012). Mn es del "
+            "EWM.", rows)
 
 
 def example_ii_5() -> Example:
@@ -121,10 +159,16 @@ def example_iii_1() -> Example:
     fe = p_ex / (p["A"] / IN2)
     b1_full, b1_reduced = c1.b1(1.0, 3.80, 52.1), c1.b1(1.0, 3.80, 0.90 * 52.1)
     pn, mn = 0.85 * 19.2, 0.90 * 104
+    s, fn = report.section("C_LIPPED", *C_9X059), e2.fn_global(55.0, e2.lambda_c(55.0, fe))
+    e = report.flexure_effective(s, 55.0)
+    pn_repo, pno_repo = (report.compression_effective(s, f)["Ae_mm2"] * f * KSI / KIP for f in (fn, 55.0))
     rows: list[Row] = [
         ("Ag", 0.881, p["A"] / IN2, "in²", SAME), ("Ix", 10.3, p["Ix"] / IN4, "in⁴", SAME),
         ("Fcre, flexión x (Ec. 2.3.1-1)", 59.12, fe, "ksi", F_CONST),
-        ("Fn (Ec. E2-2)", 37.25, e2.fn_global(55.0, e2.lambda_c(55.0, fe)), "ksi", F_CONST),
+        ("Fn (Ec. E2-2)", 37.25, fn, "ksi", F_CONST),
+        ("Pn = Ae·Fn (Ec. E3.1-1)", 19.2, pn_repo, "kip", F_CONST),
+        ("Pno = Ae·Fy (Ec. E3.1-1, Fn = Fy)", 24.3, pno_repo, "kip", F_CONST),
+        ("Mn = Se·Fy (Ec. F3.1-1)", 104.0, ff.mnl_ewm(e["Sec_mm3"], 55 * KSI, e["Set_mm3"], 55 * KSI) / KIP_IN, "kip·in", F_CONST),
         ("PEx con la rigidez EIx (Ec. C1.2.1.1-5)", 52.1, p_ex, "kip", F_CONST),
         ("B1 = 1/αx con la rigidez EIx (Ec. C1.2.1.1-3)", 1 / 0.927, b1_full, "-", SAME),
         ("B1 con la rigidez reducida 0,90EIx (M6-1)", 1 / 0.927, b1_reduced, "-", F_EDITION),
@@ -133,7 +177,7 @@ def example_iii_1() -> Example:
         ("Segunda ecuación de 2012 (Pno, sin amplificar)", 0.774, hh.h1_2_1(3.80 / (0.85 * 24.3), 55.2 / mn, 0.0), "-", SAME),
     ]
     return ("Ejemplo III-1, pp. III-32 a III-35", "C 9CS2.5×059, Fy = 55 ksi, L = 240 in, Pu = 3,80 kip, Mux = 55,2 kip·in. "
-            "Pn = 19,2 kip y Mn = 104 kip·in son del EWM: se contrasta la interacción, no las resistencias. En 2012 la amplificación "
+            "Pn, Pno y Mn son del EWM. La interacción se contrasta con las resistencias del Manual. En 2012 la amplificación "
             "va dentro de la ecuación (αx); en 2024, en el momento (B1), y con la rigidez reducida de C1.1.1.3.", rows)
 
 
@@ -147,6 +191,7 @@ def example_iii_3() -> Example:
     beta_2012 = 1 - (p["xo"] / p["ro"]) ** 2
     p_ex = comp["global"]["modes_kN"]["flexural_x"] * 1e3
     k_total = a2.k_phi_fe(f, d["Ld_mm"]) + a2.k_phi_we_compression(t, ho)
+    ae = report.compression_effective(report.section("C_LIPPED", 3.625, 1.625, 0.500, 0.0566, 0.0849), 16.3)["Ae_mm2"]
     rows: list[Row] = [
         ("A", 0.422, area / IN2, "in²", SAME), ("rx", 1.44, p["rx"] / IN, "in", SAME), ("ry", 0.605, p["ry"] / IN, "in", SAME),
         ("J", 0.000451, p["J"] / IN4, "in⁴", SAME), ("xo", -1.28, p["xo"] / IN, "in", SAME), ("ro", 2.02, p["ro"] / IN, "in", SAME),
@@ -156,6 +201,8 @@ def example_iii_3() -> Example:
         ("σt (Ec. 2.3.1-3)", 24.4, p_t / area / KSI, "ksi", F_CORNERS),
         ("Fcre, flexotorsión, con el β de 2012", 18.5, a2.flexural_torsional_force(p_ex, p_t, beta_2012) / area / KSI, "ksi", F_CORNERS),
         ("Fcre, flexotorsión, con el β de 2024 (Ec. 2.3.1-4)", 18.5, modes["flexural_torsional"], "ksi", F_EDITION),
+        ("Ae a 16,3 ksi (E3.1)", 0.414, ae / IN2, "in²", F_CONST),
+        ("Pn = Ae·Fn con el Fn del Manual (Ec. E3.1-1)", 6.75, ae * 16.3 * KSI / KIP, "kip", F_CONST),
         ("Lcrd (Ec. 2.3.3.1-7)", 13.3, d["Lcrd_mm"] / IN, "in", F_CONST),
         ("k̄φfe (Ec. 2.3.3.1-3)", 0.348, a2.k_phi_fe(f, d["Ld_mm"]) / KIP, "kip", F_CONST),
         ("k̄φwe (Ec. 2.3.3.1-4)", 0.270, a2.k_phi_we_compression(t, ho) / KIP, "kip", F_CONST),
@@ -175,7 +222,15 @@ def _cw_sharp() -> float:
     return report.member(3.625, 1.625, 0.500, 0.0566, 0.0)["section"]["properties"]["Cw"] / IN6
 
 
-EXAMPLES = (example_ii_1, example_ii_5, example_ii_15, example_iii_1, example_iii_3)
+def tables_c() -> Example:
+    return tables.tables_c(F_CONST)
+
+
+def table_z() -> Example:
+    return tables.table_z(F_CONST)
+
+
+EXAMPLES = (example_i_8, example_i_10, tables_c, table_z, example_ii_1, example_ii_5, example_ii_15, example_iii_1, example_iii_3)
 
 
 def render(verdicts: dict[tuple[str, str], str] | None = None) -> str:

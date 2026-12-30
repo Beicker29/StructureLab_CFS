@@ -8,17 +8,125 @@ Las reglas son las de [validation-yu-2019.md](validation-yu-2019.md): si la form
 primera instancia a eso, y el usuario dirime en *Dictamen*. Un valor de franjas finitas es una referencia (M6-6). El Manual
 redondea a tres cifras. Tolerancia de *coincide*: 0,5 %.
 
+## Ejemplo I-8, pp. I-84 a I-90
+
+C 9CS2.5×059 (9 × 2,5 × 0,773 × 0,059 in, R = 0,1875 in), Fy = 55 ksi. Sección efectiva a flexión y en compresión uniforme. Ia varía con el cubo de (w/t)/S, así que RI y ds amplifican la diferencia de E y el redondeo del Manual: con E = 29 500 ksi el repo da RI = 0,6338 a 37,25 ksi.
+
+| Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S (Ec. 1.3-7), a 55 ksi | 29.64 | 29.62 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ia (Ec. 1.3-8), a 55 ksi | 0.00166 | 0.001661 | in⁴ | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Is (Ec. 1.3-10), a 55 ksi | 0.00072 | 0.0007176 | in⁴ | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| RI (Ec. 1.3-9), a 55 ksi | 0.434 | 0.432 | - | -0.5 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| k del ala (Tabla 1.3-1), a 55 ksi | 2.62 | 2.618 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b del ala (Ec. 1.1-1), a 55 ksi | 1.618 | 1.616 | in | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Eje neutro desde la fibra comprimida, convergido | 4.859 | 4.861 | in | +0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ixe, convergido | 9.18 | 9.177 | in⁴ | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se en la fibra comprimida, convergido | 1.89 | 1.888 | in³ | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ia (Ec. 1.3-8), a 37,25 ksi | 0.00113 | 0.001137 | in⁴ | +0.6 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | sin explicar por E, G; revisar |  |
+| RI (Ec. 1.3-9), a 37,25 ksi | 0.637 | 0.631 | - | -0.9 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | sin explicar por E, G; revisar |  |
+| k del ala (Tabla 1.3-1), a 37,25 ksi | 2.906 | 2.898 | - | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b del ala (Ec. 1.1-1), a 37,25 ksi | 1.897 | 1.895 | in | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| ds del labio (Ec. 1.3-6), a 37,25 ksi | 0.336 | 0.3322 | in | -1.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | sin explicar por E, G; revisar |  |
+| b del alma, a 37,25 ksi | 2.901 | 2.897 | in | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ae, a 37,25 ksi | 0.515 | 0.5141 | in² | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+
+## Ejemplo I-10, pp. I-94 a I-100
+
+Z 8ZS2.25×059 (8 × 2,25 × 0,91 × 0,059 in, labio a 50°, R = 0,1875 in), Fy = 55 ksi. Único contraste de resistencia de la Z con labio. Se se toma de 7,394/4,119 = 1,795 in³; el Manual lo redondea a 1,80, y su Mn = 99,0 kip·in sale de ese redondeo.
+
+| Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| w del ala | 1.889 | 1.889 | in | -0.0 % | igual | coincide (redondeo o constantes) |  |
+| d del labio | 0.795 | 0.7951 | in | +0.0 % | igual | coincide (redondeo o constantes) |  |
+| Ag | 0.822 | 0.8221 | in² | +0.0 % | igual | coincide (redondeo o constantes) |  |
+| Ix | 7.76 | 7.762 | in⁴ | +0.0 % | igual | coincide (redondeo o constantes) |  |
+| S (Ec. 1.3-7), a 55 ksi | 29.64 | 29.62 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ia (Ec. 1.3-8), a 55 ksi | 0.00156 | 0.001567 | in⁴ | +0.4 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Is (Ec. 1.3-10), a 55 ksi | 0.00145 | 0.00145 | in⁴ | +0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| RI (Ec. 1.3-9), a 55 ksi | 0.929 | 0.9255 | - | -0.4 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| k del ala (Tabla 1.3-1), a 55 ksi | 2.78 | 2.779 | - | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| λ del ala (Ec. 1.1-3), a 55 ksi | 0.872 | 0.8729 | - | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b del ala (Ec. 1.1-1), a 55 ksi | 1.619 | 1.618 | in | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| ds del labio (Ec. 1.3-6), a 55 ksi | 0.635 | 0.6334 | in | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| ψ del alma (Ec. 1.1.2-1), a 55 ksi | 0.939 | 0.9383 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| k del alma (Ec. 1.1.2-2), a 55 ksi | 22.46 | 22.44 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b1 del alma (Ec. 1.1.2-3), a 55 ksi | 1.313 | 1.311 | in | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b2 del alma (Ec. 1.1.2-4), a 55 ksi | 2.586 | 2.581 | in | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Eje neutro desde la fibra comprimida, a 55 ksi | 4.119 | 4.12 | in | +0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ixe, a 55 ksi | 7.394 | 7.392 | in⁴ | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se en la fibra comprimida, a 55 ksi | 1.795 | 1.794 | in³ | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Mnℓo = Se·Fy (Ec. F3.1-1) | 99 | 98.69 | kip·in | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b del alma, a 25,9 ksi | 3.371 | 3.363 | in | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ae, a 25,9 ksi | 0.578 | 0.5777 | in² | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+
+## Tablas II-1 y III-1, C con labio (pp. II-6 y III-4)
+
+Se a primera fluencia y Pn = Ae·Fy con Fy = 55 ksi. Se, 55 perfiles: diferencia media 0,09 %, máxima 0,34 %. Pn, 55 perfiles: diferencia media 0,09 %, máxima 0,31 %. Cada fila es el perfil de la familia con la mayor diferencia. La página I-21, con las dimensiones de 7CS2.5, 6CS y 4CS, falta en el PDF, así que esas familias no se contrastan.
+
+| Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Se, 12CS4 (peor de 3: t = 0,070 in) | 3.44 | 3.436 | in³ | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 12CS3.5 (peor de 3: t = 0,070 in) | 3.42 | 3.414 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 12CS2.5 (peor de 3: t = 0,105 in) | 5.62 | 5.625 | in³ | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 10CS4 (peor de 4: t = 0,065 in) | 2.54 | 2.535 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 10CS3.5 (peor de 4: t = 0,070 in) | 2.86 | 2.862 | in³ | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 10CS2.5 (peor de 4: t = 0,065 in) | 2.43 | 2.433 | in³ | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 10CS2 (peor de 4: t = 0,070 in) | 2.47 | 2.473 | in³ | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 9CS2.5 (peor de 5: t = 0,065 in) | 2.21 | 2.207 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 8CS4 (peor de 5: t = 0,085 in) | 2.95 | 2.945 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 8CS3.5 (peor de 5: t = 0,059 in) | 1.74 | 1.734 | in³ | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 8CS2.5 (peor de 5: t = 0,070 in) | 2.1 | 2.095 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 8CS2 (peor de 5: t = 0,059 in) | 1.7 | 1.695 | in³ | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 7CS4 (peor de 5: t = 0,070 in) | 1.93 | 1.927 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 12CS4 (peor de 3: t = 0,070 in) | 33.3 | 33.23 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 12CS3.5 (peor de 3: t = 0,105 in) | 63.5 | 63.47 | kip | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 12CS2.5 (peor de 3: t = 0,105 in) | 62 | 61.97 | kip | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 10CS4 (peor de 4: t = 0,105 in) | 63.9 | 63.81 | kip | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 10CS3.5 (peor de 4: t = 0,065 in) | 29.3 | 29.25 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 10CS2.5 (peor de 4: t = 0,070 in) | 31.7 | 31.64 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 10CS2 (peor de 4: t = 0,085 in) | 41.6 | 41.59 | kip | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 9CS2.5 (peor de 5: t = 0,059 in) | 24.3 | 24.25 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 8CS4 (peor de 5: t = 0,070 in) | 32.9 | 32.85 | kip | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 8CS3.5 (peor de 5: t = 0,070 in) | 32.7 | 32.63 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 8CS2.5 (peor de 5: t = 0,065 in) | 27.9 | 27.85 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 8CS2 (peor de 5: t = 0,059 in) | 25.1 | 25.02 | kip | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn a f = Fy, 7CS4 (peor de 5: t = 0,065 in) | 29.1 | 29.05 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+
+## Tabla II-4, Z con labio a 50° (p. II-12)
+
+Se a primera fluencia con Fy = 55 ksi. 60 perfiles: diferencia media 0,12 %, máxima 0,53 %. Cada fila es el perfil de la familia con la mayor diferencia. En 6ZS2.25×065 la diferencia es redondeo: su Mnxo = 74,5 kip·in equivale a Se = 1,355 in³.
+
+| Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Se, 12ZS3.25 (peor de 3: t = 0,070 in) | 3.54 | 3.537 | in³ | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 12ZS2.75 (peor de 3: t = 0,070 in) | 3.28 | 3.274 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 12ZS2.25 (peor de 3: t = 0,070 in) | 3.34 | 3.337 | in³ | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 10ZS3.25 (peor de 5: t = 0,059 in) | 2.28 | 2.272 | in³ | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 10ZS2.75 (peor de 5: t = 0,059 in) | 2.26 | 2.254 | in³ | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 10ZS2.25 (peor de 5: t = 0,065 in) | 2.38 | 2.375 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 9ZS2.25 (peor de 5: t = 0,065 in) | 2.36 | 2.351 | in³ | -0.4 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 8ZS3.25 (peor de 5: t = 0,059 in) | 1.83 | 1.826 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 8ZS2.75 (peor de 5: t = 0,085 in) | 2.84 | 2.845 | in³ | +0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 8ZS2.25 (peor de 5: t = 0,065 in) | 2.01 | 2.002 | in³ | -0.4 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 7ZS2.25 (peor de 5: t = 0,065 in) | 1.67 | 1.666 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 6ZS2.25 (peor de 5: t = 0,065 in) | 1.36 | 1.353 | in³ | -0.5 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | sin explicar por E, G; revisar |  |
+| Se, 4ZS2.25 (peor de 3: t = 0,065 in) | 0.794 | 0.7922 | in³ | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Se, 3.5ZS1.5 (peor de 3: t = 0,059 in) | 0.479 | 0.4786 | in³ | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+
 ## Ejemplo II-1, pp. II-104 a II-107
 
-Correas C 9CS2.5×070 y 9CS2.5×059 traslapadas, Fy = 55 ksi, LRFD, N = 5 in. Las ecuaciones de interacción se contrastan con los M, V, P y resistencias que da el Manual (φv = 0,95 en 2012), porque su Mn es del EWM.
+Correas C 9CS2.5×070 y 9CS2.5×059 traslapadas, Fy = 55 ksi, LRFD, N = 5 in. Las ecuaciones de interacción se contrastan con los M, V, P y resistencias que da el Manual (φv = 0,95 en 2012). Mn es del EWM.
 
 | Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Vcr del alma sola, t = 0,070 in (Ecs. G2.3-1 a -3) | 5.76 | 5.744 | kip | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | Pn, IOF, t = 0,070 in (Ec. G5-1) | 4.24 | 4.245 | kip | +0.1 % | igual | coincide (redondeo o constantes) |  |
+| Mn, t = 0,070 in (Ec. F3.1-1, Fn = Fy) | 11.3 | 11.33 | kip·ft | +0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | Pn, EOF, t = 0,070 in (Ec. G5-1) | 2.56 | 2.565 | kip | +0.2 % | igual | coincide (redondeo o constantes) |  |
 | Vcr del alma sola, t = 0,059 in (Ecs. G2.3-1 a -3) | 3.44 | 3.431 | kip | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | Pn, IOF, t = 0,059 in (Ec. G5-1) | 2.96 | 2.957 | kip | -0.1 % | igual | coincide (redondeo o constantes) |  |
+| Mn, t = 0,059 in (Ec. F3.1-1, Fn = Fy) | 8.66 | 8.653 | kip·ft | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | H2-1, traslapo derecho, vano extremo | 0.824 | 0.8244 | - | +0.0 % | igual | coincide (redondeo o constantes) |  |
 | H2-1, primer apoyo interior | 0.727 | 0.7267 | - | -0.0 % | igual | coincide (redondeo o constantes) |  |
 | H2-1, traslapo, vano interior | 1 | 1 | - | +0.0 % | igual | coincide (redondeo o constantes) |  |
@@ -71,7 +179,7 @@ C 9CS2.5×059, Fy = 55 ksi. El Manual obtiene Vcr y Mcrℓ por franjas finitas: 
 
 ## Ejemplo III-1, pp. III-32 a III-35
 
-C 9CS2.5×059, Fy = 55 ksi, L = 240 in, Pu = 3,80 kip, Mux = 55,2 kip·in. Pn = 19,2 kip y Mn = 104 kip·in son del EWM: se contrasta la interacción, no las resistencias. En 2012 la amplificación va dentro de la ecuación (αx); en 2024, en el momento (B1), y con la rigidez reducida de C1.1.1.3.
+C 9CS2.5×059, Fy = 55 ksi, L = 240 in, Pu = 3,80 kip, Mux = 55,2 kip·in. Pn, Pno y Mn son del EWM. La interacción se contrasta con las resistencias del Manual. En 2012 la amplificación va dentro de la ecuación (αx); en 2024, en el momento (B1), y con la rigidez reducida de C1.1.1.3.
 
 | Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -79,6 +187,9 @@ C 9CS2.5×059, Fy = 55 ksi, L = 240 in, Pu = 3,80 kip, Mux = 55,2 kip·in. Pn = 
 | Ix | 10.3 | 10.3 | in⁴ | +0.0 % | igual | coincide (redondeo o constantes) |  |
 | Fcre, flexión x (Ec. 2.3.1-1) | 59.12 | 58.98 | ksi | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | Fn (Ec. E2-2) | 37.25 | 37.23 | ksi | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn = Ae·Fn (Ec. E3.1-1) | 19.2 | 19.15 | kip | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pno = Ae·Fy (Ec. E3.1-1, Fn = Fy) | 24.3 | 24.25 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Mn = Se·Fy (Ec. F3.1-1) | 104 | 103.8 | kip·in | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | PEx con la rigidez EIx (Ec. C1.2.1.1-5) | 52.1 | 51.98 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | B1 = 1/αx con la rigidez EIx (Ec. C1.2.1.1-3) | 1.079 | 1.079 | - | -0.0 % | igual | coincide (redondeo o constantes) |  |
 | B1 con la rigidez reducida 0,90EIx (M6-1) | 1.079 | 1.088 | - | +0.9 % | distinta: S100-12 vs S100-24 | formulación distinta (primera instancia) |  |
@@ -104,6 +215,8 @@ C 362S162-54 (3,625 × 1,625 × 0,5 × 0,0566 in), Fy = 50 ksi, Lx = 120 in, Ly 
 | σt (Ec. 2.3.1-3) | 24.4 | 23.28 | ksi | -4.6 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
 | Fcre, flexotorsión, con el β de 2012 | 18.5 | 17.89 | ksi | -3.3 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
 | Fcre, flexotorsión, con el β de 2024 (Ec. 2.3.1-4) | 18.5 | 21.11 | ksi | +14.1 % | distinta: S100-12 vs S100-24 | formulación distinta (primera instancia) |  |
+| Ae a 16,3 ksi (E3.1) | 0.414 | 0.4137 | in² | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn = Ae·Fn con el Fn del Manual (Ec. E3.1-1) | 6.75 | 6.743 | kip | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | Lcrd (Ec. 2.3.3.1-7) | 13.3 | 13.29 | in | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | k̄φfe (Ec. 2.3.3.1-3) | 0.348 | 0.3477 | kip | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 | k̄φwe (Ec. 2.3.3.1-4) | 0.27 | 0.2697 | kip | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
@@ -117,6 +230,6 @@ C 362S162-54 (3,625 × 1,625 × 0,5 × 0,0566 in), Fy = 50 ksi, Lx = 120 in, Ly 
 
 | Atribución preliminar | Filas |
 | --- | --- |
-| coincide (redondeo o constantes) | 48 |
+| coincide (redondeo o constantes) | 129 |
 | formulación distinta (primera instancia) | 21 |
-| sin explicar por E, G; revisar | 1 |
+| sin explicar por E, G; revisar | 5 |

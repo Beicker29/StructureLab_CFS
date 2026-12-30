@@ -80,7 +80,7 @@ def test_both_methods_give_one_check_each(column):
     checks = execute_payload({**column, "method": "both"})["cases"][0]["checks"]
     assert [c["method"] for c in checks] == ["DSM", "EWM"]
     assert checks[0]["status"] == "PASS"
-    assert checks[1]["status"] == "INCOMPLETE" and checks[1]["errors"][0]["details"]["milestone"] == "M7"
+    assert checks[1]["status"] == "PASS" and "effective" in checks[1]["result"]["E3"]
 
 
 def test_missing_global_length_makes_the_check_incomplete_without_capacity(column):

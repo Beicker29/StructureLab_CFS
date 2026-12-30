@@ -18,6 +18,7 @@ from pathlib import Path
 
 from cfs_design.codes.aisi_s100_24 import appendix_2 as a2
 from cfs_design.codes.aisi_s100_24 import compression as e2
+from cfs_design.codes.aisi_s100_24 import flexure as ff
 from cfs_design.codes.aisi_s100_24 import interaction as hh
 from cfs_design.codes.aisi_s100_24 import shear as g2
 from cfs_design.codes.aisi_s100_24 import stability as c1
@@ -29,6 +30,7 @@ OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "validation-yu-2019.md"
 F_EDITION = "distinta: S100-16 vs S100-24"
 F_METHOD = "distinta: método lineal (libro) vs D1 (repo)"
 F_CORNERS = "distinta: esquinas rectas (libro) vs redondeadas (D1)"
+F_ITERATIONS = "distinta: segunda iteración (libro) vs convergencia (repo)"
 F_CONST = "igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa)"
 
 # examples that use CUFSM and are not contrasted yet; their analytical values may enter later (M6-6)
@@ -38,6 +40,30 @@ EXCLUDED = (
     ("Ejemplo 4.12, pp. 160-162", "Vigueta 800S200-97: Mcrℓ y Mcrd por CUFSM"),
     ("Ejemplo 5.3, pp. 245-247", "Canal sin labio 8 × 3 × 0,135: Pcrℓ por CUFSM (además, forma fuera de DC-9)"),
 )
+
+
+def example_3_7() -> Example:
+    """Effective widths of the flange and the lip of the C of Example 3.8 at 33 ksi (pp. 88-91)."""
+    s = report.section("C_LIPPED", 10.0, 3.5, 0.72, 0.075, 0.09375)
+    rows = report.effective_rows(report.compression_effective(s, 33.0), {
+        "S": 38.27, "Ia": 4.168e-3, "Is": 1.047e-3, "RI": 0.251, "k": 2.68, "lambda": 0.906, "b": 2.643, "b1": 0.332, "b2": 2.311,
+        "ds": 0.138}, F_CONST)
+    return ("Ejemplo 3.7, pp. 88-91", "C 10 × 3,5 × 0,72 × 0,075 in, f = 33 ksi. Ancho efectivo del ala con labio y del labio (1.3 y 1.2.2 "
+            "del Apéndice 1). El labio es totalmente efectivo (ρ = 1), así que ds no depende del gradiente de esfuerzos.", rows)
+
+
+def example_4_5() -> Example:
+    """Effective section modulus and moment of the same C, Fy = 50 ksi (pp. 137-142)."""
+    s = report.section("C_LIPPED", 10.0, 3.5, 0.72, 0.075, 0.09375)
+    e = report.flexure_effective(s, 50.0)
+    rows = report.effective_rows(e, {
+        "S": 31.09, "Ia": 5.093e-3, "Is": 1.047e-3, "RI": 0.206, "k": 2.54, "b": 2.230, "b1": 0.230, "b2": 2.00, "ds": 0.113}, F_CONST)
+    rows += report.effective_rows(e, {"psi": 0.819, "k_web": 19.68, "b1_web": 1.680, "b2_web": 3.2079, "ycg": 5.481, "Ixe": 17.598,
+                                      "Sec": 3.211}, F_ITERATIONS)
+    rows += [("Mnℓo = Se·Fy (Ec. F3.1-1)", 160.55, ff.mnl_ewm(e["Sec_mm3"], 50 * KSI, e["Set_mm3"], 50 * KSI) / KIP_IN, "kip·in",
+              F_ITERATIONS)]
+    return ("Ejemplo 4.5, pp. 137-142", "La C del Ejemplo 3.7 a flexión, Fy = 50 ksi, arriostrada. El libro se detiene en la segunda "
+            "iteración del eje neutro; el repo itera hasta que converge.", rows)
 
 
 def example_3_8() -> Example:
@@ -138,7 +164,7 @@ def example_6_3() -> Example:
             "además 0,90τb (M6-1), que aquí se omite para comparar.", rows)
 
 
-EXAMPLES = (example_3_8, example_4_22, example_4_24, example_6_3)
+EXAMPLES = (example_3_7, example_3_8, example_4_5, example_4_22, example_4_24, example_6_3)
 
 
 def render(verdicts: dict[tuple[str, str], str] | None = None) -> str:
@@ -163,6 +189,7 @@ def render(verdicts: dict[tuple[str, str], str] | None = None) -> str:
         f"| {SAME} | Misma ecuación en S100-16 y S100-24 y mismo modelo |",
         f"| {F_CONST} | Misma ecuación; el libro usa E = 29 500 ksi (203 395 MPa) y G = 11 300 ksi (77 911 MPa) |",
         f"| {F_EDITION} | La ecuación cambió de 2016 a 2024 |",
+        f"| {F_ITERATIONS} | Misma ecuación; el libro detiene la iteración del eje neutro antes de converger |",
         f"| {F_METHOD} | Propiedades de sección: línea media con arcos (libro) frente a esquinas exactas (D1) |",
         "",
         "Atribución preliminar: *coincide* si |dif| ≤ 0,5 %; *formulación distinta* si la formulación difiere; *sin",

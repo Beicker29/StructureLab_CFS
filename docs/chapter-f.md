@@ -1,6 +1,7 @@
 # Capítulo F: miembros en flexión (M4)
 
-Flexión de miembros C y Z con labio por el Método de Resistencia Directa (DSM), AISI S100-24.
+Flexión de miembros C y Z con labio, AISI S100-24, por DSM (M4) y EWM (M7). Este documento trata el DSM; F2.1, F3.1 y el ancho
+efectivo están en [chapter-appendix-1.md](chapter-appendix-1.md).
 
 | Qué | Dónde |
 | --- | --- |
@@ -11,7 +12,7 @@ Flexión de miembros C y Z con labio por el Método de Resistencia Directa (DSM)
 
 **Estado:** implementado (2026-12-30).
 **Pendiente:** oráculo F y ejemplos DSM del Manual, en espera (DC-10).
-**EWM (F2.1, F2.1.1, F3.1, F3.1.1):** llega con M7. Mientras tanto, con `method: EWM` o `both` la comprobación EWM queda `INCOMPLETE`.
+**EWM (F2.1, F3.1):** implementado en M7, solo para flexión sobre x (M7-1). F2.1.1 y F3.1.1 no se implementan (M7-2). F4 es común a los dos métodos.
 
 ## Base normativa (transcrita de las imágenes de las páginas)
 
@@ -27,7 +28,7 @@ Flexión de miembros C y Z con labio por el Método de Resistencia Directa (DSM)
 | User Notes de αs | Figuras para el local (p. 53) y el distorsional (p. 55) | 53, 55 |
 | B4.1, Tabla B4.1-1, columna DSM | w/t ≤ 500, b/t ≤ 160, d/t ≤ 60, h/t ≤ 300, R/t ≤ 20, do/bo ≤ 0,7, Fy ≤ 655 MPa | 25, 26 |
 
-**Diferencia con ediciones anteriores:** en 2024 la reserva inelástica del DSM forma parte de las ecuaciones (Mp en F2.2-1; ks, αs, βs y My3 en F3.2-1 y F4-1). La "reserva inelástica" de la hoja de ruta no es una disposición aparte. F2.1.1 y F3.1.1 son solo del EWM (M7).
+**Diferencia con ediciones anteriores:** en 2024 la reserva inelástica del DSM forma parte de las ecuaciones (Mp en F2.2-1; ks, αs, βs y My3 en F3.2-1 y F4-1). La "reserva inelástica" de la hoja de ruta no es una disposición aparte. F2.1.1 y F3.1.1 son solo del EWM y no se implementan (M7-2).
 
 **No aplican:**
 - F2.3 y F3.3 (tubos).
@@ -42,7 +43,7 @@ Flexión de miembros C y Z con labio por el Método de Resistencia Directa (DSM)
 | --- | --- |
 | D-F1 | **Condición del capítulo F** (p. 48). El usuario la declara en `flexure.twisting_prevented`: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro. Si falta, la comprobación queda `INCOMPLETE`. Si es `false`, remite a H4 (M8) y queda `INCOMPLETE`. En los dos casos los valores se reportan, pero sin capacidad |
 | D-F2 | **Signo de Muy en la C.** Con ETABS, Muy = ±M2 según `etabs.positive_M2_compresses` (ET-2; sin él, `INCOMPLETE`). Muy > 0 comprime los labios (casos `flexure_y_tips_compression`) y Muy < 0 comprime el alma (`flexure_y_web_compression`). Como el distorsional con el alma comprimida está fuera de 2.3.3.2 (D8), esa comprobación queda `INCOMPLETE` por F4. La Z alrededor de y queda `INCOMPLETE` (D8). El signo de Mux no importa (C simétrica respecto de x, Z antisimétrica) |
-| D-F3 | **Se elimina `flexure.inelastic_reserve`.** En el DSM de 2024 la reserva siempre está incluida. Se reevaluará en M7 para F2.1.1 (EWM) |
+| D-F3 | **Se elimina `flexure.inelastic_reserve`.** En el DSM de 2024 la reserva siempre está incluida. En M7 se decidió no implementar F2.1.1 (EWM, M7-2) |
 | D-F4 | **αs** según las User Notes (pp. 53, 55), reportado con su motivo: flexión x, 1 en local y en distorsional (esquinas ala–alma no trasladables en la fibra extrema). Flexión y de la C con los labios comprimidos: 1 en local (esquinas ala–labio sin traslación en el modo local) y 0 en distorsional (esas esquinas se trasladan). Flexión y con el alma comprimida: 1 |
 | D-F5 | **Tabla B4.1-1 aplicada según el estado de esfuerzo de cada elemento** (extiende D12). Una fila con estado ("in compression", "in bending") entra solo si su elemento está en ese estado; R/t, do/bo y Fy no tienen estado y siempre aplican. Flexión x: h/t (alma a flexión), b/t (ala comprimida), d/t (labio comprimido). C sobre y con los labios comprimidos: b/t (ala parcialmente comprimida) y d/t; el alma está en tracción, así que no entran w/t ni h/t. C sobre y con el alma comprimida: w/t (alma en compresión uniforme) y b/t; los labios están en tracción, así que no entra d/t |
 | D-F7 | **Cb** (2026-12-30, ET-3): si no se declara, cada caso lleva el Cb de la Ec. 2.3.1-8 (p. 2-4) de su tramo, desde el diagrama de ETABS; el pandeo se recalcula con él y `F2.Cb_segment` lo reporta |
@@ -58,7 +59,7 @@ Flexión de miembros C y Z con labio por el Método de Resistencia Directa (DSM)
 
 ## Comprobación
 
-1. **Método.** Con un método distinto de DSM, la comprobación queda `INCOMPLETE` (M7).
+1. **Método.** Una comprobación por método. Cambian F2 (F2.2 o F2.1), F3 (F3.2 o F3.1) y la columna de la Tabla B4.1-1.
 2. **Caso de flexión.** Flexión x, o C sobre y según el signo de Muy (D-F2). La Z sobre y queda `INCOMPLETE` (D8).
 3. **Tabla B4.1-1.** Las filas del caso (D-F5); si alguna se excede, `OUT_OF_METHOD_SCOPE`.
 4. **F2.2, F3.2 y F4,** con Mcre, Mcrℓ y Mcrd del bloque `buckling` (M2).
@@ -76,7 +77,7 @@ Flexión de miembros C y Z con labio por el Método de Resistencia Directa (DSM)
 | βs | Piso de 0,4 |
 | Capacidad | 0,90·min(Mne, Mnℓ, Mnd), modo que gobierna y razón; My, Mp, Mne, Mnℓ y Mnd recalculados a mano desde los valores reportados |
 | Signo de Muy | Caso, αs y filas de B4.1-1 de cada lado; el alma comprimida queda `INCOMPLETE` por F4 |
-| Bloqueos | Z sobre y (D8); condición del capítulo F sin declarar o `false`; Cb faltante; h/t > 300 solo en flexión x; λℓ > 5 (con Mcrℓ reducido artificialmente); EWM |
+| Bloqueos | Z sobre y (D8); condición del capítulo F sin declarar o `false`; Cb faltante; h/t > 300 solo en flexión x; λℓ > 5 (con Mcrℓ reducido artificialmente); flexión sobre y por EWM (M7-1) |
 
 **Ejemplo C** (203,2 × 63,5 × 15,9 × 1,519, R = 3,2, Fy = 340 MPa, Ly = Lz = Lm = 1000 mm, Cb = 1):
 
@@ -91,4 +92,3 @@ Falta compararlos con el Manual y con CUFSM.
 
 - Oráculo F y ejemplos DSM del Manual (DC-10).
 - Distorsional de la C con el alma comprimida y la Z sobre y (D8): requieren FSM (M8) o una decisión nueva.
-- EWM: F2.1, F3.1, F2.1.1 y F3.1.1 (M7).

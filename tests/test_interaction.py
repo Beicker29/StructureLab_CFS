@@ -181,4 +181,6 @@ def test_interactions_need_the_chapter_f_condition(member_payload, validated_mat
 def test_both_methods_have_their_own_interactions(member_payload, validated_material):
     data = {**member_payload, **READY, "method": "both", "cases": [{"name": "c", "Mux": 4.0, "Vuy": 6.0}]}
     checks = [c for c in execute_payload(data)["cases"][0]["checks"] if c["check"] == "interaction_H2_web"]
-    assert {c["method"]: c["status"] for c in checks} == {"DSM": "PASS", "EWM": "INCOMPLETE"}
+    assert {c["method"]: c["status"] for c in checks} == {"DSM": "PASS", "EWM": "PASS"}
+    dsm, ewm = (c["result"]["Malo"] for c in checks)
+    assert "F3.2-1" in dsm["equation"] and "F3.1-1" in ewm["equation"] and dsm["Malo_kNm"] != ewm["Malo_kNm"]

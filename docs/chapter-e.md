@@ -1,6 +1,7 @@
 # Capítulo E: miembros en compresión (M3)
 
-Compresión de miembros C y Z con labio por el Método de Resistencia Directa (DSM), AISI S100-24.
+Compresión de miembros C y Z con labio, AISI S100-24, por DSM (M3) y EWM (M7). Este documento trata el DSM; E3.1 y el ancho
+efectivo están en [chapter-appendix-1.md](chapter-appendix-1.md).
 
 | Qué | Dónde |
 | --- | --- |
@@ -12,7 +13,7 @@ Compresión de miembros C y Z con labio por el Método de Resistencia Directa (D
 
 **Estado:** implementado (2026-11-03).
 **Pendiente:** oráculo E y ejemplos DSM del Manual, en espera (DC-10).
-**EWM (E3.1):** llega con M7. Mientras tanto, con `method: EWM` o `both` la comprobación EWM queda `INCOMPLETE`.
+**EWM (E3.1):** implementado en M7. E2 y E4 son comunes a los dos métodos.
 
 ## Base normativa (transcrita de las imágenes de las páginas)
 
@@ -56,7 +57,7 @@ Compresión de miembros C y Z con labio por el Método de Resistencia Directa (D
 
 ## Comprobación
 
-1. **Método.** Con un método distinto de DSM, la comprobación queda `INCOMPLETE` (M7).
+1. **Método.** Una comprobación por método. Solo cambian E3 (E3.2 o E3.1) y la columna de la Tabla B4.1-1.
 2. **Tabla B4.1-1.** Las filas de compresión (D12); si alguna se excede, `OUT_OF_METHOD_SCOPE`.
 3. **E2, E3.2 y E4,** con Fcre, Pcrℓ y Pcrd del bloque `buckling` (M2).
    - Si a una obligación le falta un insumo, se informan los demás valores y la comprobación queda `INCOMPLETE` sin capacidad.
@@ -70,7 +71,7 @@ Compresión de miembros C y Z con labio por el Método de Resistencia Directa (D
 | Fn de E2 a mano | E2-2 y E2-3; continuidad en λc = 1,5 (≤ 10⁻³) |
 | Pnℓ y Pnd a mano | Coeficientes de 2024; tope Pne y Py |
 | Capacidad | 0,85·min(Pne, Pnℓ, Pnd), modo que gobierna y razón |
-| Bloqueos | Tabla B4.1-1 (w/t, d/t, do/bo); λℓ > 5; Lz faltante; EWM; material sin validar |
+| Bloqueos | Tabla B4.1-1 (w/t, d/t, do/bo); λℓ > 5; Lz faltante; material sin validar |
 | A3.1.1 | Límites de Fu/Fy y de elongación en 50 y 200 mm |
 
 Las pruebas del motor usan un doble de prueba del material: Fu = 1,3·Fy y elongación 20 % en 50 mm, valores inventados y marcados así. El catálogo real todavía no tiene Fu ni elongación.
@@ -79,4 +80,3 @@ Las pruebas del motor usan un doble de prueba del material: Fu = 1,3·Fy y elong
 
 - **Fu y elongación:** cargados el 2026-12-30 de fuentes secundarias (ver `Fu_elongation_source`); falta confirmarlos contra las normas ASTM vigentes.
 - Oráculo E y ejemplos DSM del Manual (DC-10).
-- EWM, E3.1 con el Apéndice 1 (M7).

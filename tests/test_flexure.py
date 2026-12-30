@@ -149,8 +149,3 @@ def test_local_slenderness_above_5_is_out_of_method_scope(beam, monkeypatch):
     assert check["status"] == "OUT_OF_METHOD_SCOPE" and check["result"]["F3"]["lambda_l"] > 5
     assert "Mnl_kNm" not in check["result"]["F3"]
 
-
-def test_ewm_is_incomplete_until_m7(beam):
-    checks = execute_payload({**beam, "method": "both"})["cases"][0]["checks"]
-    assert [c["status"] for c in checks] == ["PASS", "INCOMPLETE"]
-    assert checks[1]["errors"][0]["details"]["milestone"] == "M7"

@@ -1,7 +1,7 @@
 """AISI S100-24 Chapter E, Members in Compression (pp. 43-47), LRFD. Units: N, mm, MPa (any consistent force unit).
 
 Transcribed from the 2024 edition; Eqs. E3.2-1 and E4-1 differ from earlier editions.
-Not here: E2.1 (closed-box), E3.1 (EWM, milestone M7), E3.3 (cylindrical tubes), members with holes.
+Not here: E2.1 (closed-box), E3.3 (cylindrical tubes), members with holes.
 """
 import math
 
@@ -37,6 +37,11 @@ def lambda_local(p_ne: float, p_crl: float) -> float:
 def pnl_dsm(p_ne: float, lam_l: float) -> float:
     """Eq. E3.2-1, p. 45: Pnℓ = 1.2 Pne (1 + 0.10 λℓ²)/(1 + 0.55 λℓ²) ≤ Pne, for λℓ ≤ 5."""
     return min(1.2 * p_ne * (1 + 0.10 * lam_l**2) / (1 + 0.55 * lam_l**2), p_ne)
+
+
+def pnl_ewm(ae: float, fn: float, p_ne: float) -> float:
+    """Eq. E3.1-1, p. 44: Pnℓ = Ae Fn ≤ Pne, Ae the effective area at stress Fn (Appendix 1)."""
+    return min(ae * fn, p_ne)
 
 
 def py(ag: float, fy: float) -> float:

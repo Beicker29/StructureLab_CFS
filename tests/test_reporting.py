@@ -14,7 +14,8 @@ from .conftest import ROOT, write_combinations, write_forces
 LENGTHS = {"Lx": 3000, "Ly": 1000, "Lz": 1000}
 Z = {"shape": "Z_LIPPED", "H": 203, "B": 67, "D": 19, "t": 2.0, "R": 4, "lip_angle": 50}
 POINT = {"x": 0, "N": 50, "load_case": "EOF", "fastened": True, "end_distance": 20}
-VERIFIED_IN_THE_PDF = {"2.3.1.1-1": "2-5", "2.3.2.1-1": "2-10", "2.3.2.2-1": "2-10", "2.3.3.1-1": "2-13", "2.3.3.2-1": "2-14"}
+VERIFIED_IN_THE_PDF = {"2.3.1.1-1": "2-5", "2.3.1.2-1": "2-7",
+                       "2.3.2.1-1": "2-10", "2.3.2.2-1": "2-10", "2.3.3.1-1": "2-13", "2.3.3.2-1": "2-14"}
 
 
 def _report(member_payload, folder, rows, combinations=("U1",), **changes):
@@ -29,10 +30,10 @@ def _report(member_payload, folder, rows, combinations=("U1",), **changes):
 def _value(text: str) -> float:
     """The number a substitution gives when somebody types it in a calculator."""
     for symbol, code in (("mín", "min"), ("máx", "max"), ("√", "sqrt"), ("π", "pi"), ("²", "**2"), ("⁶", "**6"), ("^", "**"), ("·", "*"),
-                         ("−", "-")):
+                         ("−", "-"), ("sen", "sin"), ("°", "*pi/180")):
         text = text.replace(symbol, code)
-    assert re.fullmatch(r"[\d\s.,()*/+\-e]*(?:(?:min|max|sqrt|pi)[\d\s.,()*/+\-e]*)*", text), text
-    return eval(text, {"__builtins__": {}}, {"min": min, "max": max, "sqrt": math.sqrt, "pi": math.pi})
+    assert re.fullmatch(r"[\d\s.,()*/+\-e]*(?:(?:min|max|sqrt|sin|pi)[\d\s.,()*/+\-e]*)*", text), text
+    return eval(text, {"__builtins__": {}}, {"min": min, "max": max, "sqrt": math.sqrt, "sin": math.sin, "pi": math.pi})
 
 
 def _steps(blocks):
@@ -63,6 +64,21 @@ SCENARIOS = {
                                                                           "R": 3}}),
 }
 
+SCENARIOS |= {
+    "ewm": ([{"x": 0.0, "P": -9.0, "V2": 1.0, "M3": 1.0}], {
+        "analysis": "second_order", "method": "EWM", "web_crippling": [POINT],
+        "section": {"shape": "C_LIPPED", "H": 203.2, "B": 63.5, "D": 12, "t": 1.519, "R": 3.2}}),
+    "ewm_z": (SCENARIOS["z"][0], {**SCENARIOS["z"][1], "method": "EWM"}),
+    "ewm_long": ([{"x": 0.0, "P": -3.0, "M3": 0.3}], {"analysis": "second_order", "method": "EWM",
+                                                      "lengths": {"Lx": 6000, "Ly": 6000, "Lz": 6000}}),
+    "ewm_stocky": ([{"x": 0.0, "P": -9.0, "V2": 1.0, "M3": 1.0}], {
+        "analysis": "second_order", "method": "EWM", "lengths": {"Lx": 300, "Ly": 300, "Lz": 300},
+        "section": {"shape": "C_LIPPED", "H": 150, "B": 35, "D": 15, "t": 3.0, "R": 3}}),
+    "ewm_long_lip": ([{"x": 0.0, "P": -9.0, "M3": 1.0}], {
+        "analysis": "second_order", "method": "EWM", "lengths": {"Lx": 3000, "Ly": 2000, "Lz": 2000},
+        "section": {"shape": "C_LIPPED", "H": 203.2, "B": 63.5, "D": 25, "t": 1.519, "R": 3.2}}),
+}
+
 
 def _scenario(name, member_payload, folder):
     rows, changes = SCENARIOS[name]
@@ -87,7 +103,9 @@ def test_the_scenarios_cover_every_branch(member_payload, tmp_path, validated_ma
     formulas = {s.formula for name in SCENARIOS for s in _steps(_scenario(name, member_payload, tmp_path / name)[0])}
     text = " | ".join(formulas)
     for expected in ("λc ≤ 1.5", "λc > 1.5", "Mcre > 0.5·Mp", "Mcre ≤ 0.5·Mp", "B1 = Cm", "α·Pn ≤ Pn,IOF", "(Cb·ro/2)", "Cs·|j|", "Pex·Pt",
-                     "E·I2", "0.91·P/Pn", "P/Pa + Mx/Max", "− T/Ta", "Vn,ala"):
+                     "E·I2", "0.91·P/Pn", "P/Pa + Mx/Max", "− T/Ta", "Vn,ala", "Pnℓ = Ae·Fn", "Mnℓ = Sec·Fn", "Mnℓo = Sec·Fn",
+                     "Fcre ≥ 2.78·Fy", "0.56·Fy < Fcre", "Fcre ≤ 0.56·Fy", "b = w, w/t ≤ 0.328·S", "D/w ≤ 0.25", "D/w > 0.25", "ho/bo > 4",
+                     "ψ > 0.236", "λ ≤ 0.673", "λ > 0.673", "k = 0.578/(ψ + 0.34)", "k = 0.43"):
         assert expected in text, expected
 
 

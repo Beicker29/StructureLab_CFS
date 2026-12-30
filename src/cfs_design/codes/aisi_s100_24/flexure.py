@@ -2,7 +2,7 @@
 
 Transcribed from the 2024 edition: the Direct Strength Method includes the inelastic reserve through
 Mp (Eq. F2.2-1), ks, αs, βs and the strain limit My3 (Eqs. F3.2-1, F4-1); earlier editions differ.
-Not here: F2.1, F2.1.1, F3.1, F3.1.1 (EWM, milestone M7), F2.3 and F3.3 (cylindrical tubes), members
+Not here: F2.1.1 and F3.1.1 (inelastic reserve of the EWM, optional; M7-2), F2.3 and F3.3 (cylindrical tubes), members
 with holes (Eqs. F3.2-6 to F3.2-9, F4-4), and the cap Mne ≤ My of F2.2 (p. 51) that applies only when
 the cold work of forming is included in Fy (disabled, DC-6).
 """
@@ -21,6 +21,26 @@ BETA_S_MIN = 0.4
 def my(sf: float, fy: float) -> float:
     """Eq. F2.1-2, p. 48: My = Sf Fy, Sf the full section modulus at the extreme fiber in first yielding."""
     return sf * fy
+
+
+def fn_ewm(fy: float, fcre: float) -> float:
+    """F2.1, p. 49: Fn = Fy for Fcre ≥ 2.78Fy (Eq. F2.1-3, p. 49); Fn = (10/9)Fy[1 − 10Fy/(36Fcre)] for 2.78Fy > Fcre > 0.56Fy
+    (Eq. F2.1-4, p. 49); Fn = Fcre for Fcre ≤ 0.56Fy (Eq. F2.1-5, p. 49)."""
+    if fcre >= 2.78 * fy:
+        return fy
+    if fcre > 0.56 * fy:
+        return 10 / 9 * fy * (1 - 10 * fy / (36 * fcre))
+    return fcre
+
+
+def mne_ewm(sfc: float, fn: float, m_y: float) -> float:
+    """Eq. F2.1-1, p. 48: Mne = Sfc Fn ≤ My, Sfc the full section modulus at the extreme compression fiber."""
+    return min(sfc * fn, m_y)
+
+
+def mnl_ewm(sec: float, fn: float, set_: float, fy: float) -> float:
+    """Eq. F3.1-1, p. 51: Mnℓ = Sec Fn ≤ Set Fy, moduli of the effective section at the extreme compression and tension fibers."""
+    return min(sec * fn, set_ * fy)
 
 
 def mp(zf: float, fy: float) -> float:

@@ -5,7 +5,7 @@ guarantees that the report shows what the code computes today (regenerate it aft
 """
 import pytest
 
-from tests.contrast import aisi_2013, yu_2019
+from tests.contrast import aisi_2013, dsm_ewm, yu_2019
 
 
 def _without_verdicts(text: str) -> list[str]:
@@ -19,7 +19,7 @@ def _without_verdicts(text: str) -> list[str]:
     return out
 
 
-@pytest.mark.parametrize("contrast", [yu_2019, aisi_2013], ids=["yu_2019", "aisi_2013"])
+@pytest.mark.parametrize("contrast", [yu_2019, aisi_2013, dsm_ewm], ids=["yu_2019", "aisi_2013", "dsm_ewm"])
 def test_validation_report_is_current(contrast):
     assert _without_verdicts(contrast.OUTPUT.read_text(encoding="utf-8")) == _without_verdicts(contrast.render()), \
         f"regenerate with: python -m {contrast.__name__}"

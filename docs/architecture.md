@@ -18,23 +18,23 @@ src/cfs_design/
 ├── run.py                 [M0] CLI: JSON a stdout; archivos solo con --output, --report y --pdf
 ├── data/                  [M0] Materiales.xlsx; Sections.xlsx (dimensiones y propiedades, C y Z)
 ├── sections/              [M1] resolve_section (catálogo o geometría), catalog, geometry,
-│                               thin_walled, elements
+│                               thin_walled, elements  ·  [M7] effective (sección sin las franjas no efectivas)
 ├── codes/aisi_s100_24/    fórmulas puras con id de ecuación y φ
-│   ├── appendix_1.py      [M2] coeficientes k de placa (1.1, 1.1.2, 1.2.1, 1.2.2)
+│   ├── appendix_1.py      [M2] coeficientes k de placa  ·  [M7] anchos efectivos 1.1, 1.1.2, 1.2 y 1.3
 │   ├── appendix_2.py      [M2] Pcre/Mcre, Fcr local, Tabla 2.3.3-1, distorsional  ·  [M5] Vcr 2.3.4
-│   ├── compression.py     [M3] E2, E2.1, E3.2, E4  ·  [M7] E3.1
-│   ├── flexure.py         [M4] F2.2, F3.2, F4  ·  [M7] F2.1, F2.1.1, F3.1, F3.1.1
+│   ├── compression.py     [M3] E2, E3.2, E4  ·  [M7] E3.1
+│   ├── flexure.py         [M4] F2.2, F3.2, F4  ·  [M7] F2.1, F3.1
 │   ├── tension.py         [M5] D2, D3
 │   ├── shear.py           [M5] G2.1, G2.3
 │   ├── web_crippling.py   [M5] G5 con las Tablas G5-2 y G5-3
 │   ├── interaction.py     [M6] H1, H2, H3  ·  [M8] H4
 │   ├── stability.py       [M6] B1, Pe1 y τb de C1
-│   ├── appendix_1.py      [M7] anchos efectivos 1.1 a 1.4
 │   └── torsion.py         [M8] G8.1, G8.2
 ├── buckling/              [M2] member_buckling, analytical.py  ·  [M8] fsm.py (extra [fsm])
 ├── domain/                [M3] DesignContext, compression, applicability (B4.1-1), coverage
 │                               ·  [M4] flexure  ·  [M5] tension, shear, web_crippling
 │                               ·  [M6] stability (momentos requeridos), interaction
+│                               ·  [M7] effective_width (Ae, Sec, Set y eje neutro)
 └── reporting/             [M6] document, development, text, pdf (extra [pdf]), glossary (nunca recalcula)
 ```
 
@@ -53,8 +53,8 @@ src/cfs_design/
 6. `domain/coverage.py` enumera desde el texto normativo los estados límite obligatorios; si
    falta alguno, el estado es `INCOMPLETE`; si no, `PASS` o `FAIL` según demanda / capacidad.
 
-Hoy (M6) la sección se resuelve, las cargas críticas elásticas se reportan en `buckling`, el
-material se valida contra A3.1.1 y la compresión (M3) y la flexión (M4) se calculan por DSM. Tracción, cortante y web
+Hoy (M7) la sección se resuelve, las cargas críticas elásticas se reportan en `buckling`, el
+material se valida contra A3.1.1 y la compresión (M3) y la flexión (M4) se calculan por DSM y por EWM (M7; flexión sobre y, solo DSM). Tracción, cortante y web
 crippling (M5) dan una sola comprobación, común a DSM y EWM. La interacción (H1, H2 y H3, M6) corre después y usa las comprobaciones del mismo caso. La torsión y H4 aún no existen: cada demanda produce un check
 `INCOMPLETE` con código `RULE_NOT_IMPLEMENTED` y el capítulo que la cubrirá. Si la sección queda
 bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobaciones quedan
@@ -68,6 +68,7 @@ bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobac
 | Propiedades de pared delgada | `sections/thin_walled.py` (geometría en `sections/geometry.py`) |
 | Catálogo de perfiles | `sections/catalog.py` + `data/Sections.xlsx` |
 | Anchos planos y relaciones de B4.1-1 | `sections/elements.py` |
+| Sección efectiva (EWM) | `domain/effective_width.py` + `sections/effective.py` (fórmulas en `codes/aisi_s100_24/appendix_1.py`) |
 | Cargas críticas elásticas | `buckling/` (fórmulas en `codes/aisi_s100_24/appendix_2.py`) |
 | Si DSM o EWM aplican al miembro | `domain/applicability.py` |
 | Estados límite obligatorios | `domain/coverage.py` |

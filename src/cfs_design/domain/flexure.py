@@ -1,7 +1,8 @@
-"""Flexure check, AISI S100-24 Chapter F (milestone M4): Direct Strength Method.
+"""Flexure check, AISI S100-24 Chapter F: Direct Strength Method (milestone M4) and Effective Width Method (M7).
 
-F1 (p. 48): φbMn is the smallest of F2.2 (yielding and global), F3.2 (local) and F4 (distortional).
-Elastic critical moments come from buckling/ (M2); EWM (F2.1, F3.1) arrives with milestone M7.
+F1 (p. 48): φbMn is the smallest of F2 (yielding and global), F3 (local) and F4 (distortional). The method changes F2 (F2.2 by
+DSM, F2.1 by EWM) and F3 (F3.2, F3.1); F4 is the same. Elastic critical moments come from buckling/ (M2) and the effective
+section from effective_width.py. By EWM there is no inelastic reserve (F2.1.1, F3.1.1; M7-2) and no bending about y (M7-1).
 Decisions D-F1 to D-F6 in docs/chapter-f.md:
 - D-F1: Chapter F applies to a member loaded through the shear center or restrained against twisting
   (p. 48); the user states it in `flexure.twisting_prevented`. Missing → INCOMPLETE; false → H4 (M8).
@@ -14,7 +15,7 @@ from typing import Any
 from ..codes.aisi_s100_24 import flexure as f
 from ..errors import IncompleteDataError, OutOfMethodScopeError, RuleNotImplementedError
 from ..models import Check, Status
-from . import DesignContext, applicability, coverage
+from . import DesignContext, applicability, coverage, effective_width
 
 CHAPTER = "F"
 
@@ -28,7 +29,7 @@ ALPHA_S = {
 }
 
 
-def _case(ctx: DesignContext, check: str, demand: float) -> str:
+def _case(ctx: DesignContext, check: str, demand: float, method: str) -> str:
     """Bending case, which names the buckling block and the Table B4.1-1 rows (D-F2, D-F5)."""
     if check == "flexure_x":
         return "flexure_x"
@@ -38,6 +39,9 @@ def _case(ctx: DesignContext, check: str, demand: float) -> str:
     if ctx.member.etabs is None or ctx.member.etabs.positive_M2_compresses is None:
         raise IncompleteDataError("which side of the C a positive ETABS M2 compresses is not declared",
                                   details={"missing": ["etabs.positive_M2_compresses"], "decision": "ET-2"})
+    if method == "EWM":
+        raise RuleNotImplementedError("Appendix 1 does not give the effective width of a flange with a lip under stress gradient: "
+                                      "no bending about y by the Effective Width Method (M7-1)", details={"decision": "M7-1"})
     return "flexure_y_tips_compression" if demand > 0 else "flexure_y_web_compression"
 
 
@@ -75,20 +79,63 @@ def _twisting_condition(ctx: DesignContext) -> dict[str, Any] | None:
     return None
 
 
+def _yield_values(case: str, g: dict[str, float], fy: float, m_y: float, m_p: float) -> dict[str, Any]:
+    """Values of F2 to F4 that depend only on the section; by EWM only F4 uses Mp, ks, βs and My3."""
+    alpha_l, alpha_d, alpha_reason = ALPHA_S[case]
+    return {"Fy_MPa": fy, "phi_b": f.PHI_B, "Sf_mm3": g["Sf"], "Zf_mm3": g["Zf"], "My_kNm": m_y, "Mp_kNm": m_p,
+            "My3_kNm": f.my3(m_p, m_y), "ks": f.ks(m_p, m_y), "d_mm": g["d"], "yc_mm": g["yc"], "beta_s": f.beta_s(g["yc"], g["d"]),
+            "alpha_s": {"local": alpha_l, "distortional": alpha_d, "source": f"D-F4: {alpha_reason}"},
+            "equations": "Eqs. F2.1-2, F2.2-3, F3.2-3 to F3.2-5, F4-3"}
+
+
+def _step(name: str, fn: Any, evaluated: set[str], errors: list[dict[str, Any]], out_of_scope: list[str]) -> None:
+    """Evaluate one obligation; a blocking error is kept and the others go on."""
+    try:
+        fn()
+        evaluated.add(name)
+    except (IncompleteDataError, RuleNotImplementedError) as error:
+        errors.append(error.to_dict())
+    except OutOfMethodScopeError as error:
+        errors.append(error.to_dict())
+        out_of_scope.append(name)
+
+
+def _global_strength(critical: dict[str, Any], method: str, fy: float, sf: float, m_y: float, m_p: float) -> dict[str, Any]:
+    """Mne of F2.2 (DSM) or F2.1 (EWM, about x: Sfc = Sf). Moments in kN·m, moduli in mm³."""
+    out = {"Mcre_kNm": critical["value"], "elastic": critical, "Cb": critical["Cb"]}
+    if method == "DSM":
+        return {**out, "Mne_kNm": f.mne_dsm(m_p, critical["value"]), "equation": "Eqs. F2.2-1 to F2.2-3"}
+    fn = f.fn_ewm(fy, critical["stress_MPa"])
+    return {**out, "Fcre_MPa": critical["stress_MPa"], "Fn_MPa": fn, "Mne_kNm": f.mne_ewm(sf, fn, m_y * 1e6) / 1e6,
+            "equation": "Eqs. F2.1-1 to F2.1-5"}
+
+
+def _local_ewm(ctx: DesignContext, fn: float) -> dict[str, Any]:
+    """Mnℓ of Eq. F3.1-1 at the global stress Fn."""
+    effective = effective_width.flexure_x_section(ctx.section, fn)
+    return {"effective": effective, "Mnl_kNm": f.mnl_ewm(effective["Sec_mm3"], fn, effective["Set_mm3"], ctx.material.Fy) / 1e6}
+
+
+def _braced_ewm(ctx: DesignContext, case: str) -> dict[str, Any]:
+    """Mnℓo and Maℓo by EWM: Eq. F3.1-1 with Fn = Fy."""
+    local = _local_ewm(ctx, ctx.material.Fy)
+    return {"case": case, "Fy_MPa": ctx.material.Fy, "effective": local["effective"], "Mnlo_kNm": local["Mnl_kNm"], "phi_b": f.PHI_B,
+            "Malo_kNm": f.PHI_B * local["Mnl_kNm"], "equation": "Eq. F3.1-1 with Fn = Fy"}
+
+
 def globally_braced_strength(ctx: DesignContext, check: str, moment: float, method: str) -> dict[str, Any]:
     """Mnℓo and Maℓo of H2 and H3 (pp. 71, 73): Section F3 with Mne = My, for a member without transverse web stiffeners.
 
     Only local buckling enters: F4 is checked on its own in the flexure check. Same case, Table B4.1-1 rows and Chapter F
-    condition as that check. Mne = My gives M̄ne = My in Eq. F3.2-1, whose cap is still My3.
+    condition as that check. Mne = My gives M̄ne = My in Eq. F3.2-1, whose cap is still My3; by EWM it gives Fn = Fy in Eq. F3.1-1.
     """
-    if method != "DSM":
-        raise RuleNotImplementedError("Maℓo by the Effective Width Method (F3.1 with Fn = Fy) is not implemented yet (milestone M7)",
-                                      details={"milestone": "M7", "method": method})
-    case = _case(ctx, check, moment)
-    applicability.check_dsm({case}, ctx.section.elements, ctx.material.Fy)
+    case = _case(ctx, check, moment, method)
+    applicability.check_method({case}, ctx.section, ctx.material.Fy, method)
     condition = _twisting_condition(ctx)
     if condition is not None:
         raise IncompleteDataError(condition["message"], details=condition["details"])
+    if method == "EWM":
+        return _braced_ewm(ctx, case)
     g = _geometry(ctx, case)
     m_y, m_p = f.my(g["Sf"], ctx.material.Fy) / 1e6, f.mp(g["Zf"], ctx.material.Fy) / 1e6
     m_crl = _critical(ctx, case, "local")["value"]
@@ -106,51 +153,35 @@ def globally_braced_strength(ctx: DesignContext, check: str, moment: float, meth
 
 def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) -> Check:
     """Design check for the factored moment `demand` (kN·m); its sign matters only about y (D-F2)."""
-    if method != "DSM":
-        raise RuleNotImplementedError("flexure by the Effective Width Method (F2.1, F3.1) is not implemented yet (milestone M7)",
-                                      details={"milestone": "M7", "method": method})
-    case = _case(ctx, check, demand)
+    case = _case(ctx, check, demand, method)
     fy = ctx.material.Fy
     g = _geometry(ctx, case)
-    limits = applicability.check_dsm({case}, ctx.section.elements, fy)
+    limits = applicability.check_method({case}, ctx.section, fy, method)
     m_y, m_p = f.my(g["Sf"], fy) / 1e6, f.mp(g["Zf"], fy) / 1e6
-    alpha_l, alpha_d, alpha_reason = ALPHA_S[case]
-    b_s = f.beta_s(g["yc"], g["d"])
-    result: dict[str, Any] = {
-        "case": case, "Fy_MPa": fy, "phi_b": f.PHI_B, "B4_1": limits,
-        "Sf_mm3": g["Sf"], "Zf_mm3": g["Zf"], "My_kNm": m_y, "Mp_kNm": m_p, "My3_kNm": f.my3(m_p, m_y),
-        "ks": f.ks(m_p, m_y), "d_mm": g["d"], "yc_mm": g["yc"], "beta_s": b_s,
-        "alpha_s": {"local": alpha_l, "distortional": alpha_d, "source": f"D-F4: {alpha_reason}"},
-        "equations": "Eqs. F2.1-2, F2.2-3, F3.2-3 to F3.2-5, F4-3",
-    }
+    alpha_l, alpha_d, _ = ALPHA_S[case]
+    result: dict[str, Any] = {"case": case, **limits, **_yield_values(case, g, fy, m_y, m_p)}
+    b_s = result["beta_s"]
+    if ctx.stability is not None:
+        result["required_moments"] = ctx.stability
     evaluated: set[str] = set()
     errors: list[dict[str, Any]] = []
     out_of_scope: list[str] = []
     condition = _twisting_condition(ctx)
     result["twisting_prevented"] = condition is None
-    if ctx.stability is not None:
-        result["required_moments"] = ctx.stability
     if condition is not None:
         errors.append(condition)
 
-    def step(name: str, fn: Any) -> None:
-        try:
-            fn()
-            evaluated.add(name)
-        except (IncompleteDataError, RuleNotImplementedError) as error:
-            errors.append(error.to_dict())
-        except OutOfMethodScopeError as error:
-            errors.append(error.to_dict())
-            out_of_scope.append(name)
-
     def f2() -> None:
-        gl = _critical(ctx, case, "global")
-        result["F2"] = {"Mcre_kNm": gl["value"], "elastic": gl, "Cb": gl["Cb"], "Mne_kNm": f.mne_dsm(m_p, gl["value"]),
-                        "equation": "Eqs. F2.2-1 to F2.2-3"}
+        result["F2"] = _global_strength(_critical(ctx, case, "global"), method, fy, g["Sf"], m_y, m_p)
         if ctx.cb is not None:
             result["F2"]["Cb_segment"] = {**ctx.cb.model_dump(), "equation": "Eq. 2.3.1-8 (ET-3)"}
 
-    def f3() -> None:
+    def f3_ewm() -> None:
+        if "F2" not in result:
+            raise IncompleteDataError("F3.1 needs Fn from F2.1", details={"missing": ["Fn"]})
+        result["F3"] = {**_local_ewm(ctx, result["F2"]["Fn_MPa"]), "equation": "Eq. F3.1-1"}
+
+    def f3_dsm() -> None:
         if "F2" not in result:
             raise IncompleteDataError("F3.2 needs Mne from F2.2", details={"missing": ["Mne"]})
         m_ne_bar = f.mne_bar(result["F2"]["Mne_kNm"], m_y)
@@ -159,7 +190,7 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
         result["F3"] = {"Mcrl_kNm": m_crl, "Mne_bar_kNm": m_ne_bar, "lambda_l": lam, "equation": "Eqs. F3.2-1 to F3.2-5"}
         if lam > f.LAMBDA_DSM_MAX:
             raise OutOfMethodScopeError("λℓ > 5: Eq. F3.2-1 does not apply (no extrapolation; D13)",
-                                        details={"lambda_l": lam, "limit": f.LAMBDA_DSM_MAX, "alternative": "F3.1 (EWM, M7)"})
+                                        details={"lambda_l": lam, "limit": f.LAMBDA_DSM_MAX, "alternative": "F3.1 (EWM)"})
         result["F3"]["Mnl_kNm"] = f.mnl_dsm(result["ks"], m_ne_bar, alpha_l, b_s, lam, result["My3_kNm"])
 
     def f4() -> None:
@@ -172,9 +203,8 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
                                         details={"lambda_d": lam, "limit": f.LAMBDA_DSM_MAX})
         result["F4"]["Mnd_kNm"] = f.mnd_dsm(m_p, alpha_d, b_s, lam, result["My3_kNm"])
 
-    step("F2", f2)
-    step("F3", f3)
-    step("F4", f4)
+    for name, fn in (("F2", f2), ("F3", f3_dsm if method == "DSM" else f3_ewm), ("F4", f4)):
+        _step(name, fn, evaluated, errors, out_of_scope)
     result["k_phi"] = ctx.buckling.get("k_phi")
     missing = coverage.missing_obligations("flexure", evaluated)
     if missing or condition is not None:

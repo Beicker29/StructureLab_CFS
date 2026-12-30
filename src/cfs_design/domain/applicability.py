@@ -5,9 +5,14 @@ the interaction check (Chapter H) uses the union of the rows of the demands invo
 limits the check is OUT_OF_METHOD_SCOPE with a reference to B4.2, which is not automated.
 Rows always met by the current scope (DC-9: C and Z with a simple lip): edge stiffener type
 (simple lip, both methods) and number of intermediate stiffeners (nf = nfe = nw = 0).
-EWM limits (b/t with Is vs Ia, Appendix 1.3) arrive with milestone M7.
+A member within the EWM limits is also within the DSM ones, which note c applies to E4 and F4: the EWM check, whose distortional
+buckling is that of E4 and F4, only needs the EWM column.
 """
+from typing import Any
+
 from ..errors import OutOfMethodScopeError, RuleNotImplementedError
+from ..sections import SectionProperties
+from .effective_width import lip_is_adequate
 
 # (variable, DSM limit, Table B4.1-1 row); variables are keys of section.elements, or Fy
 DSM_LIMITS = {
@@ -20,6 +25,9 @@ DSM_LIMITS = {
     "do_bo": (0.7, "simple edge stiffener length/width ratio"),
     "Fy": (655.0, "nominal yield stress (MPa); see A3"),
 }
+
+B_T_ADEQUATE, B_T_INADEQUATE = 90.0, 60.0
+"""Table B4.1-1, EWM column: b/t ≤ 90 for Is ≥ Ia, b/t ≤ 60 for Is < Ia (Ia at f = Fy, M7-4)."""
 
 # rows by demand and bending case (D12, D-F5): a stress-state row enters only when its element is in that
 # state; R/t, do/bo and Fy have no stress qualifier and always apply. Tension has no rows (B4, p. 25: Chapters E to H);
@@ -49,13 +57,33 @@ def rows_for(demands: set[str]) -> tuple[str, ...]:
     return tuple(rows)
 
 
-def check_dsm(demands: set[str], elements: dict[str, float], fy: float) -> dict[str, float]:
+def ewm_limits(lip_adequate: bool) -> dict[str, tuple[float, str]]:
+    """EWM column of Table B4.1-1, where it differs from the DSM one; `lip_adequate`: Is ≥ Ia (domain/effective_width.py).
+    Note e allows rational analysis for R/t > 10, which is not automated."""
+    changes = {"b_t": B_T_ADEQUATE if lip_adequate else B_T_INADEQUATE, "R_t": 10.0, "Fy": 552.0}
+    return {**DSM_LIMITS, **{row: (limit, DSM_LIMITS[row][1]) for row, limit in changes.items()}}
+
+
+def _check(demands: set[str], elements: dict[str, float], fy: float, limits: dict[str, tuple[float, str]],
+           method: str) -> dict[str, float]:
     """Raise OutOfMethodScopeError listing every violated row; return the evaluated values otherwise."""
     ratios = {**elements, "h_t_shear": elements["h_t"], "Fy": fy}
     values = {row: ratios[row] for row in rows_for(demands)}
-    violations = [{"variable": row, "value": value, "limit": DSM_LIMITS[row][0], "row": DSM_LIMITS[row][1]}
-                  for row, value in values.items() if value > DSM_LIMITS[row][0]]
+    violations = [{"variable": row, "value": value, "limit": limits[row][0], "row": limits[row][1]}
+                  for row, value in values.items() if value > limits[row][0]]
     if violations:
-        raise OutOfMethodScopeError("member outside Table B4.1-1 for the Direct Strength Method; B4.2 is not automated",
+        raise OutOfMethodScopeError(f"member outside Table B4.1-1 for the {method}; B4.2 is not automated",
                                     details={"violations": violations, "reference": "B4.2", "decision": "D12"})
     return values
+
+
+def check_dsm(demands: set[str], elements: dict[str, float], fy: float) -> dict[str, float]:
+    return _check(demands, elements, fy, DSM_LIMITS, "Direct Strength Method")
+
+
+def check_method(demands: set[str], section: SectionProperties, fy: float, method: str) -> dict[str, Any]:
+    """Table B4.1-1 for a check of Chapters E, F or H: the values (`B4_1`) and, by EWM, whether Is ≥ Ia, which sets b/t."""
+    if method == "DSM":
+        return {"B4_1": check_dsm(demands, section.elements, fy)}
+    adequate = lip_is_adequate(section, fy)
+    return {"B4_1": _check(demands, section.elements, fy, ewm_limits(adequate), "Effective Width Method"), "lip_adequate": adequate}

@@ -17,10 +17,28 @@ columna *Dictamen*, que se copia al regenerar.
 | igual | Misma ecuación en S100-16 y S100-24 y mismo modelo |
 | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | Misma ecuación; el libro usa E = 29 500 ksi (203 395 MPa) y G = 11 300 ksi (77 911 MPa) |
 | distinta: S100-16 vs S100-24 | La ecuación cambió de 2016 a 2024 |
+| distinta: segunda iteración (libro) vs convergencia (repo) | Misma ecuación; el libro detiene la iteración del eje neutro antes de converger |
 | distinta: método lineal (libro) vs D1 (repo) | Propiedades de sección: línea media con arcos (libro) frente a esquinas exactas (D1) |
 
 Atribución preliminar: *coincide* si |dif| ≤ 0,5 %; *formulación distinta* si la formulación difiere; *sin
 explicar; revisar* si la formulación es igual y la diferencia supera 0,5 %. Valores en las unidades del libro.
+
+## Ejemplo 3.7, pp. 88-91
+
+C 10 × 3,5 × 0,72 × 0,075 in, f = 33 ksi. Ancho efectivo del ala con labio y del labio (1.3 y 1.2.2 del Apéndice 1). El labio es totalmente efectivo (ρ = 1), así que ds no depende del gradiente de esfuerzos.
+
+| Magnitud | Libro | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S (Ec. 1.3-7) | 38.27 | 38.23 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ia (Ec. 1.3-8) | 0.004168 | 0.004171 | in⁴ | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Is (Ec. 1.3-10) | 0.001047 | 0.001047 | in⁴ | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| RI (Ec. 1.3-9) | 0.251 | 0.251 | - | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| k del ala (Tabla 1.3-1) | 2.68 | 2.682 | - | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| λ del ala (Ec. 1.1-3) | 0.906 | 0.9067 | - | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b del ala (Ec. 1.1-1) | 2.643 | 2.642 | in | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b1 del ala (Ec. 1.3-4) | 0.332 | 0.3315 | in | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b2 del ala (Ec. 1.3-5) | 2.311 | 2.31 | in | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| ds del labio (Ec. 1.3-6) | 0.138 | 0.1384 | in | +0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
 
 ## Ejemplo 3.8, pp. 111-113
 
@@ -44,6 +62,30 @@ C 10 × 3,5 × 0,72 × 0,075 in, R = 0,09375 in (de w = 3,1624 in, Ej. 4.5). Dis
 | Fcrd flexión x | 32.98 | 33.66 | ksi | +2.1 % | distinta: S100-16 vs S100-24 | formulación distinta (primera instancia) |  |
 | Sf = Sx | 4.11 | 4.107 | in³ | -0.1 % | distinta: método lineal (libro) vs D1 (repo) | coincide (redondeo o constantes) |  |
 | Mcrd flexión x | 135.6 | 138.2 | kip·in | +2.0 % | distinta: S100-16 vs S100-24 | formulación distinta (primera instancia) |  |
+
+## Ejemplo 4.5, pp. 137-142
+
+La C del Ejemplo 3.7 a flexión, Fy = 50 ksi, arriostrada. El libro se detiene en la segunda iteración del eje neutro; el repo itera hasta que converge.
+
+| Magnitud | Libro | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S (Ec. 1.3-7) | 31.09 | 31.06 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ia (Ec. 1.3-8) | 0.005093 | 0.005098 | in⁴ | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Is (Ec. 1.3-10) | 0.001047 | 0.001047 | in⁴ | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| RI (Ec. 1.3-9) | 0.206 | 0.2054 | - | -0.3 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| k del ala (Tabla 1.3-1) | 2.54 | 2.536 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b del ala (Ec. 1.1-1) | 2.23 | 2.227 | in | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b1 del ala (Ec. 1.3-4) | 0.23 | 0.2287 | in | -0.6 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | sin explicar por E, G; revisar |  |
+| b2 del ala (Ec. 1.3-5) | 2 | 1.999 | in | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| ds del labio (Ec. 1.3-6) | 0.113 | 0.1132 | in | +0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| ψ del alma (Ec. 1.1.2-1) | 0.819 | 0.8153 | - | -0.5 % | distinta: segunda iteración (libro) vs convergencia (repo) | coincide (redondeo o constantes) |  |
+| k del alma (Ec. 1.1.2-2) | 19.68 | 19.59 | - | -0.4 % | distinta: segunda iteración (libro) vs convergencia (repo) | coincide (redondeo o constantes) |  |
+| b1 del alma (Ec. 1.1.2-3) | 1.68 | 1.678 | in | -0.1 % | distinta: segunda iteración (libro) vs convergencia (repo) | coincide (redondeo o constantes) |  |
+| b2 del alma (Ec. 1.1.2-4) | 3.208 | 3.201 | in | -0.2 % | distinta: segunda iteración (libro) vs convergencia (repo) | coincide (redondeo o constantes) |  |
+| Eje neutro desde la fibra comprimida | 5.481 | 5.492 | in | +0.2 % | distinta: segunda iteración (libro) vs convergencia (repo) | coincide (redondeo o constantes) |  |
+| Ixe | 17.6 | 17.56 | in⁴ | -0.2 % | distinta: segunda iteración (libro) vs convergencia (repo) | coincide (redondeo o constantes) |  |
+| Se en la fibra comprimida | 3.211 | 3.198 | in³ | -0.4 % | distinta: segunda iteración (libro) vs convergencia (repo) | coincide (redondeo o constantes) |  |
+| Mnℓo = Se·Fy (Ec. F3.1-1) | 160.6 | 159.9 | kip·in | -0.4 % | distinta: segunda iteración (libro) vs convergencia (repo) | coincide (redondeo o constantes) |  |
 
 ## Ejemplo 4.22, pp. 190-191
 
@@ -99,9 +141,9 @@ C 8 × 3 × 0,81 × 0,105 in, R = 3/16 in, KL = 14 ft, Fy = 50 ksi, compresión 
 
 | Atribución preliminar | Filas |
 | --- | --- |
-| coincide (redondeo o constantes) | 32 |
+| coincide (redondeo o constantes) | 58 |
 | formulación distinta (primera instancia) | 10 |
-| sin explicar por E, G; revisar | 1 |
+| sin explicar por E, G; revisar | 2 |
 | sin explicar; revisar | 2 |
 
 ## Ejemplos con CUFSM que no se contrastan

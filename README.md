@@ -9,7 +9,8 @@ delgada; el resultado indica el origen. Las cargas críticas elásticas salen de
 opcional, de franjas finitas.
 
 > **Estado: M1 (secciones), M2 (pandeo elástico), M3 (compresión DSM), M4 (flexión DSM), M5 (tracción,
-> cortante y web crippling) y M6 (interacción H1 a H3 y memoria), pendientes de validación.** No consideran perforaciones. El resto de
+> cortante y web crippling), M6 (interacción H1 a H3 y memoria) y M7 (compresión y flexión por EWM), pendientes de validación.**
+> No consideran perforaciones. El resto de
 > capítulos devuelve `INCOMPLETE` con el hito que lo cubrirá. Ver la [hoja de ruta](docs/ROADMAP.md).
 
 > No es una certificación AISI. `PASS` significará que se evaluaron todos los estados límite
@@ -61,7 +62,7 @@ Una plantilla por miembro: los datos del miembro y el bloque `etabs`. **Las carg
 | `material` | Nombre de `src/cfs_design/data/Materiales.xlsx` (Fy de la Tabla A3.1.1-1; Fu y elongación transcritos de la norma ASTM para validar A3.1.1); no se aceptan Fy ni Fu numéricos. Sin Fu ni elongación el diseño queda `INCOMPLETE` |
 | `lengths` | `Lx`, `Ly`, `Lz`: longitudes no arriostradas (mm) |
 | `factors` | `Kx`, `Ky`, `Kt` (1 por defecto) |
-| `method` | `DSM` (por defecto) o `EWM` calculan solo ese método; `both` calcula y reporta los dos |
+| `method` | `DSM` (por defecto) o `EWM` calculan solo ese método; `both` calcula y reporta los dos. El EWM no cubre la flexión sobre y (M7-1): con M2 ≠ 0 el caso queda `INCOMPLETE`; use `DSM` |
 | `buckling` | `source`: `analytical` (por defecto) o `fsm` (M8); `Lm`: distancia entre restricciones discretas del pandeo distorsional (mm; si falta, Lm = Lcrd, conservador, DC-12); `k_phi`: rigidez rotacional continua en la unión ala/alma (N·mm/mm/rad; si falta, 0 conservador según 2.3.3) |
 | `flexure` | `Cb` (opcional: si falta, cada caso lleva el de la Ec. 2.3.1-8 de su tramo, desde el diagrama de ETABS; declararlo = 1 en voladizos con el extremo libre sin arriostrar) y `twisting_prevented` (obligatorio: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro, condición del capítulo F; `false` remite a H4, M8). La reserva inelástica está incluida en las ecuaciones DSM de 2024, sin interruptor |
 | `tension` | `Anet_Ag`: área neta entre área bruta (1,0 sin perforaciones). Si falta y hay tracción, `INCOMPLETE` |

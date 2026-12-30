@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any, NamedTuple
 
 from ..codes.aisi_s100_24 import web_crippling as wc
-from ..domain.applicability import DSM_LIMITS
+from ..domain.applicability import DSM_LIMITS, ewm_limits
 from .glossary import BENDING, CHECKS, ELEMENTS, LIMITS, LOAD_CASES, MODES, STATES, num
 
 Block = dict[str, Any]
@@ -209,6 +209,99 @@ def _distortional_buckling(v: View, case: str) -> list[Step]:
         _critical_load(v, case, "d", item, refs[5])]
 
 
+# --- effective section (Appendix 1) -------------------------------------------------------------------------------------
+
+def _plate(v: View, name: str, symbol: str, e: Mapping[str, Any]) -> list[Step]:
+    """Fcrℓ, λ, ρ and the effective width of one element, 1.1(a)."""
+    lam, full = num(e["lambda"]), e["lambda"] <= 0.673
+    return [
+        Step(f"{name}: esfuerzo crítico", "Fcrℓ = k·π²·E/[12·(1 − μ²)]·(t/w)²",
+             f"{num(e['k'])}·π²·{v.e}/(12·(1 − {v.mu}²))·({num(v.d['t'])}/{num(e['w_mm'])})²", e["Fcrl_MPa"], "MPa", "Ec. 1.1-4 (p. 1-1)"),
+        Step(f"{name}: esbeltez", "λ = √(f/Fcrℓ)", f"√({num(e['f_MPa'])}/{num(e['Fcrl_MPa'])})", e["lambda"], "–", "Ec. 1.1-3 (p. 1-1)"),
+        Step(f"{name}: factor de reducción", "ρ = 1, λ ≤ 0.673" if full else "ρ = (1 − 0.22/λ)/λ, λ > 0.673",
+             "1" if full else f"(1 − 0.22/{lam})/{lam}", e["rho"], "–", "Ec. 1.1-2 (p. 1-1)"),
+        Step(f"{name}: ancho efectivo", f"{symbol} = ρ·w", f"{num(e['rho'])}·{num(e['w_mm'])}", e["b_mm"], "mm", "Ec. 1.1-1 (p. 1-1)")]
+
+
+def _effective_flange(v: View, e: Mapping[str, Any]) -> list[Step]:
+    """1.3(a): flange with a simple lip."""
+    s, t, w_t = num(e["S"]), num(v.d["t"]), num(e["w_t"])
+    steps = [Step("Ala: parámetro S", "S = 1.28·√(E/f)", f"1.28·√({v.e}/{num(e['f_MPa'])})", e["S"], "–", "Ec. 1.3-7 (p. 1-12)")]
+    if not e["stiffener_needed"]:
+        return [*steps, Step("Ala: ancho efectivo", "b = w, w/t ≤ 0.328·S", num(e["w_mm"]), e["b_mm"], "mm", "Ec. 1.3-1 (p. 1-12)")]
+    r_i, n, d_w = num(e["RI"]), num(e["n"]), num(e["D_w"])
+    short = e["D_w"] <= 0.25
+    b = num(e["b_mm"])
+    return [
+        *steps,
+        Step("Inercia adecuada del labio", "Ia = 399·t^4·[(w/t)/S − 0.328]^3 ≤ t^4·[115·(w/t)/S + 5]",
+             f"mín(399·{t}^4·({w_t}/{s} − 0.328)^3, {t}^4·(115·{w_t}/{s} + 5))", e["Ia_mm4"], "mm⁴", "Ec. 1.3-8 (p. 1-12)"),
+        Step("Inercia del labio", "Is = d^3·t·sen²θ/12", f"{num(v.section['elements']['d'])}^3·{t}·sen({num(v.d['lip_angle'])}°)²/12",
+             e["Is_mm4"], "mm⁴", "Ec. 1.3-10 (p. 1-13)"),
+        Step("Razón de inercias", "RI = Is/Ia ≤ 1", f"mín({num(e['Is_mm4'])}/{num(e['Ia_mm4'])}, 1)", e["RI"], "–", "Ec. 1.3-9 (p. 1-12)"),
+        Step("Exponente", "n = 0.582 − (w/t)/(4·S) ≥ 1/3", f"máx(0.582 − {w_t}/(4·{s}), 1/3)", e["n"], "–", "Ec. 1.3-11 (p. 1-13)"),
+        Step("Ala: coeficiente de pandeo",
+             "k = 3.57·RI^n + 0.43 ≤ 4, D/w ≤ 0.25" if short else "k = (4.82 − 5·D/w)·RI^n + 0.43 ≤ 4, D/w > 0.25",
+             f"mín(3.57·{r_i}^{n} + 0.43, 4)" if short else f"mín((4.82 − 5·{d_w})·{r_i}^{n} + 0.43, 4)", e["k"], "–",
+             "Tabla 1.3-1 (p. 1-13)"),
+        *_plate(v, "Ala", "b", e),
+        Step("Ala: parte junto al labio", "b1 = (b/2)·RI", f"{b}/2·{r_i}", e["b1_mm"], "mm", "Ec. 1.3-4 (p. 1-12)"),
+        Step("Ala: parte junto al alma", "b2 = b − b1", f"{b} − {num(e['b1_mm'])}", e["b2_mm"], "mm", "Ec. 1.3-5 (p. 1-12)")]
+
+
+def _effective_lip(v: View, e: Mapping[str, Any], r_i: float) -> list[Step]:
+    uniform = e["k_source"] == "1.2.1"
+    k = (Step("Labio: coeficiente de pandeo", "k = 0.43, compresión uniforme", "0.43", e["k"], "–", "1.2.1 (p. 1-9)") if uniform else
+         Step("Labio: coeficiente de pandeo, ψ = f2/f1", "k = 0.578/(ψ + 0.34)", f"0.578/({num(e['f2_MPa'])}/{num(e['f1_MPa'])} + 0.34)",
+              e["k"], "–", "Ec. 1.2.2-2 (p. 1-10)"))
+    return [k, *_plate(v, "Labio", "d's", e),
+            Step("Labio: ancho efectivo reducido", "ds = d's·RI", f"{num(e['b_mm'])}·{num(r_i)}", e["ds_mm"], "mm", "Ec. 1.3-6 (p. 1-12)")]
+
+
+def _effective_web(v: View, e: Mapping[str, Any]) -> list[Step]:
+    if "psi" not in e:
+        return [Step("Alma: coeficiente de pandeo", "k = 4, compresión uniforme", "4", e["k"], "–", "1.1 (p. 1-1)"),
+                *_plate(v, "Alma", "b", e)]
+    psi, be, b1 = num(e["psi"]), num(e["b_mm"]), num(e["b1_mm"])
+    deep, over = e["ho_bo"] > 4, e["psi"] > 0.236
+    b2 = ("b2 = be/(1 + ψ) − b1, ho/bo > 4", f"{be}/(1 + {psi}) − {b1}", "7") if deep else \
+        ("b2 = be/2, ψ > 0.236", f"{be}/2", "4") if over else ("b2 = be − b1, ψ ≤ 0.236", f"{be} − {b1}", "5")
+    return [
+        Step("Alma: relación de esfuerzos", "ψ = |f2/f1|", f"{num(abs(e['f2_MPa']))}/{num(e['f1_MPa'])}", e["psi"], "–",
+             "Ec. 1.1.2-1 (p. 1-4)"),
+        Step("Alma: coeficiente de pandeo", "k = 4 + 2·(1 + ψ)^3 + 2·(1 + ψ)", f"4 + 2·(1 + {psi})^3 + 2·(1 + {psi})", e["k"], "–",
+             "Ec. 1.1.2-2 (p. 1-4)"),
+        *_plate(v, "Alma", "be", e),
+        Step("Alma: parte junto al ala", "b1 = be/(3 + ψ)", f"{be}/(3 + {psi})", e["b1_mm"], "mm",
+             f"Ec. 1.1.2-{6 if deep else 3} (p. 1-4)"),
+        Step("Alma: parte junto al eje neutro", b2[0], b2[1], e["b2_mm"], "mm", f"Ec. 1.1.2-{b2[2]} (p. 1-4)"),
+        Step("Alma: altura plana comprimida", "hc", "", e["compressed_mm"], "mm", "1.1.2(a)(1) (p. 1-4)"),
+        Step("Alma: franja inefectiva", "hc − (b1 + b2) ≥ 0", "", e["ineffective_mm"], "mm", "1.1.2(a)(1) (p. 1-4)")]
+
+
+def _effective_elements(v: View, effective: Mapping[str, Any]) -> list[Step]:
+    e = effective["elements"]
+    return [*_effective_flange(v, e["flange"]), *_effective_lip(v, e["lip"], e["flange"]["RI"]), *_effective_web(v, e["web"])]
+
+
+def _effective_moment(v: View, effective: Mapping[str, Any], fn: float, symbol: str, value: float) -> list[Block]:
+    """Effective section about x and Eq. F3.1-1; the stresses of the elements are those of the converged neutral axis."""
+    ycg, ix, sec, set_ = (num(effective[k]) for k in ("ycg_mm", "Ixe_mm4", "Sec_mm3", "Set_mm3"))
+    return [
+        _note(f"Sección efectiva con la fibra comprimida extrema a f = {num(fn)} MPa. Los esfuerzos del labio y del alma son los de la "
+              f"sección efectiva: el eje neutro convergió en {effective['iterations']} iteraciones."),
+        table([
+            *_effective_elements(v, effective),
+            Step("Eje neutro desde la fibra comprimida", "ycg", "", effective["ycg_mm"], "mm", "F3.1 (p. 51)"),
+            Step("Inercia efectiva", "Ixe", "", effective["Ixe_mm4"], "mm⁴", "F3.1 (p. 51)"),
+            Step("Módulo efectivo, fibra comprimida", "Sec = Ixe/ycg", f"{ix}/{ycg}", effective["Sec_mm3"], "mm³", "F3.1 (p. 51)"),
+            Step("Módulo efectivo, fibra traccionada", "Set = Ixe/(H − ycg)", f"{ix}/({num(v.d['H'])} − {ycg})", effective["Set_mm3"],
+                 "mm³", "F3.1 (p. 51)"),
+            Step("Resistencia local" if symbol == "Mnℓ" else "Momento nominal", f"{symbol} = Sec·Fn ≤ Set·Fy",
+                 f"mín({sec}·{num(fn)}, {set_}·{num(v.r['Fy_MPa'] if 'Fy_MPa' in v.r else v.r['Malo']['Fy_MPa'])})/10⁶", value, "kN·m",
+                 "Ec. F3.1-1 (p. 51)")])]
+
+
 # --- strength of each chapter ------------------------------------------------------------------------------------------
 
 def tension(v: View) -> list[Block]:
@@ -229,12 +322,38 @@ def tension(v: View) -> list[Block]:
     ]
 
 
+def _local_compression_dsm(v: View) -> list[Block]:
+    e3, pne = v.r["E3"], num(v.r["E2"]["Pne_kN"])
+    ll = num(e3["lambda_l"])
+    return [table([
+        *_local_buckling(v, "compression"),
+        Step("Esbeltez local", "λℓ = √(Pne/Pcrℓ)", f"√({pne}/{num(e3['Pcrl_kN'])})", e3["lambda_l"], "–", "Ec. E3.2-2 (p. 45)"),
+        Step("Resistencia local", "Pnℓ = 1.2·Pne·(1 + 0.10·λℓ²)/(1 + 0.55·λℓ²) ≤ Pne",
+             f"mín(1.2·{pne}·(1 + 0.10·{ll}²)/(1 + 0.55·{ll}²), {pne})", e3["Pnl_kN"], "kN", "Ec. E3.2-1 (p. 45)")])]
+
+
+def _local_compression_ewm(v: View) -> list[Block]:
+    e3, e2 = v.r["E3"], v.r["E2"]
+    effective, fn = e3["effective"], num(e2["Fn_MPa"])
+    out = [
+        _note(f"Área efectiva con todos los elementos a f = Fn = {fn} MPa."), table([
+            *_effective_elements(v, effective),
+            Step("Área efectiva", "Ae = Ag − t·Σ(anchos inefectivos)", "", effective["Ae_mm2"], "mm²", "E3.1 (p. 45)"),
+            Step("Resistencia local", "Pnℓ = Ae·Fn ≤ Pne", f"mín({num(effective['Ae_mm2'])}·{fn}/1000, {num(e2['Pne_kN'])})", e3["Pnl_kN"],
+                 "kN", "Ec. E3.1-1 (p. 44)")])]
+    if abs(effective["centroid_shift_mm"]) > 1e-9:
+        shift = num(effective["centroid_shift_mm"])
+        out.append(_note(f"El centroide de la sección efectiva queda a {shift} mm del de la bruta (positivo hacia los labios). La norma no "
+                         "pide un momento adicional por ello y no se añade (M7-5)."))
+    return out
+
+
 def compression(v: View) -> list[Block]:
     r = v.r
-    e2, e3, e4 = r["E2"], r["E3"], r["E4"]
+    e2, e4 = r["E2"], r["E4"]
     fy, lc = num(r["Fy_MPa"]), num(e2["lambda_c"])
     inelastic = e2["lambda_c"] <= 1.5
-    pne, ll, py, ld = num(e2["Pne_kN"]), num(e3["lambda_l"]), num(e4["Py_kN"]), num(e4["lambda_d"])
+    py, ld = num(e4["Py_kN"]), num(e4["lambda_d"])
     return [
         _title(STATES["E2"]), table([
             *_global_compression(v),
@@ -244,11 +363,7 @@ def compression(v: View) -> list[Block]:
                  f"Ec. E2-{2 if inelastic else 3} (p. 43)"),
             Step("Resistencia global", "Pne = Ag·Fn", f"{num(r['Ag_mm2'])}·{num(e2['Fn_MPa'])}/1000", e2["Pne_kN"], "kN",
                  "Ec. E2-1 (p. 43)")]),
-        _title(STATES["E3"]), table([
-            *_local_buckling(v, "compression"),
-            Step("Esbeltez local", "λℓ = √(Pne/Pcrℓ)", f"√({pne}/{num(e3['Pcrl_kN'])})", e3["lambda_l"], "–", "Ec. E3.2-2 (p. 45)"),
-            Step("Resistencia local", "Pnℓ = 1.2·Pne·(1 + 0.10·λℓ²)/(1 + 0.55·λℓ²) ≤ Pne",
-                 f"mín(1.2·{pne}·(1 + 0.10·{ll}²)/(1 + 0.55·{ll}²), {pne})", e3["Pnl_kN"], "kN", "Ec. E3.2-1 (p. 45)")]),
+        _title(STATES["E3"]), *(_local_compression_dsm(v) if v.check["method"] == "DSM" else _local_compression_ewm(v)),
         _title(STATES["E4"]), table([
             *_distortional_buckling(v, "compression"),
             Step("Carga de fluencia", "Py = Ag·Fy", f"{num(r['Ag_mm2'])}·{fy}/1000", e4["Py_kN"], "kN", "Ec. E4-3 (p. 46)"),
@@ -276,31 +391,57 @@ def _local_moment(ks: float, m: float, alpha: float, beta: float, lam: float, my
     return (f"mín({num(ks)}·{num(m)}·(1 + 0.10·{num(alpha)}·{num(lam)}²)/(1 + 0.55·{num(beta)}·{num(lam)}²), {num(my3)})")
 
 
+def _global_moment_dsm(v: View) -> list[Step]:
+    f2, mp, mcre = v.r["F2"], num(v.r["Mp_kNm"]), num(v.r["F2"]["Mcre_kNm"])
+    inelastic = f2["Mcre_kNm"] > 0.5 * v.r["Mp_kNm"]
+    return [Step("Resistencia global", "Mne = Mp·(1 − 0.25·Mp/Mcre), Mcre > 0.5·Mp" if inelastic else "Mne = Mcre, Mcre ≤ 0.5·Mp",
+                 f"{mp}·(1 − 0.25·{mp}/{mcre})" if inelastic else mcre, f2["Mne_kNm"], "kN·m",
+                 f"Ec. F2.2-{1 if inelastic else 2} (p. 50)")]
+
+
+def _global_moment_ewm(v: View) -> list[Step]:
+    r, f2 = v.r, v.r["F2"]
+    fy, fcre, sf = num(r["Fy_MPa"]), num(f2["Fcre_MPa"]), num(r["Sf_mm3"])
+    ratio = f2["Fcre_MPa"] / r["Fy_MPa"]
+    if ratio >= 2.78:
+        stress = ("Fn = Fy, Fcre ≥ 2.78·Fy", fy, 3)
+    elif ratio > 0.56:
+        stress = ("Fn = (10/9)·Fy·[1 − 10·Fy/(36·Fcre)], 0.56·Fy < Fcre < 2.78·Fy", f"10/9·{fy}·(1 − 10·{fy}/(36·{fcre}))", 4)
+    else:
+        stress = ("Fn = Fcre, Fcre ≤ 0.56·Fy", fcre, 5)
+    return [
+        Step("Esfuerzo crítico global", "Fcre = Mcre/Sfc", f"{num(f2['Mcre_kNm'])}·10⁶/{sf}", f2["Fcre_MPa"], "MPa",
+             "Ec. 2.3.1.2-1 (p. 2-7)"),
+        Step("Esfuerzo global", stress[0], stress[1], f2["Fn_MPa"], "MPa", f"Ec. F2.1-{stress[2]} (p. 49)"),
+        Step("Resistencia global", "Mne = Sfc·Fn ≤ My", f"mín({sf}·{num(f2['Fn_MPa'])}/10⁶, {num(r['My_kNm'])})", f2["Mne_kNm"], "kN·m",
+             "Ec. F2.1-1 (p. 48)")]
+
+
+def _local_moment_dsm(v: View) -> list[Block]:
+    r, f2, f3 = v.r, v.r["F2"], v.r["F3"]
+    return [table([
+        *_local_buckling(v, r["case"]),
+        Step("Momento global limitado (Mne con barra en la norma)", "Mne,lím = mín(Mne, My)",
+             f"mín({num(f2['Mne_kNm'])}, {num(r['My_kNm'])})", f3["Mne_bar_kNm"], "kN·m", "F3.2 (p. 52)"),
+        Step("Esbeltez local", "λℓ = √(Mne,lím/Mcrℓ)", f"√({num(f3['Mne_bar_kNm'])}/{num(f3['Mcrl_kNm'])})", f3["lambda_l"], "–",
+             "Ec. F3.2-2 (p. 52)"),
+        Step("Resistencia local", "Mnℓ = ks·Mne,lím·(1 + 0.10·αs·λℓ²)/(1 + 0.55·βs·λℓ²) ≤ My3",
+             _local_moment(r["ks"], f3["Mne_bar_kNm"], r["alpha_s"]["local"], r["beta_s"], f3["lambda_l"], r["My3_kNm"]), f3["Mnl_kNm"],
+             "kN·m", "Ec. F3.2-1 (p. 52)")])]
+
+
 def flexure(v: View) -> list[Block]:
     r = v.r
-    f2, f3, f4 = r["F2"], r["F3"], r["F4"]
-    alpha = r["alpha_s"]
-    my, mp, mcre, ld = num(r["My_kNm"]), num(r["Mp_kNm"]), num(f2["Mcre_kNm"]), num(f4["lambda_d"])
-    inelastic = f2["Mcre_kNm"] > 0.5 * r["Mp_kNm"]
+    f4, alpha, dsm = r["F4"], r["alpha_s"], v.check["method"] == "DSM"
+    my, mp, ld = num(r["My_kNm"]), num(r["Mp_kNm"]), num(f4["lambda_d"])
+    local = f"{num(alpha['local'])} en F3 (User Note, p. 53) y " if dsm else ""
     return [
-        {"kind": "p", "text": f"Caso: {BENDING[r['case']]}. αs = {num(alpha['local'])} en F3 (User Note, p. 53) y "
-                              f"{num(alpha['distortional'])} en F4 (User Note, p. 55)."},
+        {"kind": "p", "text": f"Caso: {BENDING[r['case']]}. αs = {local}{num(alpha['distortional'])} en F4 (User Note, p. 55)."},
         *_second_order(v),
         _title("Momentos de fluencia"), table(_yielding(r)),
-        _title(STATES["F2"]), table([
-            *_global_flexure(v),
-            Step("Resistencia global", "Mne = Mp·(1 − 0.25·Mp/Mcre), Mcre > 0.5·Mp" if inelastic else "Mne = Mcre, Mcre ≤ 0.5·Mp",
-                 f"{mp}·(1 − 0.25·{mp}/{mcre})" if inelastic else mcre, f2["Mne_kNm"], "kN·m",
-                 f"Ec. F2.2-{1 if inelastic else 2} (p. 50)")]),
-        _title(STATES["F3"]), table([
-            *_local_buckling(v, r["case"]),
-            Step("Momento global limitado (Mne con barra en la norma)", "Mne,lím = mín(Mne, My)",
-                 f"mín({num(f2['Mne_kNm'])}, {my})", f3["Mne_bar_kNm"], "kN·m", "F3.2 (p. 52)"),
-            Step("Esbeltez local", "λℓ = √(Mne,lím/Mcrℓ)", f"√({num(f3['Mne_bar_kNm'])}/{num(f3['Mcrl_kNm'])})", f3["lambda_l"], "–",
-                 "Ec. F3.2-2 (p. 52)"),
-            Step("Resistencia local", "Mnℓ = ks·Mne,lím·(1 + 0.10·αs·λℓ²)/(1 + 0.55·βs·λℓ²) ≤ My3",
-                 _local_moment(r["ks"], f3["Mne_bar_kNm"], alpha["local"], r["beta_s"], f3["lambda_l"], r["My3_kNm"]), f3["Mnl_kNm"],
-                 "kN·m", "Ec. F3.2-1 (p. 52)")]),
+        _title(STATES["F2"]), table([*_global_flexure(v), *(_global_moment_dsm(v) if dsm else _global_moment_ewm(v))]),
+        _title(STATES["F3"]), *(_local_moment_dsm(v) if dsm else
+                                _effective_moment(v, r["F3"]["effective"], r["F2"]["Fn_MPa"], "Mnℓ", r["F3"]["Mnl_kNm"])),
         _title(STATES["F4"]), table([
             *_distortional_buckling(v, r["case"]),
             Step("Esbeltez distorsional", "λd = √(My/Mcrd)", f"√({my}/{num(f4['Mcrd_kNm'])})", f4["lambda_d"], "–", "Ec. F4-2 (p. 54)"),
@@ -450,6 +591,11 @@ def h1(v: View) -> list[Block]:
 def _braced(v: View) -> list[Block]:
     """Mnℓo and Maℓo: F3 with Mne,lím = My."""
     m = v.r["Malo"]
+    available = Step("Momento disponible", "Maℓo = φb·Mnℓo", f"{num(m['phi_b'])}·{num(m['Mnlo_kNm'])}", m["Malo_kNm"], "kN·m",
+                     "H2 y H3 (pp. 71, 73)")
+    if v.check["method"] == "EWM":
+        return [_title(f"Maℓo: F3.1 con Fn = Fy, {BENDING[m['case']]}"),
+                *_effective_moment(v, m["effective"], m["Fy_MPa"], "Mnℓo", m["Mnlo_kNm"]), table([available])]
     return [
         _title(f"Maℓo: F3 con Mne,lím = My, {BENDING[m['case']]}"), table([
             *_yielding(m), *_local_buckling(v, m["case"]),
@@ -458,8 +604,7 @@ def _braced(v: View) -> list[Block]:
             Step("Momento nominal", "Mnℓo = ks·My·(1 + 0.10·αs·λℓ²)/(1 + 0.55·βs·λℓ²) ≤ My3",
                  _local_moment(m["ks"], m["My_kNm"], m["alpha_s"], m["beta_s"], m["lambda_l"], m["My3_kNm"]), m["Mnlo_kNm"], "kN·m",
                  "Ec. F3.2-1 (p. 52)"),
-            Step("Momento disponible", "Maℓo = φb·Mnℓo", f"{num(m['phi_b'])}·{num(m['Mnlo_kNm'])}", m["Malo_kNm"], "kN·m",
-                 "H2 y H3 (pp. 71, 73)")])]
+            available])]
 
 
 def h2(v: View) -> list[Block]:
@@ -494,11 +639,12 @@ def limits(v: View) -> list[Block]:
     """Applicability of the check: Table B4.1-1, or the table of G5."""
     r = v.r
     if "B4_1" in r:
-        rows = [[*LIMITS[k], float(x), DSM_LIMITS[k][0]] for k, x in r["B4_1"].items()]
+        maxima = ewm_limits(r["lip_adequate"]) if "lip_adequate" in r else DSM_LIMITS
+        rows = [[*LIMITS[k], float(x), maxima[k][0]] for k, x in r["B4_1"].items()]
         source = "Tabla B4.1-1 (pp. 25-26)"
     elif "limits" in r:
-        maxima = {"h_t": wc.H_T_MAX, "N_t": wc.N_T_MAX, "N_h": wc.N_H_MAX, "R_t": float(r["coefficients"]["R_t_max"])}
-        rows = [[*LIMITS[k], float(x), maxima[k]] for k, x in r["limits"].items()]
+        g5 = {"h_t": wc.H_T_MAX, "N_t": wc.N_T_MAX, "N_h": wc.N_H_MAX, "R_t": float(r["coefficients"]["R_t_max"])}
+        rows = [[*LIMITS[k], float(x), g5[k]] for k, x in r["limits"].items()]
         source = str(r["coefficients"]["source"]).replace("Table", "Tabla")
     else:
         return []

@@ -4,7 +4,7 @@ The section is resolved first (sections/, M1) and its elastic critical loads com
 M2); the material is validated against A3.1.1 (D15). A blocked section or material makes every
 check INCOMPLETE with that reason. With `method: both` each demand gets a DSM and an EWM check
 (DC-1), except tension, shear and web crippling, whose provisions do not depend on the method: one check with
-`method` null (M5-8). Implemented: E (M3) and F (M4) by DSM, D, G2 and G5 (M5), H1 to H3 (M6); the rest yield
+`method` null (M5-8). Implemented: E and F by DSM (M3, M4) and EWM (M7), D, G2 and G5 (M5), H1 to H3 (M6); the rest yield
 INCOMPLETE naming their milestone. The interaction checks of a case run after its component checks and reuse them; with
 compression and bending the required moments are those of C1 (domain/stability.py, M6-1).
 The cases come from ETABS (etabs.py, ET-1). A flexure check whose case carries a segment Cb (ET-3) gets the

@@ -12,7 +12,7 @@ externo documentado y su `docs/chapter-<x>.md` actualizado. Unidades: mm, MPa, k
 | M4 Flexión DSM | F2.2, F3.2, F4 (la reserva inelástica va dentro de las ecuaciones de 2024); filas de flexión de la Tabla B4.1-1 (D12, D-F5) | Oráculo F; ejemplos DSM del Manual | Implementado (2026-12-30). Oráculo en espera ([chapter-f](chapter-f.md)) |
 | M5 Tracción, cortante y web crippling | D2, D3, G2.1, G2.3 y Vcr del Apéndice 2.3.4 (desde M2, D9), G5 (Tablas G5-2 y G5-3); Pw desde ETABS. G3 y G6 pasan al hito de perforaciones (M5-5) | Oráculos D y G | Implementado (2026-12-30). Oráculo en espera ([chapter-d](chapter-d.md), [chapter-g](chapter-g.md)) |
 | M6 Interacción y memoria | H1, H2, H3; memoria en texto y PDF | Oráculo H; ejemplos con varias combinaciones | Implementado (2026-12-30). Oráculo en espera ([chapter-h](chapter-h.md)) |
-| M7 EWM | Apéndice 1 (1.1 a 1.4), E3.1, F3.1, F2.1.1, F3.1.1; `method: EWM` y `both` | Oráculo del Apéndice 1; contraste DSM frente a EWM documentado | |
+| M7 EWM | Apéndice 1 (1.1, 1.1.2, 1.2, 1.3), E3.1, F2.1, F3.1; `method: EWM` y `both`. Sin 1.4, F2.1.1 ni F3.1.1 (M7-2, M7-3); flexión sobre y solo por DSM (M7-1) | Oráculo del Apéndice 1; contraste DSM frente a EWM documentado | Implementado (2026-12-30), con el [contraste DSM frente a EWM](comparison-dsm-ewm.md). Oráculo en espera ([chapter-appendix-1](chapter-appendix-1.md)) |
 | M8 FSM y torsión | `buckling/fsm.py` (extra `[fsm]`), G8 y H4 por bimomento | Paridad con CUFSM; oráculo G8/H4 | |
 
 **Oráculos en espera (decisión del usuario, 2026-11-03):** hasta nuevo aviso, los hitos se
