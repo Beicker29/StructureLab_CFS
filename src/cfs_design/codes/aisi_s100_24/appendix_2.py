@@ -1,6 +1,6 @@
 """AISI S100-24 Appendix 2, Elastic Buckling Analysis of Members (pp. 2-1 to 2-18), analytical solutions 2.3.
 
-Units: N, mm, MPa. Shear buckling (2.3.4) is not here: it moves to milestone M5 with Section G2.3 (D9).
+Units: N, mm, MPa. The shear buckling force of a flat web alone (G2.3) is in shear.py.
 Equations that look alike are kept apart when the Specification states them separately
 (e.g. Eq. 2.3.3.1-5 has a term that Eq. 2.3.3.2-6 lacks).
 """
@@ -195,3 +195,33 @@ def k_phi_fg_flexure_parallel(f: FlangeProperties, ld: float, psi_f: float, xi_f
 def fcrd_flexure(beta: float, k_fe: float, k_we: float, k_phi: float, k_fg: float, k_wg: float) -> float:
     """Eq. 2.3.3.2-2, p. 2-14."""
     return beta * (k_fe + k_we + k_phi) / (k_fg + k_wg)
+
+
+# --- 2.3.4 Shear buckling --------------------------------------------------------------------------------------------
+
+LV_H_MAX = 0.85
+"""2.3.4, p. 2-18: Lv = min(0.85h, distance between transverse web stiffeners of Section G4)."""
+
+
+def epsilon_flange_restraint(k_fe: float, h: float, t: float) -> float:
+    """Eq. 2.3.4-8, p. 2-18: ε = k̄φfe h/{Et³/[12(1 − μ²)]}, k̄φfe from Eq. 2.3.3.1-3 with Ld = Lv."""
+    return k_fe * h / (E * t**3 / (12 * (1 - MU**2)))
+
+
+def kv_flange_restraint(eps: float, lv_h: float) -> float:
+    """Eqs. 2.3.4-2 to 2.3.4-7, p. 2-18: shear buckling coefficient of an open section with a single web and a single
+    edge-stiffened compression flange to one side of it; lv_h = Lv/h."""
+    den = eps**2 + 20.57 * eps + 108.6
+    c1 = (5.143 * eps**2 + 64.58 * eps + 108.6) / den
+    c2 = (2.472 * eps**2 + 41.14 * eps + 217.2) / den
+    r2 = lv_h**2
+    c3 = (1.5 * c2 - 2 / r2) / (4 * c2 + c1 * r2)
+    c4 = (3 / r2) / (4 * c2 + c1 * r2)
+    phi = math.acos(math.sqrt(c3 + math.sqrt(c3**2 + c4)))
+    cos2, sin2 = math.cos(phi) ** 2, math.sin(phi) ** 2
+    return 0.9 / math.sin(2 * phi) * (1 / (r2 * cos2) + c1 * r2 * cos2 + c2 * (1 + 2 * sin2))
+
+
+def vcr_section(kv: float, h: float, t: float) -> float:
+    """Eq. 2.3.4-1, p. 2-18: Vcr = π²E kv h t/[12(1 − μ²)(h/t)²], h the flat depth of the web."""
+    return math.pi**2 * E * kv * h * t / (12 * (1 - MU**2) * (h / t) ** 2)

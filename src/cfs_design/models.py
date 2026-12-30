@@ -93,13 +93,33 @@ class FlexureInput(_Strict):
     twisting_prevented: bool | None = None
 
 
+class TensionInput(_Strict):
+    """Anet_Ag: net area over gross area for D3 (p. 42), 1.0 without holes. Missing -> INCOMPLETE (M5-3)."""
+
+    Anet_Ag: float | None = Field(default=None, gt=0, le=1)
+
+
 class WebCripplingInput(_Strict):
+    """A point where a concentrated load or reaction bears on the flange (M5-1); its Pw is read from ETABS.
+
+    x: ETABS station (mm). N: bearing length (mm). load_case: end or interior, one-flange or two-flange loading (G5, p. 61).
+    fastened: flange fastened to the support. end_distance: from the edge of the bearing to the end of the member (mm); it
+    checks end against interior and is the overhang Lo of Eq. G5-3.
+    """
+
+    x: float = Field(ge=0)
     N: float = Field(gt=0)
     load_case: Literal["EOF", "IOF", "ETF", "ITF"]
     fastened: bool
+    end_distance: float = Field(ge=0)
 
 
-DEMAND_FIELDS = ("Pu", "Mux", "Muy", "Vux", "Vuy", "Pw", "Bu")
+class BearingDemand(_Strict):
+    """Pw (kN) of a case at a declared bearing point and how it was read from V2; None when it cannot be read (M5-1)."""
+
+    point: WebCripplingInput
+    Pw: float | None
+    source: str
 
 
 class SegmentCb(_Strict):
@@ -118,9 +138,10 @@ class SegmentCb(_Strict):
 class CaseDemand(_Strict):
     """One LRFD load case: one row (station, combination, step) of the ETABS tables (ET-1), never typed by the user.
 
-    Pu > 0 compression, < 0 tension (kN); M in kN·m; V, Pw in kN; Bu in kN·m². Muy > 0 puts the lip tips of a C in
+    Pu > 0 compression, < 0 tension (kN); M in kN·m; V in kN; Bu in kN·m². Muy > 0 puts the lip tips of a C in
     compression, Muy < 0 its web (D-F2); the sign of Mux does not matter. Cb_x and Cb_y: Cb of the segment of the
     station for bending about x and y (ET-3); None when the template declares flexure.Cb or Cb cannot be computed.
+    bearing: the declared bearing point at the station, if any (M5-1).
     """
 
     name: str
@@ -129,10 +150,10 @@ class CaseDemand(_Strict):
     Muy: float = 0.0
     Vux: float = 0.0
     Vuy: float = 0.0
-    Pw: float = 0.0
     Bu: float = 0.0
     Cb_x: SegmentCb | None = None
     Cb_y: SegmentCb | None = None
+    bearing: BearingDemand | None = None
 
 
 class EtabsInput(_Strict):
@@ -158,6 +179,9 @@ class EtabsInput(_Strict):
 class MemberInput(_Strict):
     """One template per member: the member data and the `etabs` block its load cases come from (ET-1).
 
+    web_crippling: every point where a load or reaction bears on the flange. None (not declared) leaves the cases with
+    shear in the web INCOMPLETE; [] states that nothing bears on the unstiffened web (M5-2).
+
     The public input (execution.execute_template, CLI) requires `etabs`; the engine itself takes the member and its
     cases, so that internal callers (tests, the contrast report) can run it without workbooks.
     """
@@ -169,8 +193,16 @@ class MemberInput(_Strict):
     method: Method = "DSM"
     buckling: BucklingInput = BucklingInput()
     flexure: FlexureInput | None = None
-    web_crippling: WebCripplingInput | None = None
+    tension: TensionInput | None = None
+    web_crippling: list[WebCripplingInput] | None = None
     etabs: EtabsInput | None = None
+
+    @model_validator(mode="after")
+    def _unique_bearing_points(self) -> "MemberInput":
+        stations = [p.x for p in self.web_crippling or []]
+        if len(set(stations)) != len(stations):
+            raise ValueError("web_crippling must not repeat a station x")
+        return self
 
 
 class Check(BaseModel):

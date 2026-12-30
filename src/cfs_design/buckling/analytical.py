@@ -11,6 +11,7 @@ from typing import Any
 
 from ..codes.aisi_s100_24 import appendix_1 as a1
 from ..codes.aisi_s100_24 import appendix_2 as a2
+from ..codes.aisi_s100_24 import shear as g2
 from ..errors import BLOCKING_ERRORS, IncompleteDataError, RuleNotImplementedError
 from ..models import MemberInput
 from ..sections import SectionProperties, section_geometry
@@ -201,10 +202,29 @@ def _flexure_y_distortional(m: _Member, compression_at_tips: bool) -> dict[str, 
             "xi_f": xi_f, "psi_f": psi_f, "beta": 1.0, "equation": "Eqs. 2.3.3.2-1 to 2.3.3.2-3, 2.3.3.2-8 to 2.3.3.2-11, case (b)"}
 
 
+# --- shear -----------------------------------------------------------------------------------------------------------
+
+def _shear(m: _Member) -> dict[str, Any]:
+    """Vcr of the web with the restraint of the flange (2.3.4, M5-4), of the flat web alone (G2.3), and of one flange taken
+    as a web (rational analysis, M5-6). No transverse web stiffeners: Lv = 0.85h."""
+    h, b, t = m.section.elements["h"], m.section.elements["b"], m.t
+    lv = a2.LV_H_MAX * h
+    eps = a2.epsilon_flange_restraint(a2.k_phi_fe(m.flange, lv), h, t)
+    kv = a2.kv_flange_restraint(eps, lv / h)
+    return {
+        "web": {"value": a2.vcr_section(kv, h, t) / 1e3, "kv": kv, "epsilon": eps, "Lv_mm": lv,
+                "equation": "Eqs. 2.3.4-1 to 2.3.4-8; 2.3.3.1-3",
+                "flat_web_alone": {"value": g2.vcr_flat_web(h, t, g2.KV_UNREINFORCED) / 1e3, "kv": g2.KV_UNREINFORCED,
+                                   "equation": "Eqs. G2.3-1 to G2.3-3"}},
+        "one_flange": {"value": g2.vcr_flat_web(b, t, g2.KV_UNREINFORCED) / 1e3, "kv": g2.KV_UNREINFORCED,
+                       "equation": "Eqs. G2.3-1 to G2.3-3 with h = b (rational analysis, M5-6)"},
+    }
+
+
 # --- assembly --------------------------------------------------------------------------------------------------------
 
 def elastic_buckling(member: MemberInput, section: SectionProperties) -> dict[str, Any]:
-    """Pcre, Pcrl, Pcrd and Mcre, Mcrl, Mcrd for each bending case; blocked quantities carry their error."""
+    """Pcre, Pcrl, Pcrd, Mcre, Mcrl, Mcrd for each bending case, and Vcr; blocked quantities carry their error."""
     m = _Member(member, section)
     out: dict[str, Any] = {
         "source": "analytical (S100-24 Appendix 2.3)",
@@ -227,6 +247,7 @@ def elastic_buckling(member: MemberInput, section: SectionProperties) -> dict[st
     }
     for name, tips in (("flexure_y_tips_compression", True), ("flexure_y_web_compression", False)):
         out[name] = _flexure_y(m, tips)
+    out["shear"] = _shear(m)
     return out
 
 

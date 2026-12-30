@@ -10,8 +10,8 @@ externo documentado y su `docs/chapter-<x>.md` actualizado. Unidades: mm, MPa, k
 | M2 Pandeo analítico | `codes/aisi_s100_24/appendix_2.py` y `buckling/analytical.py`: Fcre, Mcre, Fcrl, Fcrd, Mcrd; propiedades del ala con labio para el distorsional (Apéndice 2.3.3). Vcr pasa a M5 (D9) | Oráculo del Apéndice 2; Pcrd frente a CUFSM documentado | Implementado (2026-11-03). Oráculo y CUFSM en espera hasta nuevo aviso ([chapter-appendix-2](chapter-appendix-2.md)) |
 | M3 Compresión DSM | E2, E2.1, E3.2, E4 y `domain/applicability.py` (Tabla B4.1-1). Al inicio: `method: both` da una comprobación por método (DC-1) | Oráculo E; ejemplos DSM del Manual | Implementado (2026-11-05), con `both` por método. Oráculo en espera ([chapter-e](chapter-e.md)) |
 | M4 Flexión DSM | F2.2, F3.2, F4 (la reserva inelástica va dentro de las ecuaciones de 2024); filas de flexión de la Tabla B4.1-1 (D12, D-F5) | Oráculo F; ejemplos DSM del Manual | Implementado (2026-12-30). Oráculo en espera ([chapter-f](chapter-f.md)) |
-| M5 Tracción, cortante y web crippling | D2, D3, G2, G2.3 y Vcr del Apéndice 2.3.4 (desde M2, D9), G3, G5, G6 (tablas de G5 versionadas) | Oráculos D y G | Siguiente |
-| M6 Interacción y memoria | H1, H2, H3; memoria en texto y PDF | Oráculo H; ejemplos con varias combinaciones | |
+| M5 Tracción, cortante y web crippling | D2, D3, G2.1, G2.3 y Vcr del Apéndice 2.3.4 (desde M2, D9), G5 (Tablas G5-2 y G5-3); Pw desde ETABS. G3 y G6 pasan al hito de perforaciones (M5-5) | Oráculos D y G | Implementado (2026-12-30). Oráculo en espera ([chapter-d](chapter-d.md), [chapter-g](chapter-g.md)) |
+| M6 Interacción y memoria | H1, H2, H3; memoria en texto y PDF | Oráculo H; ejemplos con varias combinaciones | Siguiente |
 | M7 EWM | Apéndice 1 (1.1 a 1.4), E3.1, F3.1, F2.1.1, F3.1.1; `method: EWM` y `both` | Oráculo del Apéndice 1; contraste DSM frente a EWM documentado | |
 | M8 FSM y torsión | `buckling/fsm.py` (extra `[fsm]`), G8 y H4 por bimomento | Paridad con CUFSM; oráculo G8/H4 | |
 
@@ -19,6 +19,13 @@ externo documentado y su `docs/chapter-<x>.md` actualizado. Unidades: mm, MPa, k
 implementan sin oráculo independiente; el oráculo y el contraste con el Manual AISI se harán
 cuando el usuario suba el documento. Mientras tanto ningún hito se marca como cerrado, solo
 como implementado.
+
+**Por revisar (usuario, 2026-12-30), sin hito asignado:** combinaciones de ETABS con condición de construcción,
+incendio o sobrerresistencia. Hoy se omiten con una advertencia (ET-4, [etabs.md](etabs.md)); falta decidir si
+S100-24 las cubre en este repositorio y cómo.
+
+**Perforaciones, sin número de hito (M5-5):** miembros con agujeros en todos los capítulos a la vez: E3.2 y E4, F3.2 y F4,
+G3, G6 y el Apéndice 2 (2.3.3.3). Hoy ninguna comprobación los considera, salvo el área neta de D3.
 
 Después de M8: ensambles del capítulo I (I1.1, I1.2) y conexiones del capítulo J, cada uno con
 su documento de alcance antes de escribir código.

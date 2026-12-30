@@ -8,8 +8,8 @@ del catálogo `data/Sections.xlsx` o, fuera de él, se calculan desde la geometr
 delgada; el resultado indica el origen. Las cargas críticas elásticas salen del Apéndice 2 (analítico) o, como extra
 opcional, de franjas finitas.
 
-> **Estado: M1 (secciones), M2 (pandeo elástico), M3 (compresión DSM) y M4 (flexión DSM),
-> pendientes de validación.** La compresión da φcPn y la flexión φbMn por DSM; el resto de
+> **Estado: M1 (secciones), M2 (pandeo elástico), M3 (compresión DSM), M4 (flexión DSM) y M5 (tracción,
+> cortante y web crippling), pendientes de validación.** No consideran perforaciones. El resto de
 > capítulos devuelve `INCOMPLETE` con el hito que lo cubrirá. Ver la [hoja de ruta](docs/ROADMAP.md).
 
 > No es una certificación AISI. `PASS` significará que se evaluaron todos los estados límite
@@ -60,7 +60,8 @@ Una plantilla por miembro: los datos del miembro y el bloque `etabs`. **Las carg
 | `method` | `DSM` (por defecto) o `EWM` calculan solo ese método; `both` calcula y reporta los dos |
 | `buckling` | `source`: `analytical` (por defecto) o `fsm` (M8); `Lm`: distancia entre restricciones discretas del pandeo distorsional (mm; si falta, Lm = Lcrd, conservador, DC-12); `k_phi`: rigidez rotacional continua en la unión ala/alma (N·mm/mm/rad; si falta, 0 conservador según 2.3.3) |
 | `flexure` | `Cb` (opcional: si falta, cada caso lleva el de la Ec. 2.3.1-8 de su tramo, desde el diagrama de ETABS; declararlo = 1 en voladizos con el extremo libre sin arriostrar) y `twisting_prevented` (obligatorio: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro, condición del capítulo F; `false` remite a H4, M8). La reserva inelástica está incluida en las ecuaciones DSM de 2024, sin interruptor |
-| `web_crippling` | `N` (mm), `load_case` (`EOF`, `IOF`, `ETF`, `ITF`), `fastened` |
+| `tension` | `Anet_Ag`: área neta entre área bruta (1,0 sin perforaciones). Si falta y hay tracción, `INCOMPLETE` |
+| `web_crippling` | Lista de los puntos donde una carga o reacción se apoya sobre el ala: `x` (estación de ETABS, mm), `N` (longitud de apoyo, mm), `load_case` (`EOF`, `IOF`, `ETF`, `ITF`), `fastened` (ala fijada al apoyo) y `end_distance` (del borde del apoyo al final del miembro, mm). Pw se lee de V2. `[]`: nada se apoya sobre el alma (p. ej. conexiones con clip). Si falta el campo y V2 ≠ 0, `INCOMPLETE` ([capítulo G](docs/chapter-g.md)) |
 | `etabs` | `forces` y `combinations` (Excel de ETABS, rutas relativas a la plantilla), `unique_names` y `positive_M2_compresses` (`lips` o `web`: qué lado de la C comprime un M2 positivo). Pu = −P, Mux = M3, Muy = ±M2, Vuy = V2, Vux = V3 |
 
 ### Salida
@@ -69,10 +70,11 @@ Una plantilla por miembro: los datos del miembro y el bloque `etabs`. **Las carg
 B4.1-1 o con esbeltez DSM > 5; `NOT_APPLICABLE`; ver DC-11), `ratio`, `governing`, `material`, `section` (origen
 `catalog` o `geometry`, dimensiones, propiedades y anchos planos con las relaciones de la
 Tabla B4.1-1; ver [secciones](docs/chapter-sections.md)), `buckling` (Pcre, Pcrl, Pcrd y Mcre,
-Mcrl, Mcrd por el Apéndice 2.3; ver [pandeo elástico](docs/chapter-appendix-2.md)), `etabs` (elementos, número de casos,
+Mcrl, Mcrd y Vcr por el Apéndice 2.3; ver [pandeo elástico](docs/chapter-appendix-2.md)), `etabs` (elementos, número de casos,
 origen de Cb y advertencias de la importación) y `cases`, cada uno
 con una comprobación por demanda (`compression`, `tension`, `flexure_x`, `flexure_y`,
 `shear_x`, `shear_y`, `web_crippling`, `torsion`) más `interaction` cuando actúan juntas.
+`tension`, `shear_x`, `shear_y` y `web_crippling` no dependen del método: una sola comprobación con `method` nulo.
 Cada comprobación trae `chapter`, `demand`, `capacity` (φRn), `ratio`, `method`, `result` y
 `errors`. Un dominio no soportado o con datos faltantes devuelve `INCOMPLETE` con el motivo;
 nunca una resistencia supuesta.

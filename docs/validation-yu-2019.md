@@ -45,6 +45,28 @@ C 10 × 3,5 × 0,72 × 0,075 in, R = 0,09375 in (de w = 3,1624 in, Ej. 4.5). Dis
 | Sf = Sx | 4.11 | 4.107 | in³ | -0.1 % | distinta: método lineal (libro) vs D1 (repo) | coincide (redondeo o constantes) |  |
 | Mcrd flexión x | 135.6 | 138.2 | kip·in | +2.0 % | distinta: S100-16 vs S100-24 | formulación distinta (primera instancia) |  |
 
+## Ejemplo 4.22, pp. 190-191
+
+C del Ejemplo 4.5 (la del 3.8), cortante en el alma, Fy = 50 ksi. El libro usa las tres ramas de S100-16 (aquí Vn = Vcr) y kv = 5,34. **Errata aparente del libro en Vy:** escribe 0,6(9,6625)(0,075)(50) = 36,23 kip, pero ese producto da 21,74 kip (36,23 es sin el 0,6), y en λ usa 26,23. No cambia su Vn: con 21,74, λ = 1,87 > 1,227.
+
+| Magnitud | Libro | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| h | 9.662 | 9.662 | in | +0.0 % | igual | coincide (redondeo o constantes) |  |
+| Vcr, alma sola, kv = 5,34 (Ecs. G2.3-1 a -3) | 6.217 | 6.204 | kip | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Vy (Ec. G2.1-3) | 36.23 | 21.74 | kip | -40.0 % | igual | sin explicar; revisar |  |
+| Vn con el Vcr del alma sola (Ec. G2.1-1) | 6.217 | 8.704 | kip | +40.0 % | distinta: S100-16 vs S100-24 | formulación distinta (primera instancia) |  |
+| Vn con el Vcr de 2.3.4 (el que usa el repo, M5-4) | 6.217 | 11.3 | kip | +81.7 % | distinta: S100-16 vs S100-24 | formulación distinta (primera instancia) |  |
+
+## Ejemplo 4.24, pp. 206-207
+
+C 10 × 3,5 × 0,90 × 0,105 in, R = 3/16 in, Fy = 50 ksi, ala fijada al apoyo. Web crippling con una sola ala cargada. En el caso interior el enunciado pide N = 5 in, pero el libro lo resuelve con N/t = 33,33 (N = 3,5 in); se contrasta lo que resuelve. La interacción con flexión (parte 3) es de M6.
+
+| Magnitud | Libro | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| h/t | 89.67 | 89.67 | - | -0.0 % | igual | coincide (redondeo o constantes) |  |
+| Pn, EOF, N = 3,5 in (Ec. G5-1) | 4.39 | 4.389 | kip | -0.0 % | igual | coincide (redondeo o constantes) |  |
+| Pn, IOF, N = 3,5 in (Ec. G5-1) | 8.13 | 8.126 | kip | -0.1 % | igual | coincide (redondeo o constantes) |  |
+
 ## Ejemplos excluidos (usan CUFSM)
 
 | Ejemplo | Motivo |
@@ -58,5 +80,6 @@ C 10 × 3,5 × 0,72 × 0,075 in, R = 0,09375 in (de w = 3,1624 in, Ej. 4.5). Dis
 
 | Atribución preliminar | Filas |
 | --- | --- |
-| coincide (redondeo o constantes) | 12 |
-| formulación distinta (primera instancia) | 4 |
+| coincide (redondeo o constantes) | 17 |
+| formulación distinta (primera instancia) | 6 |
+| sin explicar; revisar | 1 |

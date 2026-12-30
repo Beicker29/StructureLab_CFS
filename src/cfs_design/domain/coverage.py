@@ -10,6 +10,9 @@ OBLIGATIONS = {
     # F1 (p. 48): the smallest of F2 (yielding and global), F3 (local) and F4 (distortional), where applicable;
     # F4 applies to C and Z members with compression flanges with edge stiffeners (p. 54), the current scope (DC-9)
     "flexure": ("F2", "F3", "F4"),
+    # D1 (p. 42): the lesser of D2 (yielding) and D3 (rupture). The connection strength of Chapter J, which D1 also
+    # requires, is outside the declared scope and is reported as not evaluated
+    "tension": ("D2", "D3"),
 }
 
 

@@ -138,3 +138,67 @@ def test_flexure_y_of_a_c_needs_the_orientation(member_payload, tmp_path, valida
     assert checks["flexure_y"]["status"] == "INCOMPLETE"
     assert checks["flexure_y"]["errors"][0]["details"]["decision"] == "ET-2"
     assert checks["flexure_x"]["status"] == "PASS"
+
+
+# --- bearing points (M5-1, M5-2) -------------------------------------------------------------------------------------
+
+def _bearing_rows(step_values):
+    """Element of 2 m with a load at 1 m: V2 at 0, both sides of 1.0 and 2.0 m, for each step."""
+    places = ((0.0, "9001-1"), (1.0, "9001-1"), (1.0, "9001-2"), (2.0, "9001-2"))
+    return [{"case": "U1", "x": x, "element": e, "step": step, "V2": v}
+            for step, values in step_values.items() for (x, e), v in zip(places, values, strict=True)]
+
+
+def _points(*stations):
+    return [{"x": x, "N": 50, "load_case": "EOF", "fastened": True, "end_distance": 20} for x in stations]
+
+
+def test_pw_at_the_ends_and_at_a_jump(member_payload, tmp_path):
+    rows = _bearing_rows({None: (-3.0, -2.5, 1.5, 2.0)})
+    cases, summary = _load(member_payload, tmp_path, rows, web_crippling=_points(0, 1000, 2000))
+    assert [c.bearing.Pw for c in cases] == [3.0, 4.0, 4.0, 2.0]
+    assert not summary["warnings"] and "1000" in summary["bearing_points"]
+
+
+def test_pw_of_an_envelope_is_the_largest_possible(member_payload, tmp_path):
+    """Max and Min are not simultaneous: the bound is the largest difference between any values of both sides."""
+    rows = _bearing_rows({"Max": (-1.0, -0.5, 1.5, 2.0), "Min": (-3.0, -2.5, 0.2, 0.4)})
+    cases, _ = _load(member_payload, tmp_path, rows, web_crippling=_points(0, 1000, 2000))
+    assert [c.bearing.Pw for c in cases] == [3.0, 4.0, 4.0, 2.0] * 2
+    assert "conservative" in cases[1].bearing.source
+
+
+def test_undeclared_concentrated_forces_are_listed(member_payload, tmp_path):
+    rows = _bearing_rows({None: (-3.0, -2.5, 1.5, 2.0)})
+    cases, summary = _load(member_payload, tmp_path, rows, web_crippling=_points(0))
+    assert [c.bearing is None for c in cases] == [False, True, True, True]
+    assert "x = 1.000 m (4.000 kN), x = 2.000 m (2.000 kN)" in " ".join(summary["warnings"])
+    _, summary = _load(member_payload, tmp_path, rows, web_crippling=[])
+    assert summary["bearing_points"].startswith("declared []") and "x = 0.000 m" in " ".join(summary["warnings"])
+
+
+def test_an_envelope_without_a_load_is_not_a_jump(member_payload, tmp_path):
+    rows = _bearing_rows({"Max": (0.0, 1.0, 1.0, 0.0), "Min": (0.0, -1.0, -1.0, 0.0)})
+    assert not _load(member_payload, tmp_path, rows)[1]["warnings"]
+
+
+def test_interior_point_with_a_single_row_has_no_pw(member_payload, tmp_path):
+    rows = [{"case": "U1", "x": x, "V2": v} for x, v in ((0.0, -1.0), (1.0, 0.0), (2.0, 1.0))]
+    cases, _ = _load(member_payload, tmp_path, rows, web_crippling=_points(1000))
+    assert cases[1].bearing is not None and cases[1].bearing.Pw is None
+
+
+def test_bearing_point_without_station(member_payload, tmp_path):
+    with pytest.raises(ValidationError) as info:
+        _load(member_payload, tmp_path, _bearing_rows({None: (-3.0, -2.5, 1.5, 2.0)}), web_crippling=_points(500))
+    assert info.value.code == "ETABS_STATION_MISSING" and info.value.details["x_mm"] == {"9001": [500.0]}
+
+
+def test_web_crippling_from_the_template(member_payload, tmp_path, validated_material):
+    """Whole path: the check appears only in the rows of the declared station, with the Pw read from V2."""
+    write_combinations(tmp_path / "combinations.xlsx", [ULTIMATE])
+    write_forces(tmp_path / "forces.xlsx", _bearing_rows({None: (-3.0, -2.5, 1.5, 2.0)}))
+    result = execute_template({**member_payload, "web_crippling": _points(0)}, tmp_path)
+    found = [[c for c in case["checks"] if c["check"] == "web_crippling"] for case in result["cases"]]
+    assert [len(f) for f in found] == [1, 0, 0, 0] and found[0][0]["demand"] == 3.0
+    assert result["status"] == "PASS"

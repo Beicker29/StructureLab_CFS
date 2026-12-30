@@ -22,9 +22,12 @@ instalada fuera del repositorio.
 | `tests/test_design_examples.py` | El informe de contraste con Yu (2019) coincide con lo que calcula el código hoy |
 | `tests/test_compression.py` | Capítulo E por DSM: ecuaciones a mano (forma 2024), capacidad φcPn, Tabla B4.1-1, λ > 5, `both` y bloqueos (con doble de prueba del material) |
 | `tests/test_flexure.py` | Capítulo F por DSM: ecuaciones a mano (forma 2024: Mp, ks, αs, βs, My3), capacidad φbMn, signo de Muy, filas de la Tabla B4.1-1 por estado de esfuerzo, λ > 5, condición del capítulo F y bloqueos |
+| `tests/test_tension.py` | Capítulo D: D2 y D3 a mano, área neta declarada o `INCOMPLETE`, una sola comprobación para DSM y EWM |
+| `tests/test_shear.py` | G2.1 y G2.3 a mano, φ de 2.3.4 como mínimo de kv, V2 y V3 (análisis racional, φ = 0,80), h/t ≤ 200 |
+| `tests/test_web_crippling.py` | Tablas G5-2 y G5-3 contra una segunda transcripción, Pn a mano en las 16 filas, voladizo y tope de IOF, límites y declaración de los puntos |
 | `tests/test_buckling.py` | Apéndice 2.3: identidades de la transcripción (Tabla 2.3.3-1 Z(90°) = C, ecuaciones no fusionadas), casos límite, selección del modo y bloqueos |
 | `tests/test_sections.py` | Motor geométrico contra las 125 filas de `Sections.xlsx` (±0,5 %), control en forma cerrada (C de esquinas rectas), origen `catalog`/`geometry` y bloqueos |
-| `tests/test_etabs.py` | Importación de ETABS con Excel sintéticos: ejes y signos, un caso por fila, Cb por tramo (Ec. 2.3.1-8 a mano), filtro de combinaciones, advertencias y errores, Cb del caso en Mcre |
+| `tests/test_etabs.py` | Importación de ETABS con Excel sintéticos: ejes y signos, un caso por fila, Cb por tramo (Ec. 2.3.1-8 a mano), filtro de combinaciones, advertencias y errores, Cb del caso en Mcre, Pw en extremos, saltos y envolventes |
 | `tests/test_interfaces.py` | CLI sin escritura por defecto, `--output`, errores con código 2, plantilla sin `etabs`; los ejemplos de cada forma corren sobre `examples/etabs` |
 
 ## Oráculo independiente

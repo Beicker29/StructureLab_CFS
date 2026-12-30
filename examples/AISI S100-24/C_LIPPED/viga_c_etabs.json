@@ -5,6 +5,11 @@
   "method": "DSM",
   "flexure": {"twisting_prevented": true},
   "buckling": {"Lm": 1290},
+  "tension": {"Anet_Ag": 1.0},
+  "web_crippling": [
+    {"x": 75, "N": 50, "load_case": "EOF", "fastened": true, "end_distance": 50},
+    {"x": 2505, "N": 50, "load_case": "EOF", "fastened": true, "end_distance": 50}
+  ],
   "etabs": {
     "forces": "../../etabs/Element Forces - Vigas - Ultimas.xlsx",
     "combinations": "../../etabs/Combinaciones.xlsx",

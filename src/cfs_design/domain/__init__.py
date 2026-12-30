@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..materials import Material
-from ..models import MemberInput, SegmentCb
+from ..models import BearingDemand, MemberInput, SegmentCb
 from ..sections import SectionProperties
 
 
@@ -17,3 +17,5 @@ class DesignContext:
     buckling: dict[str, Any]
     cb: SegmentCb | None = None
     """Cb of Eq. 2.3.1-8 for the case's unbraced segment, already in `member.flexure` and `buckling` (ET-3)."""
+    bearing: BearingDemand | None = None
+    """Bearing point of the case and its Pw, for the web crippling check (M5-1)."""

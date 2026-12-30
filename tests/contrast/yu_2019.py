@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Any
 
 from cfs_design.codes.aisi_s100_24 import appendix_2 as a2
+from cfs_design.codes.aisi_s100_24 import shear as g2
+from cfs_design.codes.aisi_s100_24 import web_crippling as wc
 from cfs_design.engine import run_member
 from cfs_design.execution import parse_member
 from cfs_design.models import CaseDemand
@@ -84,7 +86,40 @@ def example_3_8() -> tuple[str, str, list[Row]]:
             "La parte A del ejemplo (método simplificado del Commentary) no se contrasta: el repo no lo implementa.", rows)
 
 
-EXAMPLES = (example_3_8,)
+def example_4_22() -> tuple[str, str, list[Row]]:
+    """C of Example 4.5 (the one of Example 3.8); shear with Fy = 50 ksi, given to the formulas of the repo."""
+    r = _member(10.0, 3.5, 0.72, 0.075, 0.09375)
+    h, t, fy = r["section"]["elements"]["h"], 0.075 * IN, 50 * KSI
+    web = r["buckling"]["shear"]["web"]
+    v_y, v_flat, v_full = g2.vy(h, t, fy), web["flat_web_alone"]["value"] * 1e3, web["value"] * 1e3
+    rows: list[Row] = [
+        ("h", 9.6625, h / IN, "in", SAME),
+        ("Vcr, alma sola, kv = 5,34 (Ecs. G2.3-1 a -3)", 6.217, v_flat / KIP, "kip", F_CONST),
+        ("Vy (Ec. G2.1-3)", 36.23, v_y / KIP, "kip", SAME),
+        ("Vn con el Vcr del alma sola (Ec. G2.1-1)", 6.217, g2.vn(v_y, g2.lambda_v(v_y, v_flat)) / KIP, "kip", F_EDITION),
+        ("Vn con el Vcr de 2.3.4 (el que usa el repo, M5-4)", 6.217, g2.vn(v_y, g2.lambda_v(v_y, v_full)) / KIP, "kip", F_EDITION),
+    ]
+    return ("Ejemplo 4.22, pp. 190-191", "C del Ejemplo 4.5 (la del 3.8), cortante en el alma, Fy = 50 ksi. El libro usa las tres ramas "
+            "de S100-16 (aquí Vn = Vcr) y kv = 5,34. **Errata aparente del libro en Vy:** escribe 0,6(9,6625)(0,075)(50) = 36,23 kip, pero "
+            "ese producto da 21,74 kip (36,23 es sin el 0,6), y en λ usa 26,23. No cambia su Vn: con 21,74, λ = 1,87 > 1,227.", rows)
+
+
+def example_4_24() -> tuple[str, str, list[Row]]:
+    """C 10 x 3.5 x 0.90 x 0.105 in, R = 3/16 in; fastened, one-flange loading; the interior case is solved with N = 3.5 in."""
+    t, r, fy = 0.105 * IN, 0.1875 * IN, 50 * KSI
+    h = _member(10.0, 3.5, 0.90, 0.105, 0.1875)["section"]["elements"]["h"]
+    end, interior = wc.TABLE_G5_2_C[(True, "EOF")], wc.TABLE_G5_2_C[(True, "IOF")]
+    rows: list[Row] = [
+        ("h/t", 89.67, h / t, "-", SAME),
+        ("Pn, EOF, N = 3,5 in (Ec. G5-1)", 4.39, wc.pn(end, t, fy, r, 3.5 * IN, h) / KIP, "kip", SAME),
+        ("Pn, IOF, N = 3,5 in (Ec. G5-1)", 8.13, wc.pn(interior, t, fy, r, 3.5 * IN, h) / KIP, "kip", SAME),
+    ]
+    return ("Ejemplo 4.24, pp. 206-207", "C 10 × 3,5 × 0,90 × 0,105 in, R = 3/16 in, Fy = 50 ksi, ala fijada al apoyo. Web crippling con "
+            "una sola ala cargada. En el caso interior el enunciado pide N = 5 in, pero el libro lo resuelve con N/t = 33,33 (N = 3,5 in); "
+            "se contrasta lo que resuelve. La interacción con flexión (parte 3) es de M6.", rows)
+
+
+EXAMPLES = (example_3_8, example_4_22, example_4_24)
 
 
 def _attribution(book: float, repo: float, formulation: str) -> tuple[str, str]:

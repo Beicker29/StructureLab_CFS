@@ -11,6 +11,10 @@ el mismo de StructureLab_HFS.
   "lengths": {"Lx": 2580, "Ly": 2580, "Lz": 2580},
   "flexure": {"twisting_prevented": true},
   "buckling": {"Lm": 1290},
+  "tension": {"Anet_Ag": 1.0},
+  "web_crippling": [
+    {"x": 75, "N": 50, "load_case": "EOF", "fastened": true, "end_distance": 50}
+  ],
   "etabs": {
     "forces": "../../etabs/Element Forces - Vigas - Ultimas.xlsx",
     "combinations": "../../etabs/Combinaciones.xlsx",
@@ -64,6 +68,25 @@ Si la plantilla no declara `flexure.Cb`, cada caso lleva el Cb de la **Ec. 2.3.1
 - **Un `flexure.Cb` declarado manda.** S100-24 exige Cb = 1,0 en voladizos con el extremo libre sin arriostrar, y permite tomarlo siempre igual a 1,0: en esos casos se declara.
 - Sin longitudes, o en un tramo sin momento, no hay Cb, y Mcre queda `INCOMPLETE` si hay demanda.
 
+## Pw en los puntos de apoyo (M5-1, M5-2)
+
+ETABS no exporta las cargas concentradas ni dice cómo se conecta el miembro. La plantilla declara en `web_crippling` dónde
+una carga o reacción se apoya sobre el ala, y Pw se lee de V2 en esa estación:
+
+| Estación | Pw |
+| --- | --- |
+| Primera o última del elemento | \|V2\| (con Max y Min, el mayor) |
+| Intermedia, con una fila por cada lado (`Element` distinto) | Salto de V2 entre las dos filas |
+| Intermedia, con Max y Min | La mayor diferencia posible entre los valores de los dos lados (conservador: Max y Min no son simultáneos) |
+| Intermedia, con una sola fila | Desconocido: `INCOMPLETE` |
+
+- `x` va en mm y debe coincidir con una estación (± 1 mm); si no, `ETABS_STATION_MISSING`.
+- La comprobación `web_crippling` sale en los casos de esa estación, en cada elemento de `unique_names`.
+- `[]` declara que nada se apoya sobre el alma sin rigidizar. Sin el campo, los casos con V2 ≠ 0 quedan `INCOMPLETE`.
+- Las fuerzas concentradas de más de 0,001 kN sin declarar salen en `etabs.warnings`, con su estación y su máximo.
+
+Reglas de cálculo en [chapter-g.md](chapter-g.md).
+
 ## Excel de combinaciones (ET-4)
 
 Hoja `Combinaciones`, con los encabezados en la primera fila. No importan las tildes ni las mayúsculas.
@@ -82,7 +105,7 @@ El Excel sirve a todo el proyecto:
 
 ## Resultado
 
-El bloque `etabs` del resultado trae las rutas, los elementos, la orientación, el número de casos, el origen de Cb y las advertencias.
+El bloque `etabs` del resultado trae las rutas, los elementos, la orientación, el número de casos, el origen de Cb, los puntos de apoyo declarados (`bearing_points`) y las advertencias.
 
 ## Decisiones (usuario, 2026-12-30)
 
@@ -90,11 +113,11 @@ El bloque `etabs` del resultado trae las rutas, los elementos, la orientación, 
 | --- | --- |
 | ET-1 | Solo ETABS: la plantilla no lleva `cases`. Las pruebas de cálculo alimentan el motor con casos directamente (vía interna); las del importador escriben Excel sintéticos |
 | ET-2 | Orientación de la C con un campo obligatorio, `positive_M2_compresses` |
-| ET-3 | Cb calculado por tramo con la Ec. 2.3.1-8, salvo que se declare. Las longitudes de tramo por eje (min(Ly, Lz) y min(Lx, Lz)) son una propuesta de esta sesión, pendiente de confirmar |
-| ET-4 | Combinaciones: solo Última / Sí / Última; las condiciones de otros repositorios se omiten con una advertencia (propuesta) |
+| ET-3 | Cb calculado por tramo con la Ec. 2.3.1-8, salvo que se declare. Las longitudes de tramo por eje (min(Ly, Lz) y min(Lx, Lz)) las confirmó el usuario |
+| ET-4 | Combinaciones: solo Última / Sí / Última; las condiciones de otros repositorios se omiten con una advertencia. Su tratamiento se revisará después (hoja de ruta, «Por revisar») |
 | ET-5 | Ejemplos en `examples/AISI S100-24/<forma>/`, una carpeta por forma en alcance (DC-9): `C_LIPPED` y `Z_LIPPED` |
 
 ## Pendiente
 
-- `Pw` (web crippling, M5) y `Bu` (bimomento, M8) no salen de las tablas de fuerzas de los elementos; su origen se decide en esos hitos.
+- `Bu` (bimomento, M8) no sale de las tablas de fuerzas de los elementos; su origen se decide en ese hito.
 - La tabla de servicio no se usa.

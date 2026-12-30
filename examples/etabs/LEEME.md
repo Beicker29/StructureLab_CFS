@@ -16,7 +16,8 @@ qué archivo saca las suyas (`etabs.forces`), con qué combinaciones (`etabs.com
 
 **Contenido.** Son los mismos archivos de StructureLab_HFS: la viga 351 de un modelo real (B264, 2,58 m, 15 combinaciones
 últimas y 460 filas). En ETABS es un perfil laminado; aquí sus fuerzas sirven de ejemplo para los perfiles formados en frío,
-y la orientación de la C (`positive_M2_compresses`) del ejemplo es un supuesto. Para un proyecto propio se reemplazan estos
+y son supuestos del ejemplo la orientación de la C (`positive_M2_compresses`), el área neta (`tension.Anet_Ag`) y los apoyos
+(`web_crippling`): la C se sienta sobre sus dos apoyos y la Z se conecta por el alma (`[]`). Para un proyecto propio se reemplazan estos
 archivos y se ajustan `etabs.forces` y `etabs.unique_names`.
 
 | Plantilla | Archivo de fuerzas | Unique Name |
