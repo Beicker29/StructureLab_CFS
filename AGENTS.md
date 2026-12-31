@@ -7,7 +7,7 @@
 - Se implementan los dos métodos de la norma: Método de Resistencia Directa (DSM: E3.2, E4,
   F3.2, F4) y Método del Ancho Efectivo (EWM: E3.1, F3.1 y Apéndice 1). Ninguno sustituye al otro.
 - Estado actual: M1 (secciones), M2 (pandeo elástico analítico), M3 (compresión DSM),
-  M4 (flexión DSM), M5 (tracción, cortante y web crippling, sin perforaciones), M6 (interacción H1 a H3 y memoria) y M7 (EWM: compresión y flexión sobre x) implementados. Con oráculo: todo salvo las propiedades de sección (M1) (DC-10); sus diferencias con el código, en `DIFFERENCES` de `tests/test_oracles.py`. `Materiales.xlsx` ya tiene Fu y
+  M4 (flexión DSM), M5 (tracción, cortante y web crippling, sin perforaciones), M6 (interacción H1 a H3 y memoria) y M7 (EWM: compresión y flexión sobre x) implementados. Con oráculo: M1 a M7 (DC-10); sus diferencias con el código, en `DIFFERENCES` de `tests/test_oracles.py`. `Materiales.xlsx` ya tiene Fu y
   elongación (DC-8), de fuentes secundarias por confirmar contra las normas ASTM. Los capítulos entran en el orden de la [hoja de ruta](docs/ROADMAP.md), uno por vez.
 - Fuente normativa: el PDF de S100-24 en `references/` (ignorada por Git; no versionar PDF).
   El AISI Cold-Formed Steel Design Manual y CUFSM sirven para contrastar, no son norma.

@@ -6,7 +6,7 @@ externo documentado y su `docs/chapter-<x>.md` actualizado. Unidades: mm, MPa, k
 | Hito | Entrega | Criterio de cierre | Estado |
 | --- | --- | --- | --- |
 | M0 Esqueleto | Reglas, `.claude/`, pyproject, CI, modelos de entrada y salida, errores, catálogo de aceros, motor y CLI que devuelven `INCOMPLETE` | CI verde en Windows y Ubuntu | Cerrado (2026-11-03): CI verde en windows-2022 y ubuntu-24.04, run 41641602831 |
-| M1 Secciones | `sections/`: lector de `Sections.xlsx` (C y Z con labio, `t_design_mm`) con validación de esquema; motor geométrico (línea media, esquinas redondeadas): A, I, Ixy, S, r, J, Cw, xo, j, ejes principales de la Z, Sy en ambas fibras, Zx, Zy, anchos planos y relaciones de B4.1-1; origen `catalog`/`geometry` en el resultado | Oráculo de secciones; motor geométrico contra las propiedades del Excel ±0,5 % | Implementado (2026-11-03); coherencia con el Excel verificada. Oráculo y contraste con el Manual pendientes ([chapter-sections](chapter-sections.md)) |
+| M1 Secciones | `sections/`: lector de `Sections.xlsx` (C y Z con labio, `t_design_mm`) con validación de esquema; motor geométrico (línea media, esquinas redondeadas): A, I, Ixy, S, r, J, Cw, xo, j, ejes principales de la Z, Sy en ambas fibras, Zx, Zy, anchos planos y relaciones de B4.1-1; origen `catalog`/`geometry` en el resultado | Oráculo de secciones; motor geométrico contra las propiedades del Excel ±0,5 % | Implementado (2026-11-03); coherencia con el Excel verificada. Oráculo en verde; contraste con el Manual pendiente ([chapter-sections](chapter-sections.md)) |
 | M2 Pandeo analítico | `codes/aisi_s100_24/appendix_2.py` y `buckling/analytical.py`: Fcre, Mcre, Fcrl, Fcrd, Mcrd; propiedades del ala con labio para el distorsional (Apéndice 2.3.3). Vcr pasa a M5 (D9) | Oráculo del Apéndice 2; Pcrd frente a CUFSM documentado | Implementado (2026-11-03). Oráculo en verde; CUFSM pendiente ([chapter-appendix-2](chapter-appendix-2.md)) |
 | M3 Compresión DSM | E2, E2.1, E3.2, E4 y `domain/applicability.py` (Tabla B4.1-1). Al inicio: `method: both` da una comprobación por método (DC-1) | Oráculo E; ejemplos DSM del Manual | Implementado (2026-11-05), con `both` por método. Oráculo en verde ([chapter-e](chapter-e.md)) |
 | M4 Flexión DSM | F2.2, F3.2, F4 (la reserva inelástica va dentro de las ecuaciones de 2024); filas de flexión de la Tabla B4.1-1 (D12, D-F5) | Oráculo F; ejemplos DSM del Manual | Implementado (2026-12-30). Oráculo en verde ([chapter-f](chapter-f.md)) |
@@ -16,8 +16,8 @@ externo documentado y su `docs/chapter-<x>.md` actualizado. Unidades: mm, MPa, k
 | M8 FSM y torsión | `buckling/fsm.py` (extra `[fsm]`), G8 y H4 por bimomento | Paridad con CUFSM; oráculo G8/H4 | |
 
 **Oráculos (decisión del usuario, 2026-12-30):** la espera de DC-10 quedó levantada. Los oráculos de M1 a M7 se escriben por
-grupos, en el orden de DC-10 ([decisions.md](decisions.md)). Los tres están escritos: 432 casos. El código
-coincide en 408; 7 son diferencias declaradas y 17 no tienen código. Falta el oráculo de M1, las propiedades de sección. Ningún hito se marca como cerrado hasta que su oráculo esté en verde.
+grupos, en el orden de DC-10 ([decisions.md](decisions.md)). Todos están escritos, incluido el de M1: 442 casos. El código
+coincide por completo en 411; 14 tienen diferencias declaradas (9 de ellas, solo de precisión numérica) y 17 no tienen código. Ningún hito se marca como cerrado hasta que su oráculo esté en verde.
 
 **Por revisar (usuario, 2026-12-30), sin hito asignado:** combinaciones de ETABS con condición de construcción,
 incendio o sobrerresistencia. Hoy se omiten con una advertencia (ET-4, [etabs.md](etabs.md)); falta decidir si

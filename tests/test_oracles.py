@@ -2,8 +2,8 @@
 
 Chapter D goes through its check (domain/tension.py), and the global buckling and the length Ld of Appendix 2 through buckling/. The
 rest compares the functions of codes/; how the domain feeds them (section, stresses, tension fiber) is covered by the tests of each
-chapter. The adapters of group 3 are in oracle_adapters.py. A reference value is never changed to make this pass: a case where the code
-differs is listed in DIFFERENCES with its reason, and a case outside the scope of the code in NOT_IMPLEMENTED.
+chapter. The adapters of group 3 and M1 are in oracle_adapters.py. A reference value is never changed to make this pass: a value where
+the code differs is listed in DIFFERENCES with its reason, and a case outside the scope of the code in NOT_IMPLEMENTED.
 """
 import json
 import math
@@ -20,9 +20,9 @@ from cfs_design.codes.aisi_s100_24 import compression as e
 from cfs_design.codes.aisi_s100_24 import flexure as f
 from cfs_design.codes.aisi_s100_24 import interaction as h
 from cfs_design.domain.tension import tension_check
-from cfs_design.errors import OutOfMethodScopeError, RuleNotImplementedError
+from cfs_design.errors import OutOfMethodScopeError, RuleNotImplementedError, ValidationError
 
-from .oracle_adapters import GROUP_3, NOT_IN_CODE
+from .oracle_adapters import ADAPTERS, NOT_IN_CODE
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ORACLES = Path(__file__).parent / "oracles"
@@ -226,19 +226,23 @@ PROVISIONS: dict[str, Callable[[Values], Values]] = {
     "E2": _e2, "E3.2": _e3_2, "E4": _e4, "F2.1": _f2_1, "F2.2": _f2_2, "F3.2": _f3_2, "F4": _f4, "D2, D3": _d, "H1.1": _h1_1,
     "2.3.1.1": _global_compression, "2.3.1.2": _global_flexure, "2.3.2": _local, "Table 2.3.3-1": _table_2_3_3_1,
     "2.3.3.1": _distortional_compression, "2.3.3.2": _distortional_flexure,
-    "2.3.4": _2_3_4, **GROUP_3,
+    "2.3.4": _2_3_4, **ADAPTERS,
 }
 
 _CM = "M6-1: the engine always takes Cm = 1.0, conservative; the oracle uses the Cm of the end moments (C1.2.1.1, p. 34)"
 _DEPTH = "M5-7: minimum depth of 4.5 in. = 114.3 mm; the oracle takes the 110 mm printed in Table G5-2 (p. 62)"
-_ITERATION = "intermediate values of the web differ by about 2e-12 (convergence of the neutral axis); the strength agrees"
-DIFFERENCES = {
-    "G5-50": _DEPTH, "G5-52": _DEPTH,
-    "G5-60": "the engine rejects EOF beyond 1.5h, which is interior loading (p. 61); the oracle takes α = 1",
-    "C1.2.1.1-02": _CM, "C1.2.1.1-04": _CM,
-    "section-08": _ITERATION, "section-12": _ITERATION,
+_ITERATION = "convergence of the neutral axis, 1e-12 of H: about 2e-12 in the web"
+_PLASTIC = "plastic axis y inside a corner, integrated numerically: up to 3e-11"
+_WEB = {"web.f2_MPa", "web.psi", "web.k", "web.Fcrl_MPa", "web.ineffective_mm"}
+DIFFERENCES: dict[str, tuple[set[str], str]] = {
+    "G5-50": ({"scope"}, _DEPTH), "G5-52": ({"scope"}, _DEPTH),
+    "G5-60": ({"scope"}, "the engine rejects EOF beyond 1.5h, which is interior loading (p. 61); the oracle takes α = 1"),
+    "C1.2.1.1-02": ({"Cm", "B1", "M_Nmm"}, _CM), "C1.2.1.1-04": ({"Cm", "B1", "M_Nmm"}, _CM),
+    "section-08": (_WEB, _ITERATION), "section-12": (_WEB, _ITERATION),
+    **dict.fromkeys(("C-02", "C-03", "Z-01", "Z-02", "Z-03", "Z-04", "Z-05"), ({"Zy_mm3"}, _PLASTIC)),
 }
-"""Cases where the code gives something else than the oracle. They are expected to fail; one that starts to agree also fails."""
+"""Values where the code gives something else than the oracle ("scope": it gives no value, or the oracle does not). The set of each case is
+exact: the other values of the case must agree, and one that starts to agree also fails."""
 
 _TENSION = "lip with tension (Eqs. 1.2.2-4 to -7): it does not occur in bending about x"
 NOT_IMPLEMENTED = {
@@ -253,7 +257,8 @@ NOT_COMPARED = {
     "Mcre_alternative_Nmm", "Fcre_alternative_MPa",                     # Eq. 2.3.1.2.3-2: alternative permitted, not used
     "Vn_uncapped_N", "Mne_uncapped_Nmm", "Sec_Fn_Nmm", "Set_Fy_Nmm", "alpha_equation", "B1_equation",    # before a cap
     "Fcr_MPa", "Aw_mm2", "C1", "C2", "C3", "C4", "cos_phi", "0.328S", "Ia_cubic_mm4", "Ia_linear_mm4",      # steps inside one function
-    "alpha_within_limits", "midline_model",                             # label; the other model of inertia of the oracle (no t³ terms)
+    "alpha_within_limits", "midline_model", "sharp_midline_model",      # label; other models of the oracle (no t³ terms, sharp corners)
+    "xo_solid_mm", "ro_solid_mm", "j_solid_mm", "yo_mm", "y_extreme_from_centroid_mm", "x_plastic_from_web_mm",       # not reported (D1)
 }
 
 
@@ -291,36 +296,47 @@ def _param(case: Values) -> Any:
     marks = []
     if case["id"] in NOT_IMPLEMENTED:
         marks.append(pytest.mark.skip(reason=NOT_IMPLEMENTED[case["id"]]))
-    if case["id"] in DIFFERENCES:
-        marks.append(pytest.mark.xfail(reason=DIFFERENCES[case["id"]], strict=True))
     return pytest.param(case, id=case["id"], marks=marks)
 
 
-def _compare(computed: Values, expected: Values, case: Values) -> None:
+def _differences(computed: Values, expected: Values, case: Values, prefix: str = "") -> set[str]:
+    """Keys of the values that do not agree."""
+    found = set()
     for key in expected.keys() - NOT_COMPARED - computed.get(NOT_IN_CODE, set()):
-        if isinstance(expected[key], dict) and isinstance(computed[key], dict):
-            _compare(computed[key], expected[key], case)
-        elif isinstance(expected[key], bool | str):
-            assert _is_tie(case) or computed[key] == expected[key], key
+        value, reference = computed[key], expected[key]
+        if isinstance(reference, dict) and isinstance(value, dict):
+            found |= _differences(value, reference, case, f"{key}.")
+        elif isinstance(reference, bool | str):
+            if not _is_tie(case) and value != reference:
+                found.add(prefix + key)
         else:
-            assert computed[key] == pytest.approx(expected[key], rel=TOLERANCE, abs=TOLERANCE), key
+            scale = expected["Ix_mm4"] if key == "Ixy_mm4" else 1.0          # Ixy = 0 of the C is a sum of terms as large as Ix
+            if value != pytest.approx(reference, rel=TOLERANCE, abs=TOLERANCE * scale):
+                found.add(prefix + key)
+    return found
+
+
+def _evaluate(case: Values) -> set[str]:
+    inputs, expected = _numbers(case["inputs"]), _numbers(case["expected"])
+    if case["provision"] == "2.3.3.2":
+        inputs["beta"] = expected.pop("beta")        # D7: the engine always takes 1.0; the equation is checked with the β of the oracle
+    try:
+        computed = PROVISIONS[case["provision"]](inputs)
+    except (OutOfMethodScopeError, ValidationError):
+        computed = {"out_of_scope": True}
+    if case["provision"] in ADAPTERS and (computed.get("out_of_scope") or expected.get("out_of_scope")):
+        return set() if computed.get("out_of_scope") and expected.get("out_of_scope") else {"scope"}
+    return _differences(computed, expected, case)
 
 
 @pytest.mark.parametrize("case", [_param(c) for c in CASES])
 def test_code_matches_the_oracle(case):
     if _outside(case):
         return
-    inputs, expected = _numbers(case["inputs"]), _numbers(case["expected"])
-    if case["provision"] == "2.3.3.2":
-        inputs["beta"] = expected.pop("beta")        # D7: the engine always takes 1.0; the equation is checked with the β of the oracle
-    if expected.get("out_of_scope") and case["provision"] in GROUP_3:
-        try:
-            computed = PROVISIONS[case["provision"]](inputs)
-        except OutOfMethodScopeError:
-            return
-        assert computed.get("out_of_scope")
-        return
-    _compare(PROVISIONS[case["provision"]](inputs), expected, case)
+    declared, reason = DIFFERENCES.get(case["id"], (set(), ""))
+    assert _evaluate(case) == declared
+    if declared:
+        pytest.xfail(reason)
 
 
 def test_differences_and_pending_cases_exist():

@@ -1,4 +1,4 @@
-"""The code as the group 3 oracles see it (DC-10): G2, G5, C1.2.1.1, H1.2, H2, H3, Appendix 1, E3.1, F2.1 and F3.1.
+"""The code as the oracles of group 3 and M1 see it (DC-10): G2, G5, C1.2.1.1, H1.2, H2, H3, Appendix 1, E3.1, F2.1, F3.1 and sections.
 
 Each adapter takes the inputs of a case and returns what the code computes, with the keys of the oracle. They go through domain/ where
 it has the limits and the selection, and through codes/ elsewhere. `NOT_IN_CODE`: values of a case that the code does not compute.
@@ -194,6 +194,23 @@ def _f3_1_section(i: Values) -> Values:
             "Sec_mm3": r["Sec_mm3"], "Set_mm3": r["Set_mm3"], **strength}
 
 
+_PROPERTIES = {
+    "A_mm2": "A", "x_centroid_from_web_mm": "xcent", "x_extreme_from_centroid_mm": "xcent",
+    "Ix_mm4": "Ix", "Iy_mm4": "Iy", "Ixy_mm4": "Ixy", "I1_mm4": "I1", "I2_mm4": "I2", "angle_deg": "theta_p_deg",
+    "Sx_mm3": "Sx", "Sy_mm3": "Sy", "Sy_web_mm3": "Sy_web", "Sy_tips_mm3": "Sy_tip", "Zx_mm3": "Zx", "Zy_mm3": "Zy",
+    "rx_mm": "rx", "ry_mm": "ry", "ro_mm": "ro", "xo_mm": "xo", "J_mm4": "J", "Cw_mm6": "Cw", "j_mm": "j_asym",
+}
+_WIDTHS = {"h_flat_mm": "h", "b_flat_mm": "b", "d_flat_mm": "d", "h_over_t": "h_t", "b_over_t": "b_t", "d_over_t": "d_t", "R_over_t": "R_t",
+           "do_over_bo": "do_bo", "h_sharp_mm": "h_mid", "b_sharp_mm": "b_mid", "d_sharp_mm": "d_mid"}
+
+
+def _section(i: Values) -> Values:
+    """Section properties from the geometry (M1), not from the catalog."""
+    section = _resolve(i)
+    return {**{k: section.properties[v] for k, v in _PROPERTIES.items() if v in section.properties},
+            **{k: section.elements[v] for k, v in _WIDTHS.items()}}
+
+
 # --- strengths of the Effective Width Method --------------------------------------------------------------------------
 
 def _e3_1(i: Values) -> Values:
@@ -213,9 +230,9 @@ def _f3_1(i: Values) -> Values:
     return {"Mnl_Nmm": m_nl, "phi_b": f.PHI_B, "phi_Mnl_Nmm": f.PHI_B * m_nl}
 
 
-GROUP_3: dict[str, Callable[[Values], Values]] = {
+ADAPTERS: dict[str, Callable[[Values], Values]] = {
     "G2.1": _g2_1, "G2.3": _g2_3, "G2": _g2, "G5 (load case)": _load_case, "G5": _g5, "C1.2.1.1": _c1_2_1_1, "H1.2": _h1_2, "H2": _h2,
     "H3": _h3, "Appendix 1 (rho)": _rho, "1.1": _uniform(a1.K_STIFFENED), "1.2.1": _uniform(a1.K_UNSTIFFENED), "1.1.2": _1_1_2,
     "1.2.2": _1_2_2, "1.3": _1_3, "E3.1 (section)": _e3_1_section, "F3.1 (section)": _f3_1_section, "E3.1": _e3_1,
-    "F2.1 (Mne)": _f2_1, "F3.1": _f3_1,
+    "F2.1 (Mne)": _f2_1, "F3.1": _f3_1, "B5 (section)": _section,
 }
