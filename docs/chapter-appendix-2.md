@@ -9,7 +9,7 @@ Cargas críticas elásticas de miembros C y Z con labio por AISI S100-24, Apénd
 | Salida | Bloque `buckling` del resultado, a nivel de miembro |
 
 **Estado:** implementado (2026-11-03).
-**Oráculo:** 2.3.1, 2.3.2, Tabla 2.3.3-1 y 2.3.3 en verde, 97 casos (`tests/oracles/appendix_2.py`, DC-10). **Pendiente:** el de 2.3.4 y el
+**Oráculo:** 2.3.1, 2.3.2, Tabla 2.3.3-1, 2.3.3 y 2.3.4 en verde, 111 casos (`tests/oracles/appendix_2.py`, DC-10). **Pendiente:** el
 contraste de Pcrd con CUFSM.
 
 ## Base normativa
@@ -109,7 +109,7 @@ hasta 5,6 %.
   hasta 0,4 %. Viene de la formulación de la norma y ocurre también sin declarar Lm. Con Lm poco menor que Lcrd (0,8·Lcrd), φMn puede quedar
   hasta 3,6 % por encima de la regla anterior.
 - La norma no dice qué hacer si hay a la vez restricción continua y discreta; el Commentary (pp. 2-43 a 2-45) tampoco. El revisor lo señaló.
-- El oráculo no distingue qué Lm entra en β (Ec. 2.3.3.2-3) con kφ > 0 y Lm > Lcrd. No afecta al repo, que toma β = 1,0 (D7).
+- Con kφ > 0 y Lm > Lcrd, el oráculo usa Lm = Lcrd también en β (Ec. 2.3.3.2-3; casos 2.3.3.2-30 y -31). No afecta al repo, que toma β = 1,0 (D7).
 - Si hay revestimiento y se declara solo Lm (kφ = 0), el repo no puede detectarlo. Usar Lm < Lcrd en ese caso es criterio del ingeniero.
 
 ## Verificación propia
@@ -137,7 +137,7 @@ Los órdenes de magnitud son razonables, pero falta compararlos con CUFSM y con 
 
 ## Pendiente
 
-- Oráculo de 2.3.4 (DC-10) y Pcrd/Mcrd frente a CUFSM.
+- Pcrd/Mcrd frente a CUFSM.
 - Comprobar A2-1 con franjas finitas (M8): si se justifica algo menos conservador con kφ y restricciones discretas a la vez.
 - Z alrededor de y (2.3.1.2.5 biaxial) y distorsional con el alma comprimida: requieren solución numérica (M8) o una decisión nueva.
 - Labio con tracción en el pandeo local (Ecs. 1.2.2-4/-5 y el caso del borde apoyado comprimido).

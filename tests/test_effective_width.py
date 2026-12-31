@@ -247,6 +247,16 @@ def test_table_1_3_1_limits():
     assert error.value.details["violations"][0]["variable"] == "D_w"
 
 
+@pytest.mark.parametrize("dims", [{**STOCKY, "D": 20}, {**STOCKY, "shape": "Z_LIPPED", "lip_angle": 35}])
+def test_table_1_3_1_does_not_limit_a_flange_that_needs_no_stiffener(dims):
+    """OR-1: for w/t ≤ 0.328S (1.3, p. 1-12) b = w, without the k of Table 1.3-1."""
+    s = _section(**dims)
+    assert s.dimensions["D"] / s.elements["b"] > 0.8 or s.dimensions["lip_angle"] < 40
+    out = effective_width.compression_section(s, 230)
+    assert out["elements"]["flange"]["stiffener_needed"] is False and out["Ae_mm2"] == pytest.approx(s.properties["A"])
+    assert effective_width.flexure_x_section(s, 230)["Sec_mm3"] == pytest.approx(s.properties["Sx"])
+
+
 def test_lip_reaching_the_tension_side_is_not_implemented():
     with pytest.raises(RuleNotImplementedError):
         effective_width.flexure_x_section(_section(shape="C_LIPPED", H=80, B=70, D=45, t=1.5, R=3), 200)

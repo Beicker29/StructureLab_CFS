@@ -11,7 +11,7 @@ Interacción de miembros C y Z con labio, AISI S100-24, LRFD.
 | Memoria (M6-5) | `reporting/`: `document.py` (contenido), `development.py` (desarrollo de cada comprobación), `text.py`, `pdf.py`, `glossary.py` |
 
 **Estado:** interacción y memoria implementadas (2026-12-30).
-**Oráculo:** H1.1 en verde, 16 casos (`tests/oracles/chapter_h.py`, DC-10). **Pendiente:** el de H1.2, H2 y H3.
+**Oráculo:** H1.1, H1.2, H2, H3 y B1 (C1.2.1.1), 46 casos (`tests/oracles/chapter_h.py`, DC-10).
 
 ## Base normativa (transcrita de las imágenes de las páginas)
 
@@ -84,3 +84,14 @@ extremos del elemento no hay salto y Pw es el |V2| de la fila.
 - **Pruebas** (`tests/test_reporting.py`): evalúan cada sustitución y la comparan con el valor del motor (0,1 %), y comparan la página
   de cada ecuación con la que cita `codes/`.
 - **Idioma.** El motor escribe sus mensajes en inglés y `glossary.py` los traduce. Un mensaje sin traducción sale tal cual.
+
+## Comparación con el oráculo (2026-12-30)
+
+H1.1, H1.2, H2 y H3 coinciden (10⁻¹²). En B1 coinciden τb, la rigidez y Pe1. Diferencias, declaradas en `DIFFERENCES` de `tests/test_oracles.py`:
+
+| Caso | Oráculo | Repo |
+| --- | --- | --- |
+| C1.2.1.1-02 | Cm = 0,4 por los momentos en los extremos: B1 = 1,000 | Cm = 1,0 (M6-1): B1 = 1,050 |
+| C1.2.1.1-04 | Cm = 0,88: B1 = 1,087 | Cm = 1,0 (M6-1): B1 = 1,235 |
+
+Con Cm = 1,0 el momento amplificado es igual o mayor, así que M6-1 es conservadora. **Casos sin código:** B2 y longitud efectiva (M6-1).

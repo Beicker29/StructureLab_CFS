@@ -1,7 +1,8 @@
-"""Oráculo del Capítulo E de AISI S100-24: E2 (fluencia y pandeo global), E3.2 (pandeo local, DSM) y
-E4 (pandeo distorsional).
+"""Oráculo del Capítulo E de AISI S100-24: E2 (fluencia y pandeo global), E3.1 (pandeo local, ancho efectivo),
+E3.2 (pandeo local, DSM) y E4 (pandeo distorsional).
 
-Miembros sin agujeros, LRFD. Fcre, Pcrl y Pcrd son datos: el Apéndice 2 no se calcula aquí.
+Miembros sin agujeros, LRFD. Fcre, Pcrl y Pcrd son datos: el Apéndice 2 no se calcula aquí. Ae también es dato en E3.1:
+las áreas efectivas de sección completa están en appendix_1.py.
 """
 
 from decimal import Decimal as D
@@ -28,6 +29,13 @@ def e2(ag, fy, fcre):
         fn = D("0.877") / lambda_c**2 * fy
     pne = ag * fn
     return branch, {"lambda_c": lambda_c, "Fn_MPa": fn, "Pne_N": pne, "phi_c": PHI_C, "phi_Pne_N": PHI_C * pne}
+
+
+def e3_1(ag, ae, fn):
+    """Sección E3.1, Ec. E3.1-1, p. 44: Pnl = Ae Fn ≤ Pne, con Fn de E2 y Pne = Ag Fn (E2-1, p. 43); φc en E3, p. 44."""
+    pne, uncapped = ag * fn, ae * fn
+    pnl = min(uncapped, pne)
+    return {"Pne_N": pne, "Pnl_uncapped_N": uncapped, "Pnl_N": pnl, "phi_c": PHI_C, "phi_Pnl_N": PHI_C * pnl}
 
 
 def e3_2(pne, pcrl):
@@ -95,6 +103,12 @@ E2_CASES = [
     ("E2-10", "250", "230", "14.375", "lambda_c = 4: columna muy esbelta; E2 no declara límite superior (E2-3)"),
 ]
 
+E3_1_CASES = [
+    ("E3.1-01", "699", "512.4", "241.7", "sección con pandeo local: Ae < Ag"),
+    ("E3.1-02", "545", "545", "230", "sección totalmente efectiva: Ae = Ag, Pnl = Pne exacto"),
+    ("E3.1-03", "545", "548", "230", "Ae > Ag, dato artificial: solo comprueba el tope Pne"),
+]
+
 E3_2_CASES = [
     ("E3.2-01", "150000", "2400000", "lambda_l = 0.25: tope Pne activo"),
     ("E3.2-02", "200000", "430001", "justo antes del fin del tope: tope Pne activo"),
@@ -134,6 +148,9 @@ def build():
         inputs = {"Ag_mm2": D(ag), "Fy_MPa": D(fy), "Fcre_MPa": D(fcre)}
         branch, expected = e2(*inputs.values())
         cases.append(case(case_id, "E2", ["E2-1", branch, "E2-4"], [43], inputs, expected, note))
+    for case_id, ag, ae, fn, note in E3_1_CASES:
+        inputs = {"Ag_mm2": D(ag), "Ae_mm2": D(ae), "Fn_MPa": D(fn)}
+        cases.append(case(case_id, "E3.1", ["E2-1", "E3.1-1"], [43, 44], inputs, e3_1(*inputs.values()), note))
     for case_id, pne, pcrl, note in E3_2_CASES:
         inputs = {"Pne_N": D(pne), "Pcrl_N": D(pcrl)}
         cases.append(case(case_id, "E3.2", ["E3.2-1", "E3.2-2"], [44, 45], inputs, e3_2(*inputs.values()), note))
@@ -144,4 +161,4 @@ def build():
 
 
 if __name__ == "__main__":
-    write_reference("chapter_e", "Secciones E2 (p. 43), E3 (p. 44), E3.2 (p. 45) y E4 (p. 46)", build())
+    write_reference("chapter_e", "Secciones E2 (p. 43), E3 y E3.1 (p. 44), E3.2 (p. 45) y E4 (p. 46)", build())

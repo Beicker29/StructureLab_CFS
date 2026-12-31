@@ -23,7 +23,7 @@ instalada fuera del repositorio.
 | `tests/test_compression.py` | Capítulo E por DSM: ecuaciones a mano (forma 2024), capacidad φcPn, Tabla B4.1-1, λ > 5, `both` y bloqueos (con doble de prueba del material) |
 | `tests/test_flexure.py` | Capítulo F por DSM: ecuaciones a mano (forma 2024: Mp, ks, αs, βs, My3), capacidad φbMn, signo de Muy, filas de la Tabla B4.1-1 por estado de esfuerzo, λ > 5, condición del capítulo F y bloqueos |
 | `tests/test_effective_width.py` | Apéndice 1, E3.1, F2.1 y F3.1: ecuaciones a mano, sección efectiva contra una integración por franjas, equilibrio del eje neutro, estados y decisiones M7-1 a M7-5 |
-| `tests/test_oracles.py` | El código coincide (10⁻¹²) con los valores congelados de los oráculos independientes: E2, E3.2, E4, F2.1 (My), F2.2, F3.2, F4, D2, D3, H1.1 y Apéndice 2 (2.3.1 a 2.3.3) |
+| `tests/test_oracles.py` | El código coincide (10⁻¹²) con los valores congelados de los oráculos independientes: capítulos D a H, B1 de C1.2.1.1 y Apéndices 1 y 2. Las diferencias van declaradas con su motivo en `DIFFERENCES` (fallo esperado, estricto) y lo que el código no cubre, en `NOT_IMPLEMENTED`; nunca se cambia el valor de referencia |
 | `tests/test_tension.py` | Capítulo D: D2 y D3 a mano, área neta declarada o `INCOMPLETE`, una sola comprobación para DSM y EWM |
 | `tests/test_shear.py` | G2.1 y G2.3 a mano, φ de 2.3.4 como mínimo de kv, V2 y V3 (análisis racional, φ = 0,80), h/t ≤ 200 |
 | `tests/test_web_crippling.py` | Tablas G5-2 y G5-3 contra una segunda transcripción, Pn a mano en las 16 filas, voladizo y tope de IOF, límites y declaración de los puntos |

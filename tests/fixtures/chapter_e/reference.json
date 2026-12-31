@@ -1,5 +1,5 @@
 {
-  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones E2 (p. 43), E3 (p. 44), E3.2 (p. 45) y E4 (p. 46). Solo LRFD.",
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones E2 (p. 43), E3 y E3.1 (p. 44), E3.2 (p. 45) y E4 (p. 46). Solo LRFD.",
   "units": {
     "force": "N",
     "length": "mm",
@@ -257,6 +257,81 @@
         "phi_Pne_N": "2678.9609375"
       },
       "note": "lambda_c = 4: columna muy esbelta; E2 no declara límite superior (E2-3)"
+    },
+    {
+      "id": "E3.1-01",
+      "provision": "E3.1",
+      "equations": [
+        "E2-1",
+        "E3.1-1"
+      ],
+      "pages": [
+        43,
+        44
+      ],
+      "inputs": {
+        "Ag_mm2": "699",
+        "Ae_mm2": "512.4",
+        "Fn_MPa": "241.7"
+      },
+      "expected": {
+        "Pne_N": "168948.3",
+        "Pnl_uncapped_N": "123847.08",
+        "Pnl_N": "123847.08",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "105270.018"
+      },
+      "note": "sección con pandeo local: Ae < Ag"
+    },
+    {
+      "id": "E3.1-02",
+      "provision": "E3.1",
+      "equations": [
+        "E2-1",
+        "E3.1-1"
+      ],
+      "pages": [
+        43,
+        44
+      ],
+      "inputs": {
+        "Ag_mm2": "545",
+        "Ae_mm2": "545",
+        "Fn_MPa": "230"
+      },
+      "expected": {
+        "Pne_N": "125350",
+        "Pnl_uncapped_N": "125350",
+        "Pnl_N": "125350",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "106547.5"
+      },
+      "note": "sección totalmente efectiva: Ae = Ag, Pnl = Pne exacto"
+    },
+    {
+      "id": "E3.1-03",
+      "provision": "E3.1",
+      "equations": [
+        "E2-1",
+        "E3.1-1"
+      ],
+      "pages": [
+        43,
+        44
+      ],
+      "inputs": {
+        "Ag_mm2": "545",
+        "Ae_mm2": "548",
+        "Fn_MPa": "230"
+      },
+      "expected": {
+        "Pne_N": "125350",
+        "Pnl_uncapped_N": "126040",
+        "Pnl_N": "125350",
+        "phi_c": "0.85",
+        "phi_Pnl_N": "106547.5"
+      },
+      "note": "Ae > Ag, dato artificial: solo comprueba el tope Pne"
     },
     {
       "id": "E3.2-01",

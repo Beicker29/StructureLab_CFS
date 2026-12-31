@@ -1,0 +1,2930 @@
+{
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones G2.1 y G2.3 (pp. 56-57), límite h/t de B4.1 (p. 25) y G5 con Tablas G5-2 y G5-3 (pp. 60-63). Solo LRFD.",
+  "units": {
+    "force": "N",
+    "length": "mm",
+    "stress": "MPa",
+    "moment": "N·mm",
+    "ratio": "1"
+  },
+  "cases": [
+    {
+      "id": "G2.1-01",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "Vcr_N": "786600"
+      },
+      "expected": {
+        "h_over_t": "95",
+        "Vy_N": "78660",
+        "lambda_v": "0.3162277660168379332",
+        "Vn_uncapped_N": "89301.797540208136235",
+        "Vn_N": "78660",
+        "phi_v": "0.9",
+        "phi_Vn_N": "70794"
+      },
+      "note": "Vcr = 10 Vy: tope Vy activo"
+    },
+    {
+      "id": "G2.1-02",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "Vcr_N": "224182"
+      },
+      "expected": {
+        "h_over_t": "95",
+        "Vy_N": "78660",
+        "lambda_v": "0.59234755662372393452",
+        "Vn_uncapped_N": "78660.05847931478242",
+        "Vn_N": "78660",
+        "phi_v": "0.9",
+        "phi_Vn_N": "70794"
+      },
+      "note": "justo antes del fin del tope: activo"
+    },
+    {
+      "id": "G2.1-03",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "Vcr_N": "224181"
+      },
+      "expected": {
+        "h_over_t": "95",
+        "Vy_N": "78660",
+        "lambda_v": "0.5923488777590923573",
+        "Vn_uncapped_N": "78660",
+        "Vn_N": "78660",
+        "phi_v": "0.9",
+        "phi_Vn_N": "70794"
+      },
+      "note": "fin exacto del tope: lambda_v² = 20/57, Vn = Vy"
+    },
+    {
+      "id": "G2.1-04",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "Vcr_N": "224180"
+      },
+      "expected": {
+        "h_over_t": "95",
+        "Vy_N": "78660",
+        "lambda_v": "0.59235019890330055546",
+        "Vn_uncapped_N": "78659.941520250453318",
+        "Vn_N": "78659.941520250453318",
+        "phi_v": "0.9",
+        "phi_Vn_N": "70793.947368225407987"
+      },
+      "note": "justo después del fin del tope: inactivo"
+    },
+    {
+      "id": "G2.1-05",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "Vcr_N": "212971.95"
+      },
+      "expected": {
+        "h_over_t": "95",
+        "Vy_N": "78660",
+        "lambda_v": "0.60773712546276396264",
+        "Vn_uncapped_N": "77976",
+        "Vn_N": "77976",
+        "phi_v": "0.9",
+        "phi_Vn_N": "70178.4"
+      },
+      "note": "Vcr 5 % por debajo del fin del tope: inactivo"
+    },
+    {
+      "id": "G2.1-06",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "Vcr_N": "78660"
+      },
+      "expected": {
+        "h_over_t": "95",
+        "Vy_N": "78660",
+        "lambda_v": "1",
+        "Vn_uncapped_N": "60122.292993630573248",
+        "Vn_N": "60122.292993630573248",
+        "phi_v": "0.9",
+        "phi_Vn_N": "54110.063694267515924"
+      },
+      "note": "lambda_v = 1: Vn = 1.2 Vy/1.57"
+    },
+    {
+      "id": "G2.1-07",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "240",
+        "t_mm": "1.5",
+        "Fy_MPa": "230",
+        "Vcr_N": "12420"
+      },
+      "expected": {
+        "h_over_t": "160",
+        "Vy_N": "49680",
+        "lambda_v": "2",
+        "Vn_uncapped_N": "18175.609756097560976",
+        "Vn_N": "18175.609756097560976",
+        "phi_v": "0.9",
+        "phi_Vn_N": "16358.048780487804878"
+      },
+      "note": "lambda_v = 2: G2.1 no declara límite de lambda_v"
+    },
+    {
+      "id": "G2.1-08",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "200",
+        "t_mm": "1",
+        "Fy_MPa": "380",
+        "Vcr_N": "4900"
+      },
+      "expected": {
+        "h_over_t": "200",
+        "Vy_N": "45600",
+        "lambda_v": "3.0505937862946603459",
+        "Vn_uncapped_N": "8679.5286805645474557",
+        "Vn_N": "8679.5286805645474557",
+        "phi_v": "0.9",
+        "phi_Vn_N": "7811.5758125080927101"
+      },
+      "note": "h/t = 200 exacto: válido"
+    },
+    {
+      "id": "G2.1-09",
+      "provision": "G2.1",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3"
+      ],
+      "pages": [
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "200.1",
+        "t_mm": "1",
+        "Fy_MPa": "380",
+        "Vcr_N": "4900"
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "h/t > 200: alma sin refuerzo fuera de B4.1(a) (p. 25)",
+        "h_over_t": "200.1",
+        "h_over_t_limit": "200"
+      },
+      "note": "h/t apenas mayor que 200: fuera de B4.1(a)"
+    },
+    {
+      "id": "G2.3-01",
+      "provision": "G2.3",
+      "equations": [
+        "G2.3-1",
+        "G2.3-2",
+        "G2.3-3"
+      ],
+      "pages": [
+        "xxxii",
+        "2-3",
+        57
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "t_mm": "2"
+      },
+      "expected": {
+        "kv": "5.34",
+        "Aw_mm2": "380",
+        "Fcr_MPa": "108.55933926789531044",
+        "Vcr_N": "41252.548921800217968"
+      },
+      "note": "C 200x60x20x2, R = 3: h = 200 - 2(3 + 2)"
+    },
+    {
+      "id": "G2.3-02",
+      "provision": "G2.3",
+      "equations": [
+        "G2.3-1",
+        "G2.3-2",
+        "G2.3-3"
+      ],
+      "pages": [
+        "xxxii",
+        "2-3",
+        57
+      ],
+      "inputs": {
+        "h_mm": "91",
+        "t_mm": "3"
+      },
+      "expected": {
+        "kv": "5.34",
+        "Aw_mm2": "273",
+        "Fcr_MPa": "1064.8149175262403805",
+        "Vcr_N": "290694.47248466362387"
+      },
+      "note": "alma robusta"
+    },
+    {
+      "id": "G2.3-03",
+      "provision": "G2.3",
+      "equations": [
+        "G2.3-1",
+        "G2.3-2",
+        "G2.3-3"
+      ],
+      "pages": [
+        "xxxii",
+        "2-3",
+        57
+      ],
+      "inputs": {
+        "h_mm": "242",
+        "t_mm": "1.5"
+      },
+      "expected": {
+        "kv": "5.34",
+        "Aw_mm2": "363",
+        "Fcr_MPa": "37.641436428671182769",
+        "Vcr_N": "13663.841423607639345"
+      },
+      "note": "alma esbelta"
+    },
+    {
+      "id": "G2-01",
+      "provision": "G2",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3",
+        "G2.3-1",
+        "G2.3-2",
+        "G2.3-3"
+      ],
+      "pages": [
+        "xxxii",
+        "2-3",
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "kv": "5.34",
+        "Aw_mm2": "380",
+        "Fcr_MPa": "108.55933926789531044",
+        "Vcr_N": "41252.548921800217968",
+        "h_over_t": "95",
+        "Vy_N": "78660",
+        "lambda_v": "1.380866129058115194",
+        "Vn_uncapped_N": "45231.353069884290286",
+        "Vn_N": "45231.353069884290286",
+        "phi_v": "0.9",
+        "phi_Vn_N": "40708.217762895861258"
+      },
+      "note": "Vcr del alma sola con kv = 5.34 y Vn"
+    },
+    {
+      "id": "G2-02",
+      "provision": "G2",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3",
+        "G2.3-1",
+        "G2.3-2",
+        "G2.3-3"
+      ],
+      "pages": [
+        "xxxii",
+        "2-3",
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "91",
+        "t_mm": "3",
+        "Fy_MPa": "230"
+      },
+      "expected": {
+        "kv": "5.34",
+        "Aw_mm2": "273",
+        "Fcr_MPa": "1064.8149175262403805",
+        "Vcr_N": "290694.47248466362387",
+        "h_over_t": "30.333333333333333333",
+        "Vy_N": "37674",
+        "lambda_v": "0.35999998263730462135",
+        "Vn_uncapped_N": "42098.872398183238404",
+        "Vn_N": "37674",
+        "phi_v": "0.9",
+        "phi_Vn_N": "33906.6"
+      },
+      "note": "alma robusta: tope Vy activo"
+    },
+    {
+      "id": "G2-03",
+      "provision": "G2",
+      "equations": [
+        "G2.1-1",
+        "G2.1-2",
+        "G2.1-3",
+        "G2.3-1",
+        "G2.3-2",
+        "G2.3-3"
+      ],
+      "pages": [
+        "xxxii",
+        "2-3",
+        25,
+        56,
+        57
+      ],
+      "inputs": {
+        "h_mm": "242",
+        "t_mm": "1.5",
+        "Fy_MPa": "380"
+      },
+      "expected": {
+        "kv": "5.34",
+        "Aw_mm2": "363",
+        "Fcr_MPa": "37.641436428671182769",
+        "Vcr_N": "13663.841423607639345",
+        "h_over_t": "161.33333333333333333",
+        "Vy_N": "82764",
+        "lambda_v": "2.461128725793756002",
+        "Vn_uncapped_N": "22305.459267886836711",
+        "Vn_N": "22305.459267886836711",
+        "phi_v": "0.9",
+        "phi_Vn_N": "20074.91334109815304"
+      },
+      "note": "alma esbelta"
+    },
+    {
+      "id": "G5-class-01",
+      "provision": "G5 (load case)",
+      "equations": [],
+      "pages": [
+        61
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "clear_opposite_mm": "285",
+        "edge_to_end_mm": "285"
+      },
+      "expected": {
+        "loading": "one-flange",
+        "position": "end",
+        "load_case": "EOF"
+      },
+      "note": "1.5h exacto en ambas distancias: one-flange (≥) y end (≤)"
+    },
+    {
+      "id": "G5-class-02",
+      "provision": "G5 (load case)",
+      "equations": [],
+      "pages": [
+        61
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "clear_opposite_mm": "284.9",
+        "edge_to_end_mm": "285"
+      },
+      "expected": {
+        "loading": "two-flange",
+        "position": "end",
+        "load_case": "ETF"
+      },
+      "note": "distancia libre apenas menor que 1.5h: two-flange, end"
+    },
+    {
+      "id": "G5-class-03",
+      "provision": "G5 (load case)",
+      "equations": [],
+      "pages": [
+        61
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "clear_opposite_mm": "285",
+        "edge_to_end_mm": "285.1"
+      },
+      "expected": {
+        "loading": "one-flange",
+        "position": "interior",
+        "load_case": "IOF"
+      },
+      "note": "distancia al extremo apenas mayor que 1.5h: one-flange, interior"
+    },
+    {
+      "id": "G5-class-04",
+      "provision": "G5 (load case)",
+      "equations": [],
+      "pages": [
+        61
+      ],
+      "inputs": {
+        "h_mm": "190",
+        "clear_opposite_mm": "150",
+        "edge_to_end_mm": "600"
+      },
+      "expected": {
+        "loading": "two-flange",
+        "position": "interior",
+        "load_case": "ITF"
+      },
+      "note": "two-flange, interior"
+    },
+    {
+      "id": "G5-01",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "18",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "230",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "8956.4636448129474721",
+        "phi_w": "0.85",
+        "phi_Pn_N": "7612.9940980910053513"
+      },
+      "note": "C, fastened, EOF: R/t = 9 exacto: válido"
+    },
+    {
+      "id": "G5-02",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "18.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "230.04",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "9.01",
+        "limit": "9"
+      },
+      "note": "C, fastened, EOF: R/t = 9 superado"
+    },
+    {
+      "id": "G5-03",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "15649.452040913387476",
+        "phi_w": "0.9",
+        "phi_Pn_N": "14084.506836822048728"
+      },
+      "note": "C, fastened, IOF: R/t = 5 exacto: válido"
+    },
+    {
+      "id": "G5-04",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214.04",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "5.01",
+        "limit": "5"
+      },
+      "note": "C, fastened, IOF: R/t = 5 superado"
+    },
+    {
+      "id": "G5-05",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ETF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "24",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "242",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "7.5",
+        "CR": "0.08",
+        "CN": "0.12",
+        "Ch": "0.048",
+        "Pn_N": "7359.7822741261450242",
+        "phi_w": "0.85",
+        "phi_Pn_N": "6255.8149330072232705"
+      },
+      "note": "C, fastened, ETF: R/t = 12 exacto: válido"
+    },
+    {
+      "id": "G5-06",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ETF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "24.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "242.04",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "12.01",
+        "limit": "12"
+      },
+      "note": "C, fastened, ETF: R/t = 12 superado"
+    },
+    {
+      "id": "G5-07",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "24",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "242",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "20",
+        "CR": "0.1",
+        "CN": "0.08",
+        "Ch": "0.031",
+        "Pn_N": "19709.725523281223642",
+        "phi_w": "0.85",
+        "phi_Pn_N": "16753.266694789040096"
+      },
+      "note": "C, fastened, ITF: R/t = 12 exacto: válido"
+    },
+    {
+      "id": "G5-08",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "24.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "242.04",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "12.01",
+        "limit": "12"
+      },
+      "note": "C, fastened, ITF: R/t = 12 superado"
+    },
+    {
+      "id": "G5-09",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "10608.012117448151652",
+        "phi_w": "0.8",
+        "phi_Pn_N": "8486.4096939585213214"
+      },
+      "note": "C, unfastened, EOF: R/t = 5 exacto: válido"
+    },
+    {
+      "id": "G5-10",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214.04",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "5.01",
+        "limit": "5"
+      },
+      "note": "C, unfastened, EOF: R/t = 5 superado"
+    },
+    {
+      "id": "G5-11",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "15649.452040913387476",
+        "phi_w": "0.9",
+        "phi_Pn_N": "14084.506836822048728"
+      },
+      "note": "C, unfastened, IOF: R/t = 5 exacto: válido"
+    },
+    {
+      "id": "G5-12",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214.04",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "5.01",
+        "limit": "5"
+      },
+      "note": "C, unfastened, IOF: R/t = 5 superado"
+    },
+    {
+      "id": "G5-13",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "ETF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "6",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "206",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.32",
+        "CN": "0.05",
+        "Ch": "0.04",
+        "Pn_N": "6603.9564575614684503",
+        "phi_w": "0.9",
+        "phi_Pn_N": "5943.5608118053216053"
+      },
+      "note": "C, unfastened, ETF: R/t = 3 exacto: válido"
+    },
+    {
+      "id": "G5-14",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "ETF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "6.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "206.04",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "3.01",
+        "limit": "3"
+      },
+      "note": "C, unfastened, ETF: R/t = 3 superado"
+    },
+    {
+      "id": "G5-15",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "6",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "206",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "24",
+        "CR": "0.52",
+        "CN": "0.15",
+        "Ch": "0.001",
+        "Pn_N": "6713.3463004602321721",
+        "phi_w": "0.8",
+        "phi_Pn_N": "5370.6770403681857377"
+      },
+      "note": "C, unfastened, ITF: R/t = 3 exacto: válido"
+    },
+    {
+      "id": "G5-16",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "6.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "206.04",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "3.01",
+        "limit": "3"
+      },
+      "note": "C, unfastened, ITF: R/t = 3 superado"
+    },
+    {
+      "id": "G5-17",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "18",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "230",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "8956.4636448129474721",
+        "phi_w": "0.85",
+        "phi_Pn_N": "7612.9940980910053513"
+      },
+      "note": "Z, fastened, EOF: R/t = 9 exacto: válido"
+    },
+    {
+      "id": "G5-18",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "18.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "230.04",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "9.01",
+        "limit": "9"
+      },
+      "note": "Z, fastened, EOF: R/t = 9 superado"
+    },
+    {
+      "id": "G5-19",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "11",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "216",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "14840.65691381202577",
+        "phi_w": "0.9",
+        "phi_Pn_N": "13356.591222430823193"
+      },
+      "note": "Z, fastened, IOF: R/t = 5.5 exacto: válido"
+    },
+    {
+      "id": "G5-20",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "11.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "216.04",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "5.51",
+        "limit": "5.5"
+      },
+      "note": "Z, fastened, IOF: R/t = 5.5 superado"
+    },
+    {
+      "id": "G5-21",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "ETF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "24",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "242",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "9",
+        "CR": "0.05",
+        "CN": "0.16",
+        "Ch": "0.052",
+        "Pn_N": "10793.745048649642866",
+        "phi_w": "0.85",
+        "phi_Pn_N": "9174.6832913521964358"
+      },
+      "note": "Z, fastened, ETF: R/t = 12 exacto: válido"
+    },
+    {
+      "id": "G5-22",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "ETF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "24.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "242.04",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "12.01",
+        "limit": "12"
+      },
+      "note": "Z, fastened, ETF: R/t = 12 superado"
+    },
+    {
+      "id": "G5-23",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "24",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "242",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "24",
+        "CR": "0.07",
+        "CN": "0.07",
+        "Ch": "0.04",
+        "Pn_N": "22884.178536411516964",
+        "phi_w": "0.8",
+        "phi_Pn_N": "18307.342829129213571"
+      },
+      "note": "Z, fastened, ITF: R/t = 12 exacto: válido"
+    },
+    {
+      "id": "G5-24",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "24.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "242.04",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "12.01",
+        "limit": "12"
+      },
+      "note": "Z, fastened, ITF: R/t = 12 superado"
+    },
+    {
+      "id": "G5-25",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "5",
+        "CR": "0.09",
+        "CN": "0.02",
+        "Ch": "0.001",
+        "Pn_N": "6229.5162584631013803",
+        "phi_w": "0.85",
+        "phi_Pn_N": "5295.0888196936361732"
+      },
+      "note": "Z, unfastened, EOF: R/t = 5 exacto: válido"
+    },
+    {
+      "id": "G5-26",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214.04",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "5.01",
+        "limit": "5"
+      },
+      "note": "Z, unfastened, EOF: R/t = 5 superado"
+    },
+    {
+      "id": "G5-27",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "15649.452040913387476",
+        "phi_w": "0.9",
+        "phi_Pn_N": "14084.506836822048728"
+      },
+      "note": "Z, unfastened, IOF: R/t = 5 exacto: válido"
+    },
+    {
+      "id": "G5-28",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "10.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "214.04",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "5.01",
+        "limit": "5"
+      },
+      "note": "Z, unfastened, IOF: R/t = 5 superado"
+    },
+    {
+      "id": "G5-29",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "ETF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "6",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "206",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.32",
+        "CN": "0.05",
+        "Ch": "0.04",
+        "Pn_N": "6603.9564575614684503",
+        "phi_w": "0.9",
+        "phi_Pn_N": "5943.5608118053216053"
+      },
+      "note": "Z, unfastened, ETF: R/t = 3 exacto: válido"
+    },
+    {
+      "id": "G5-30",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "ETF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "6.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "206.04",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "3.01",
+        "limit": "3"
+      },
+      "note": "Z, unfastened, ETF: R/t = 3 superado"
+    },
+    {
+      "id": "G5-31",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "6",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "206",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "24",
+        "CR": "0.52",
+        "CN": "0.15",
+        "Ch": "0.001",
+        "Pn_N": "6713.3463004602321721",
+        "phi_w": "0.8",
+        "phi_Pn_N": "5370.6770403681857377"
+      },
+      "note": "Z, unfastened, ITF: R/t = 3 exacto: válido"
+    },
+    {
+      "id": "G5-32",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "6.02",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "206.04",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "R/t mayor que el de la fila: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "3.01",
+        "limit": "3"
+      },
+      "note": "Z, unfastened, ITF: R/t = 3 superado"
+    },
+    {
+      "id": "G5-33",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "12794.396615073042753",
+        "phi_w": "0.8",
+        "phi_Pn_N": "10235.517292058434202"
+      },
+      "note": "C típica, R/t = 1.5"
+    },
+    {
+      "id": "G5-34",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "242",
+        "t_mm": "1.5",
+        "Fy_MPa": "380",
+        "R_mm": "2.5",
+        "N_mm": "75",
+        "theta_deg": "90",
+        "d_mm": "250",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "7262.8364082100762968",
+        "phi_w": "0.85",
+        "phi_Pn_N": "6173.4109469785648523"
+      },
+      "note": "Z típica"
+    },
+    {
+      "id": "G5-35",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "IOF",
+        "h_mm": "91",
+        "t_mm": "3",
+        "Fy_MPa": "230",
+        "R_mm": "1.5",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "100",
+        "edge_to_end_mm": "900",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "33462.107275895031459",
+        "phi_w": "0.9",
+        "phi_Pn_N": "30115.896548305528313"
+      },
+      "note": "alma robusta"
+    },
+    {
+      "id": "G5-36",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "192.8",
+        "t_mm": "1.6",
+        "Fy_MPa": "300",
+        "R_mm": "2",
+        "N_mm": "60",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "900",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "12262.952637082066607",
+        "phi_w": "0.9",
+        "phi_Pn_N": "11036.657373373859947"
+      },
+      "note": "h/t = 120.5"
+    },
+    {
+      "id": "G5-37",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "200",
+        "t_mm": "1",
+        "Fy_MPa": "380",
+        "R_mm": "2",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "206",
+        "edge_to_end_mm": "900",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "5694.8156722451066134",
+        "phi_w": "0.9",
+        "phi_Pn_N": "5125.3341050205959521"
+      },
+      "note": "h/t = 200 exacto: válido"
+    },
+    {
+      "id": "G5-38",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "200.1",
+        "t_mm": "1",
+        "Fy_MPa": "380",
+        "R_mm": "2",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "206.1",
+        "edge_to_end_mm": "900",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "h/t > 200: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "200.1",
+        "limit": "200"
+      },
+      "note": "h/t > 200"
+    },
+    {
+      "id": "G5-39",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "1.2",
+        "Fy_MPa": "345",
+        "R_mm": "2",
+        "N_mm": "252",
+        "theta_deg": "90",
+        "d_mm": "196.4",
+        "edge_to_end_mm": "900",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "12022.352692452995963",
+        "phi_w": "0.9",
+        "phi_Pn_N": "10820.117423207696366"
+      },
+      "note": "N/t = 210 exacto: válido"
+    },
+    {
+      "id": "G5-40",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "190",
+        "t_mm": "1.2",
+        "Fy_MPa": "345",
+        "R_mm": "2",
+        "N_mm": "252.1",
+        "theta_deg": "90",
+        "d_mm": "196.4",
+        "edge_to_end_mm": "900",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "N/t > 210: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "210.08333333333333333",
+        "limit": "210"
+      },
+      "note": "N/t > 210"
+    },
+    {
+      "id": "G5-41",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "90",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "180",
+        "theta_deg": "90",
+        "d_mm": "100",
+        "edge_to_end_mm": "900",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "13",
+        "CR": "0.23",
+        "CN": "0.14",
+        "Ch": "0.01",
+        "Pn_N": "27989.11712580887192",
+        "phi_w": "0.9",
+        "phi_Pn_N": "25190.205413227984728"
+      },
+      "note": "N/h = 2.0 exacto: válido"
+    },
+    {
+      "id": "G5-42",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "IOF",
+        "h_mm": "90",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "180.1",
+        "theta_deg": "90",
+        "d_mm": "100",
+        "edge_to_end_mm": "900",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "N/h > 2.0: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "2.0011111111111111111",
+        "limit": "2"
+      },
+      "note": "N/h > 2.0"
+    },
+    {
+      "id": "G5-43",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "19",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "7653.9872349975500509",
+        "phi_w": "0.8",
+        "phi_Pn_N": "6123.1897879980400407"
+      },
+      "note": "N = 19 mm exacto: válido"
+    },
+    {
+      "id": "G5-44",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "18.9",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "N < 19 mm: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "18.9",
+        "limit": "19"
+      },
+      "note": "N < 19 mm"
+    },
+    {
+      "id": "G5-45",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "80",
+        "d_mm": "200",
+        "edge_to_end_mm": "0",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "theta != 90°: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "80",
+        "limit": "90"
+      },
+      "note": "θ = 80°: la Tabla G5-3 exige θ = 90°"
+    },
+    {
+      "id": "G5-46",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "475",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "20",
+        "CR": "0.1",
+        "CN": "0.08",
+        "Ch": "0.031",
+        "Pn_N": "26462.75382466537838",
+        "phi_w": "0.85",
+        "phi_Pn_N": "22493.340750965571623"
+      },
+      "note": "distancia al extremo 2.5h exacta: válido"
+    },
+    {
+      "id": "G5-47",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "474.9",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "distancia al extremo menor que la exigida a ITF: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "474.9",
+        "limit": "475"
+      },
+      "note": "interior (> 1.5h) pero < 2.5h"
+    },
+    {
+      "id": "G5-48",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "400",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "distancia al extremo menor que la exigida a ITF: fuera de la Table G5-3 (G5, pp. 60-63)",
+        "value": "400",
+        "limit": "475"
+      },
+      "note": "Z, interior (> 1.5h) pero < 2.5h"
+    },
+    {
+      "id": "G5-49",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "ITF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "286",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "24",
+        "CR": "0.52",
+        "CN": "0.15",
+        "Ch": "0.001",
+        "Pn_N": "24541.905609115953469",
+        "phi_w": "0.8",
+        "phi_Pn_N": "19633.524487292762775"
+      },
+      "note": "sin sujetar basta 1.5h: válido (1.505h)"
+    },
+    {
+      "id": "G5-50",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "100",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "110",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "20",
+        "CR": "0.1",
+        "CN": "0.08",
+        "Ch": "0.031",
+        "Pn_N": "26474.937818847111037",
+        "phi_w": "0.85",
+        "phi_Pn_N": "22503.697146020044381"
+      },
+      "note": "d = 110 mm exacto: válido"
+    },
+    {
+      "id": "G5-51",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "99.9",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "109.9",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "d < 110 mm: fuera de la Table G5-2 (G5, pp. 60-63)",
+        "value": "109.9",
+        "limit": "110"
+      },
+      "note": "d < 110 mm"
+    },
+    {
+      "id": "G5-52",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "102",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "112",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "20",
+        "CR": "0.1",
+        "CN": "0.08",
+        "Ch": "0.031",
+        "Pn_N": "26400.97930075535668",
+        "phi_w": "0.85",
+        "phi_Pn_N": "22440.832405642053178"
+      },
+      "note": "d = 112 mm: ≥ 110 mm pero < 4.5 in. (114.3 mm)"
+    },
+    {
+      "id": "G5-53",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "ITF",
+        "h_mm": "90",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "100",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "24",
+        "CR": "0.07",
+        "CN": "0.07",
+        "Ch": "0.04",
+        "Pn_N": "29909.826324156458767",
+        "phi_w": "0.8",
+        "phi_Pn_N": "23927.861059325167014"
+      },
+      "note": "la Tabla G5-3 no limita d: válido"
+    },
+    {
+      "id": "G5-54",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "ITF",
+        "h_mm": "90",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "100",
+        "edge_to_end_mm": "600",
+        "overhang_Lo_mm": null
+      },
+      "expected": {
+        "C": "24",
+        "CR": "0.52",
+        "CN": "0.15",
+        "Ch": "0.001",
+        "Pn_N": "20905.980667804351437",
+        "phi_w": "0.8",
+        "phi_Pn_N": "16724.78453424348115"
+      },
+      "note": "sin sujetar no se limita d: válido"
+    },
+    {
+      "id": "G5-55",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "200",
+        "overhang_Lo_mm": "200"
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "12794.396615073042753",
+        "phi_w": "0.8",
+        "Lo_over_h": "1.0526315789473684211",
+        "alpha_within_limits": true,
+        "alpha_equation": "1.1757491589708129157",
+        "alpha": "1.1757491589708129157",
+        "Pn_IOF_N": "23143.990537549912556",
+        "Pnc_N": "15043.001059711145608",
+        "interior_cap_active": false,
+        "phi_Pnc_N": "12034.400847768916486"
+      },
+      "note": "voladizo: α > 1, tope inactivo"
+    },
+    {
+      "id": "G5-56",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "95",
+        "overhang_Lo_mm": "95"
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "12794.396615073042753",
+        "phi_w": "0.8",
+        "Lo_over_h": "0.5",
+        "alpha_within_limits": true,
+        "alpha_equation": "0.9688465905056406387",
+        "alpha": "1",
+        "Pn_IOF_N": "23143.990537549912556",
+        "Pnc_N": "12794.396615073042753",
+        "interior_cap_active": false,
+        "phi_Pnc_N": "10235.517292058434202"
+      },
+      "note": "Lo/h = 0.5 exacto: piso α = 1.0"
+    },
+    {
+      "id": "G5-57",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "95",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "105",
+        "edge_to_end_mm": "47.5",
+        "overhang_Lo_mm": "47.5"
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "10843.528651730181866",
+        "phi_w": "0.85",
+        "Lo_over_h": "0.5",
+        "alpha_within_limits": true,
+        "alpha_equation": "1.5381688137924603955",
+        "alpha": "1.5381688137924603955",
+        "Pn_IOF_N": "20397.143838444572612",
+        "Pnc_N": "16679.17760355637124",
+        "interior_cap_active": false,
+        "phi_Pnc_N": "14177.300963022915554"
+      },
+      "note": "Lo/h = 0.5 exacto con α > 1"
+    },
+    {
+      "id": "G5-58",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "95",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "105",
+        "edge_to_end_mm": "47.4",
+        "overhang_Lo_mm": "47.4"
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "10843.528651730181866",
+        "phi_w": "0.85",
+        "Lo_over_h": "0.49894736842105263158",
+        "alpha_within_limits": false,
+        "alpha_equation": "1.5373262121247124385",
+        "alpha": "1",
+        "Pn_IOF_N": "20397.143838444572612",
+        "Pnc_N": "10843.528651730181866",
+        "interior_cap_active": false,
+        "phi_Pnc_N": "9216.9993539706545858"
+      },
+      "note": "Lo/h < 0.5: α = 1"
+    },
+    {
+      "id": "G5-59",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "95",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "105",
+        "edge_to_end_mm": "142.5",
+        "overhang_Lo_mm": "142.5"
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "10843.528651730181866",
+        "phi_w": "0.85",
+        "Lo_over_h": "1.5",
+        "alpha_within_limits": true,
+        "alpha_equation": "2.0467063079476463544",
+        "alpha": "2.0467063079476463544",
+        "Pn_IOF_N": "20397.143838444572612",
+        "Pnc_N": "20397.143838444572612",
+        "interior_cap_active": true,
+        "phi_Pnc_N": "17337.57226267788672"
+      },
+      "note": "Lo/h = 1.5 exacto"
+    },
+    {
+      "id": "G5-60",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "95",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "50",
+        "theta_deg": "90",
+        "d_mm": "105",
+        "edge_to_end_mm": "142.6",
+        "overhang_Lo_mm": "142.6"
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "10843.528651730181866",
+        "phi_w": "0.85",
+        "Lo_over_h": "1.5010526315789473684",
+        "alpha_within_limits": false,
+        "alpha_equation": "2.0470796451586273285",
+        "alpha": "1",
+        "Pn_IOF_N": "20397.143838444572612",
+        "Pnc_N": "10843.528651730181866",
+        "interior_cap_active": false,
+        "phi_Pnc_N": "9216.9993539706545858"
+      },
+      "note": "Lo/h > 1.5: α = 1 (por p. 61 ya sería interior)"
+    },
+    {
+      "id": "G5-61",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "190",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "100",
+        "theta_deg": "90",
+        "d_mm": "200",
+        "edge_to_end_mm": "190",
+        "overhang_Lo_mm": "190"
+      },
+      "expected": {
+        "C": "5",
+        "CR": "0.09",
+        "CN": "0.02",
+        "Ch": "0.001",
+        "Pn_N": "6939.3780176923099028",
+        "phi_w": "0.85",
+        "Lo_over_h": "1",
+        "alpha_within_limits": true,
+        "alpha_equation": "1.1601731601731601732",
+        "alpha": "1.1601731601731601732",
+        "Pn_IOF_N": "23143.990537549912556",
+        "Pnc_N": "8050.8801244222469868",
+        "interior_cap_active": false,
+        "phi_Pnc_N": "6843.2481057589099388"
+      },
+      "note": "Z con voladizo Lo/h = 1"
+    },
+    {
+      "id": "G5-62",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "100",
+        "t_mm": "2",
+        "Fy_MPa": "345",
+        "R_mm": "3",
+        "N_mm": "200",
+        "theta_deg": "90",
+        "d_mm": "110",
+        "edge_to_end_mm": "150",
+        "overhang_Lo_mm": "150"
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "17670.258735153994589",
+        "phi_w": "0.85",
+        "Lo_over_h": "1.5",
+        "alpha_within_limits": true,
+        "alpha_equation": "1.9853051187092169637",
+        "alpha": "1.9853051187092169637",
+        "Pn_IOF_N": "28740.594115979745795",
+        "Pnc_N": "28740.594115979745795",
+        "interior_cap_active": true,
+        "phi_Pnc_N": "24429.504998582783926"
+      },
+      "note": "N/t = 100: tope Pnc = Pn(IOF) activo"
+    },
+    {
+      "id": "G5-63",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-2",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        62
+      ],
+      "inputs": {
+        "shape": "C",
+        "support": "fastened",
+        "load_case": "EOF",
+        "h_mm": "231",
+        "t_mm": "1.5",
+        "Fy_MPa": "345",
+        "R_mm": "2.5",
+        "N_mm": "75",
+        "theta_deg": "90",
+        "d_mm": "239",
+        "edge_to_end_mm": "346.5",
+        "overhang_Lo_mm": "346.5"
+      },
+      "expected": {
+        "C": "4",
+        "CR": "0.14",
+        "CN": "0.35",
+        "Ch": "0.02",
+        "Pn_N": "6645.5187526664528253",
+        "phi_w": "0.85",
+        "Lo_over_h": "1.5",
+        "alpha_within_limits": true,
+        "alpha_equation": "0.88314284640089722586",
+        "alpha": "1",
+        "Pn_IOF_N": "12366.378061511078439",
+        "Pnc_N": "6645.5187526664528253",
+        "interior_cap_active": false,
+        "phi_Pnc_N": "5648.6909397664849015"
+      },
+      "note": "h/t = 154 exacto: piso α = 1.0"
+    },
+    {
+      "id": "G5-64",
+      "provision": "G5",
+      "equations": [
+        "G5-1",
+        "Table G5-3",
+        "G5-2",
+        "G5-3"
+      ],
+      "pages": [
+        60,
+        61,
+        63
+      ],
+      "inputs": {
+        "shape": "Z",
+        "support": "unfastened",
+        "load_case": "EOF",
+        "h_mm": "231.3",
+        "t_mm": "1.5",
+        "Fy_MPa": "345",
+        "R_mm": "2.5",
+        "N_mm": "75",
+        "theta_deg": "90",
+        "d_mm": "239.3",
+        "edge_to_end_mm": "300",
+        "overhang_Lo_mm": "300"
+      },
+      "expected": {
+        "C": "5",
+        "CR": "0.09",
+        "CN": "0.02",
+        "Ch": "0.001",
+        "Pn_N": "3866.7852473620691564",
+        "phi_w": "0.85",
+        "Lo_over_h": "1.2970168612191958495",
+        "alpha_within_limits": false,
+        "alpha_equation": "0.84947319147738205054",
+        "alpha": "1",
+        "Pn_IOF_N": "12365.240735220392176",
+        "Pnc_N": "3866.7852473620691564",
+        "interior_cap_active": false,
+        "phi_Pnc_N": "3286.7674602577587829"
+      },
+      "note": "h/t > 154: α = 1"
+    }
+  ]
+}

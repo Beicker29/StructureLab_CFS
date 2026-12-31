@@ -12,7 +12,7 @@ efectivo están en [chapter-appendix-1.md](chapter-appendix-1.md).
 | Validación A3.1.1 del material | `materials.py` |
 
 **Estado:** implementado (2026-11-03).
-**Oráculo:** E2, E3.2 y E4 en verde, 35 casos (`tests/oracles/chapter_e.py`, DC-10). **Pendiente:** los ejemplos DSM del Manual.
+**Oráculo:** E2, E3.1, E3.2 y E4 en verde, 38 casos (`tests/oracles/chapter_e.py`, DC-10). **Pendiente:** los ejemplos DSM del Manual.
 **EWM (E3.1):** implementado en M7. E2 y E4 son comunes a los dos métodos.
 
 ## Base normativa (transcrita de las imágenes de las páginas)

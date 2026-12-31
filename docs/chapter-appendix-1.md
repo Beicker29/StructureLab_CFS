@@ -12,7 +12,7 @@ Resistencia con pandeo local de la C y la Z con labio por el Método del Ancho E
 | Límites de la Tabla B4.1-1, columna EWM | `domain/applicability.py` |
 
 **Estado:** implementado (2026-12-30).
-**Pendiente:** oráculo del Apéndice 1, en espera (DC-10).
+**Oráculo:** 67 casos del Apéndice 1 (`tests/oracles/appendix_1.py`), 3 de E3.1 y 14 de F2.1 y F3.1 (DC-10). Diferencias, abajo.
 
 ## Base normativa (transcrita de las imágenes de las páginas)
 
@@ -40,7 +40,7 @@ Resistencia con pandeo local de la C y la Z con labio por el Método del Ancho E
 | M7-5 | **Desplazamiento del centroide en compresión:** se reporta y no se añade P·e |
 | M7-6 | **Errata probable en 1.3** (p. 1-13): remite a la "Section 1.1.1", que es de elementos con agujeros. Se usa 1.1(a) |
 
-Fuera de los límites (R/t > 10, D/w > 0,8, θ fuera de 40° a 140°): `OUT_OF_METHOD_SCOPE`.
+Fuera de los límites (R/t > 10; con w/t > 0,328·S, también D/w > 0,8 o θ fuera de 40° a 140°, OR-1): `OUT_OF_METHOD_SCOPE`.
 
 **Efecto de M7-1.** Con `method: EWM` o `both`, todo caso con M2 ≠ 0 queda `INCOMPLETE`, también en H1 y en H2 de las alas. Si el
 miembro tiene M2, usar `DSM`.
@@ -54,7 +54,25 @@ miembro tiene M2, usar `DSM`.
 4. **Alma:** si b1 + b2 alcanza la altura comprimida, es totalmente efectiva.
 5. **Punto de partida:** A e Ix brutas de la sección (catálogo o geometría, DC-7). Una sección totalmente efectiva da las propiedades brutas.
 
-## Verificación (sin oráculo)
+## Comparación con el oráculo (2026-12-30)
+
+Los valores calculados coinciden (10⁻¹²), incluidas 12 secciones C y Z completas: anchos efectivos, eje neutro, Ae, Sec, Set y resistencias.
+Los casos que no coinciden están declarados en `DIFFERENCES` de `tests/test_oracles.py`:
+
+| Caso | Oráculo | Repo | Alcance |
+| --- | --- | --- | --- |
+| section-08, section-12 | Eje neutro convergido a 10⁻⁴² mm | Convergido a 10⁻¹² de H | Valores intermedios del alma difieren 2·10⁻¹²; la resistencia coincide |
+
+**OR-1 (aprobada por el usuario el 2026-12-30).** El oráculo mostró (caso 1.3-04) que el repo exigía siempre D/w ≤ 0,8 y 40° ≤ θ ≤ 140°. Esos
+límites son de la Tabla 1.3-1 (p. 1-13), que solo hace falta si w/t > 0,328·S; con w/t menor, b = w (Ec. 1.3-1, p. 1-12). Ahora se comprueban solo
+en ese caso. Ningún perfil del catálogo cambia.
+
+**Lecturas del revisor en puntos ambiguos,** iguales a las del repo: ρ sin tope escrito en 1.1(a); f = Fn en la fibra extrema del ala; Sec y Set
+con la misma sección efectiva; 1.1(a) donde 1.3 cita 1.1.1 (M7-6).
+
+**Casos del oráculo sin código:** labio con tracción (Ecs. 1.2.2-4 a -7), 12 casos. No ocurre en flexión sobre x.
+
+## Otra verificación
 
 **Contraste externo.** El Manual AISI 2013 (S100-12) y Yu (S100-16) usan las mismas ecuaciones; solo cambia E (0,2 %).
 
@@ -80,5 +98,4 @@ estados y decisiones M7-1 a M7-5.
 
 ## Pendiente
 
-- Oráculo del Apéndice 1 (DC-10).
 - Flexión sobre y por EWM (M7-1): requiere un análisis racional aprobado.

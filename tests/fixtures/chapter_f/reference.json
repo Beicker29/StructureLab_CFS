@@ -1,5 +1,5 @@
 {
-  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones F2 (p. 48), F2.1 solo My (pp. 48-49), F2.2 (pp. 50-51), F3.2 (p. 52) y F4 (pp. 54-55). Solo LRFD.",
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones F2 (p. 48), F2.1 (pp. 48-49), F2.2 (pp. 50-51), F3.1 (p. 51), F3.2 (p. 52) y F4 (pp. 54-55). Solo LRFD.",
   "units": {
     "force": "N",
     "length": "mm",
@@ -159,6 +159,378 @@
         "My_Nmm": "753963"
       },
       "note": "módulo pequeño, eje débil"
+    },
+    {
+      "id": "F2.1-Mne-01",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-3"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "42000",
+        "Sf_mm3": "42000",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "1500"
+      },
+      "expected": {
+        "Fn_MPa": "345",
+        "My_Nmm": "14490000",
+        "Mne_uncapped_Nmm": "14490000",
+        "Mne_Nmm": "14490000",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "13041000"
+      },
+      "note": "Fcre > 2.78 Fy: Fn = Fy y Mne = My"
+    },
+    {
+      "id": "F2.1-Mne-02",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-3"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "42000",
+        "Sf_mm3": "42000",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "959.1"
+      },
+      "expected": {
+        "Fn_MPa": "345",
+        "My_Nmm": "14490000",
+        "Mne_uncapped_Nmm": "14490000",
+        "Mne_Nmm": "14490000",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "13041000"
+      },
+      "note": "Fcre = 2.78 Fy exacto: el signo >= asigna F2.1-3"
+    },
+    {
+      "id": "F2.1-Mne-03",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-4"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "42000",
+        "Sf_mm3": "42000",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "959.09"
+      },
+      "expected": {
+        "Fn_MPa": "345.03024278801317453",
+        "My_Nmm": "14490000",
+        "Mne_uncapped_Nmm": "14491270.19709655333",
+        "Mne_Nmm": "14490000",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "13041000"
+      },
+      "note": "justo por debajo de 2.78 Fy: F2.1-4 da Fn = 1.00009 Fy y rige el tope My"
+    },
+    {
+      "id": "F2.1-Mne-04",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-4"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "42000",
+        "Sf_mm3": "42000",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "600"
+      },
+      "expected": {
+        "Fn_MPa": "322.10648148148148148",
+        "My_Nmm": "14490000",
+        "Mne_uncapped_Nmm": "13528472.222222222222",
+        "Mne_Nmm": "13528472.222222222222",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "12175625"
+      },
+      "note": "zona inelástica (F2.1-4)"
+    },
+    {
+      "id": "F2.1-Mne-05",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-4"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "80800",
+        "Sf_mm3": "80800",
+        "Fy_MPa": "230",
+        "Fcre_MPa": "310"
+      },
+      "expected": {
+        "Fn_MPa": "202.88729589804858622",
+        "My_Nmm": "18584000",
+        "Mne_uncapped_Nmm": "16393293.508562325767",
+        "Mne_Nmm": "16393293.508562325767",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "14753964.15770609319"
+      },
+      "note": "zona inelástica, Fy bajo (F2.1-4)"
+    },
+    {
+      "id": "F2.1-Mne-06",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-4"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "42000",
+        "Sf_mm3": "42000",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "193.21"
+      },
+      "expected": {
+        "Fn_MPa": "193.19767207816480628",
+        "My_Nmm": "14490000",
+        "Mne_uncapped_Nmm": "8114302.2272829218639",
+        "Mne_Nmm": "8114302.2272829218639",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "7302872.0045546296776"
+      },
+      "note": "justo por encima de 0.56 Fy (F2.1-4)"
+    },
+    {
+      "id": "F2.1-Mne-07",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-5"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "42000",
+        "Sf_mm3": "42000",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "193.2"
+      },
+      "expected": {
+        "Fn_MPa": "193.2",
+        "My_Nmm": "14490000",
+        "Mne_uncapped_Nmm": "8114400",
+        "Mne_Nmm": "8114400",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "7302960"
+      },
+      "note": "Fcre = 0.56 Fy exacto: el signo <= asigna F2.1-5"
+    },
+    {
+      "id": "F2.1-Mne-08",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-5"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "42000",
+        "Sf_mm3": "42000",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "120"
+      },
+      "expected": {
+        "Fn_MPa": "120",
+        "My_Nmm": "14490000",
+        "Mne_uncapped_Nmm": "5040000",
+        "Mne_Nmm": "5040000",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "4536000"
+      },
+      "note": "pandeo elástico: Fn = Fcre (F2.1-5)"
+    },
+    {
+      "id": "F2.1-Mne-09",
+      "provision": "F2.1 (Mne)",
+      "equations": [
+        "F2.1-1",
+        "F2.1-2",
+        "F2.1-4"
+      ],
+      "pages": [
+        48,
+        49
+      ],
+      "inputs": {
+        "Sfc_mm3": "19400",
+        "Sf_mm3": "7650",
+        "Fy_MPa": "345",
+        "Fcre_MPa": "600"
+      },
+      "expected": {
+        "Fn_MPa": "322.10648148148148148",
+        "My_Nmm": "2639250",
+        "Mne_uncapped_Nmm": "6248865.7407407407407",
+        "Mne_Nmm": "2639250",
+        "phi_b": "0.9",
+        "phi_Mne_Nmm": "2375325"
+      },
+      "note": "Sfc > Sf (primera fluencia en tracción): rige el tope My"
+    },
+    {
+      "id": "F3.1-01",
+      "provision": "F3.1",
+      "equations": [
+        "F3.1-1"
+      ],
+      "pages": [
+        51
+      ],
+      "inputs": {
+        "Sec_mm3": "36500",
+        "Set_mm3": "42100",
+        "Fn_MPa": "345",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "Sec_Fn_Nmm": "12592500",
+        "Set_Fy_Nmm": "14524500",
+        "Mnl_Nmm": "12592500",
+        "phi_b": "0.9",
+        "phi_Mnl_Nmm": "11333250"
+      },
+      "note": "eje neutro desplazado hacia la tracción: tope inactivo"
+    },
+    {
+      "id": "F3.1-02",
+      "provision": "F3.1",
+      "equations": [
+        "F3.1-1"
+      ],
+      "pages": [
+        51
+      ],
+      "inputs": {
+        "Sec_mm3": "38200",
+        "Set_mm3": "42600",
+        "Fn_MPa": "268.3",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "Sec_Fn_Nmm": "10249060",
+        "Set_Fy_Nmm": "14697000",
+        "Mnl_Nmm": "10249060",
+        "phi_b": "0.9",
+        "phi_Mnl_Nmm": "9224154"
+      },
+      "note": "Fn < Fy: tope inactivo"
+    },
+    {
+      "id": "F3.1-03",
+      "provision": "F3.1",
+      "equations": [
+        "F3.1-1"
+      ],
+      "pages": [
+        51
+      ],
+      "inputs": {
+        "Sec_mm3": "42000",
+        "Set_mm3": "42000",
+        "Fn_MPa": "345",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "Sec_Fn_Nmm": "14490000",
+        "Set_Fy_Nmm": "14490000",
+        "Mnl_Nmm": "14490000",
+        "phi_b": "0.9",
+        "phi_Mnl_Nmm": "13041000"
+      },
+      "note": "totalmente efectiva con Fn = Fy: igualdad exacta"
+    },
+    {
+      "id": "F3.1-04",
+      "provision": "F3.1",
+      "equations": [
+        "F3.1-1"
+      ],
+      "pages": [
+        51
+      ],
+      "inputs": {
+        "Sec_mm3": "42000",
+        "Set_mm3": "36500",
+        "Fn_MPa": "345",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "Sec_Fn_Nmm": "14490000",
+        "Set_Fy_Nmm": "12592500",
+        "Mnl_Nmm": "12592500",
+        "phi_b": "0.9",
+        "phi_Mnl_Nmm": "11333250"
+      },
+      "note": "Set < Sec con Fn = Fy: rige el tope Set Fy"
+    },
+    {
+      "id": "F3.1-05",
+      "provision": "F3.1",
+      "equations": [
+        "F3.1-1"
+      ],
+      "pages": [
+        51
+      ],
+      "inputs": {
+        "Sec_mm3": "42000",
+        "Set_mm3": "36500",
+        "Fn_MPa": "290",
+        "Fy_MPa": "345"
+      },
+      "expected": {
+        "Sec_Fn_Nmm": "12180000",
+        "Set_Fy_Nmm": "12592500",
+        "Mnl_Nmm": "12180000",
+        "phi_b": "0.9",
+        "phi_Mnl_Nmm": "10962000"
+      },
+      "note": "Set < Sec con Fn < Fy: tope inactivo"
     },
     {
       "id": "F2.2-01",

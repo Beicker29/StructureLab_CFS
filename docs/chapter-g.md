@@ -8,7 +8,7 @@
 | Límites | `domain/applicability.py` (cortante), `domain/web_crippling.py` (tablas de G5) |
 | Pw desde ETABS | `etabs.py` ([etabs.md](etabs.md)) |
 
-**Estado:** implementado (2026-12-30). **Pendiente:** oráculo G, en espera (DC-10).
+**Estado:** implementado (2026-12-30). **Oráculo:** G2.1, G2.3 y G5, 83 casos (`tests/oracles/chapter_g.py`), y 2.3.4, 12 casos (DC-10).
 
 ## Base normativa (transcrita de las imágenes de las páginas)
 
@@ -60,3 +60,18 @@ este dato (2026-12-30); se revisará con franjas finitas en M8.
   apoyo es la suma de los dos y no se calcula aquí.
 
 **Ecuaciones iguales que no se fusionan:** G2.3-1 y 2.3.4-1 (alma sola frente a sección completa).
+
+## Comparación con el oráculo (2026-12-30)
+
+Coinciden (10⁻¹²) Vn, Vcr, kv y los coeficientes, φw y límites de las Tablas G5-2 y G5-3. Diferencias, declaradas en `DIFFERENCES` de
+`tests/test_oracles.py`:
+
+| Caso | Oráculo | Repo | Alcance |
+| --- | --- | --- | --- |
+| G5-50, G5-52 | C fijada en ITF: peralte ≥ 110 mm, el valor SI impreso (p. 62) | ≥ 114,3 mm = 4,5 in (M5-7): `OUT_OF_METHOD_SCOPE` | Ninguna C del catálogo mide entre 110 y 114,3 mm |
+| G5-60 | EOF con voladizo > 1,5h: α = 1 | Lo rechaza: a más de 1,5h la carga es interior (p. 61) | Dato de entrada contradictorio |
+
+**Lectura distinta sin caso en el oráculo:** G5-2 no dice si la fila IOF debe cumplir su propio R/t para servir de tope. El revisor no lo exige; el
+repo toma α = 1 si no lo cumple, que es conservador. Ninguna C del catálogo tiene 5 < R/t ≤ 9.
+
+**Casos sin código:** rigidizadores transversales (2.3.4-11) y almas inclinadas (G5-45).

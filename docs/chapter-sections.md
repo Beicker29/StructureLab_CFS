@@ -4,7 +4,7 @@ Propiedades de sección de miembros C y Z con labio (DC-9). Código en `src/cfs_
 
 **Estado:** implementado y verificado contra el catálogo y un control en forma cerrada.
 **Pendiente:** el oráculo independiente y el contraste con el AISI Cold-Formed Steel Design
-Manual, en espera hasta nuevo aviso del usuario (decisión del 2026-11-03).
+Manual. La espera de los oráculos se levantó el 2026-12-30 (DC-10); este es el único que falta.
 
 ## Base normativa (AISI S100-24)
 
@@ -68,6 +68,6 @@ en el catálogo es una entrada inválida y sale con código 2.
 
 ## Pendiente
 
-- Oráculo independiente en `tests/oracles/sections.py`, en espera hasta nuevo aviso. La definición de `revisor-normativo` ya tiene Write, Edit y PowerShell.
+- Oráculo independiente en `tests/oracles/sections.py`, por escribir (DC-10). La definición de `revisor-normativo` ya tiene Write, Edit y PowerShell.
 - Contraste con el Manual AISI en `docs/design-examples.md`, cuando el usuario suba el documento.
 - Hoja Notas del Excel: sigue citando la hoja `Acesco_publicado`, que no existe, y el "Pendiente de criterio" del espesor de los PAG. Es informativa y no afecta el cálculo.

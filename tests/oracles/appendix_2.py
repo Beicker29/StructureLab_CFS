@@ -1,6 +1,6 @@
 """Oráculo del Apéndice 2 de AISI S100-24, Sección 2.3: soluciones analíticas de pandeo elástico.
 
-Global (2.3.1), local (2.3.2), Tabla 2.3.3-1 y distorsional (2.3.3). Miembros sin agujeros; no incluye 2.3.4 (cortante).
+Global (2.3.1), local (2.3.2), Tabla 2.3.3-1, distorsional (2.3.3) y cortante (2.3.4). Miembros sin agujeros.
 Las páginas del Apéndice 2 son «2-n» (índice del PDF = 204 + n).
 """
 
@@ -352,6 +352,42 @@ def distortional_flexure_parallel(p, t, f1, f2, fcg, lm, ratio, k_phi, sfc):
     }
 
 
+# --- 2.3.4 Pandeo por cortante ---------------------------------------------------------------------------------------
+
+
+def shear_coefficients(ratio, epsilon):
+    """Ecs. 2.3.4-2 a 2.3.4-7, p. 2-18, con r = Lv/h y φ dado por su coseno.
+
+    C1 = (5.143ε² + 64.58ε + 108.6)/(ε² + 20.57ε + 108.6) (-4); C2 = (2.472ε² + 41.14ε + 217.2)/(mismo denominador) (-5);
+    C3 = (1.5 C2 - 2/r²)/(4 C2 + C1 r²) (-6); C4 = (3/r²)/(4 C2 + C1 r²) (-7); cos φ = sqrt(C3 + sqrt(C3² + C4)) (-3);
+    kv = 0.9/sin 2φ [1/(r² cos²φ) + C1 r² cos²φ + C2 (1 + 2 sin²φ)] (-2).
+    """
+    r2 = ratio**2
+    denominator = epsilon**2 + D("20.57") * epsilon + D("108.6")
+    c1 = (D("5.143") * epsilon**2 + D("64.58") * epsilon + D("108.6")) / denominator
+    c2 = (D("2.472") * epsilon**2 + D("41.14") * epsilon + D("217.2")) / denominator
+    c3 = (D("1.5") * c2 - 2 / r2) / (4 * c2 + c1 * r2)
+    c4 = 3 / r2 / (4 * c2 + c1 * r2)
+    cos2 = c3 + (c3**2 + c4).sqrt()
+    sin2 = 1 - cos2
+    kv = D("0.9") / (2 * (sin2 * cos2).sqrt()) * (1 / (r2 * cos2) + c1 * r2 * cos2 + c2 * (1 + 2 * sin2))
+    return {"C1": c1, "C2": c2, "C3": c3, "C4": c4, "cos_phi": cos2.sqrt(), "kv": kv}
+
+
+def shear_buckling(p, t, h, spacing):
+    """Sección 2.3.4, pp. 2-17 y 2-18, con la restricción del ala comprimida con labio.
+
+    Lv = menor de 0.85 h y la distancia entre rigidizadores transversales que cumplan G4 (None: no hay);
+    kφfe de 2.3.3.1-3 con Ld = Lv; ε = kφfe h/(E t³/(12 (1 - μ²))) (-8); Vcr = π² E kv h t/(12 (1 - μ²)(h/t)²) (-1).
+    """
+    lv = D("0.85") * h if spacing is None else min(D("0.85") * h, spacing)
+    kfe = elastic_flange(p, lv)
+    epsilon = kfe * h / plate_rigidity(t)
+    coefficients = shear_coefficients(lv / h, epsilon)
+    vcr = h * t * plate_stress(coefficients["kv"], t, h)
+    return {"Lv_mm": lv, "k_phi_fe_N": kfe, "epsilon": epsilon, **coefficients, "Vcr_N": vcr}
+
+
 # --- Casos -----------------------------------------------------------------------------------------------------------
 
 # Propiedades brutas de secciones de ejemplo (datos, no se verifican aquí). x: eje perpendicular al alma.
@@ -557,6 +593,18 @@ PERPENDICULAR_CASES = [
     ("24", F200, "200", "345", "-345", "500", "-0.7", "0", "42000", "Lm 6 % menor que Lcrd: Ld = Lm"),
     ("25", F200, "200", "345", "-345", "580", "-0.7", "0", "42000", "Lm 9 % mayor que Lcrd: Ld = Lcrd y Ld/Lm < 1 en beta"),
     ("28", F200, "200", "345", "-345", "265", "-0.7", "900", "42000", "kφ > 0 y Lm declarada ≈ Lcrd/2: Lm = Lcrd (p. 2-14)"),
+    (
+        "30",
+        F200,
+        "200",
+        "345",
+        "-345",
+        "1600",
+        "-0.7",
+        "900",
+        "42000",
+        "kφ > 0 y Lm declarada ≈ 3 Lcrd: Lm = Lcrd también en beta (p. 2-14)",
+    ),
 ]
 
 # (id, ala, f1, f2, fcg, Lm, M1/M2, kφ, Sfc, nota)
@@ -572,6 +620,37 @@ PARALLEL_CASES = [
     ("26", F200, "100", "-37.4", "48.2", "510", "-0.7", "0", "7650", "Lm 6 % menor que Lcrd: Ld = Lm"),
     ("27", F200, "100", "-37.4", "48.2", "600", "-0.7", "0", "7650", "Lm 11 % mayor que Lcrd: Ld = Lcrd y Ld/Lm < 1 en beta"),
     ("29", F200, "100", "-37.4", "48.2", "270", "-0.7", "600", "7650", "kφ > 0 y Lm declarada ≈ Lcrd/2: Lm = Lcrd (p. 2-14)"),
+    (
+        "31",
+        F200,
+        "100",
+        "-37.4",
+        "48.2",
+        "1600",
+        "-0.7",
+        "600",
+        "7650",
+        "kφ > 0 y Lm declarada ≈ 3 Lcrd: Lm = Lcrd también en beta (p. 2-14)",
+    ),
+]
+
+# (id, Lv/h, ε, nota): ecuaciones de kv aisladas
+SHEAR_COEFFICIENT_CASES = [
+    ("01", "0.85", "0", "ε = 0: C1 = 1 y C2 = 2 (alma simplemente apoyada en las alas)"),
+    ("02", "0.85", "3", "restricción baja: pesan los términos constantes y lineales"),
+    ("03", "0.85", "25", "restricción media: pesan los tres términos"),
+    ("04", "0.85", "2000", "restricción alta: C1 tiende a 5.143 y C2 a 2.472"),
+    ("05", "0.4", "25", "Lv/h menor que 0.85: C3 negativo"),
+]
+# (id, ala, h plana, separación de rigidizadores, nota)
+SHEAR_CASES = [
+    ("06", F200, "190", None, "C 200x60x20x2, R = 3: Lv = 0.85 h"),
+    ("07", F100, "92.6", None, "C 100x50x15x1.2, R = 2.5"),
+    ("08", F250, "237", None, "C 250x75x20x2.5, R = 4"),
+    ("09", FZ50, "237.2", None, "Z a 50°, t = 2.4, R = 4"),
+    ("10", FZ45, "190", None, "Z a 45°"),
+    ("11", F200, "190", "120", "rigidizadores G4 a menos de 0.85 h: Lv = separación (fuera del alcance sin rigidizadores)"),
+    ("12", F200, "190", "300", "rigidizadores G4 a más de 0.85 h: Lv = 0.85 h; igual que 2.3.4-06"),
 ]
 
 
@@ -757,6 +836,24 @@ def build_distortional():
     return cases
 
 
+def build_shear():
+    cases = []
+    for number, ratio, epsilon, note in SHEAR_COEFFICIENT_CASES:
+        inputs = {"kind": "coefficients", "Lv_over_h": D(ratio), "epsilon": D(epsilon)}
+        equations = [f"2.3.4-{n}" for n in range(2, 8)]
+        expected = shear_coefficients(D(ratio), D(epsilon))
+        cases.append(case(f"2.3.4-{number}", "2.3.4", equations, ["2-18"], inputs, expected, note))
+    for number, geometry, h, spacing, note in SHEAR_CASES:
+        inputs, p = flange_inputs(*geometry)
+        data = {"h_mm": D(h), "transverse_stiffener_spacing_mm": optional(spacing)}
+        equations = ["2.3.3.1-3", *(f"2.3.4-{n}" for n in range(1, 9))]
+        pages = ["xxxii", "2-3", "2-12", "2-13", "2-17", "2-18"]
+        inputs = {"kind": "web_with_flange_restraint", **inputs, **data}
+        expected = shear_buckling(p, inputs["t_mm"], *data.values())
+        cases.append(case(f"2.3.4-{number}", "2.3.4", equations, pages, inputs, expected, note))
+    return cases
+
+
 if __name__ == "__main__":
-    sections = "Apéndice 2: 2.3.1 (pp. 2-3 a 2-8), 2.3.2 (pp. 2-10 y 2-11) y 2.3.3 (pp. 2-12 a 2-16), sin 2.3.4"
-    write_reference("appendix_2", sections, build_global() + build_local() + build_distortional())
+    sections = "Apéndice 2: 2.3.1 (pp. 2-3 a 2-8), 2.3.2 (pp. 2-10 y 2-11), 2.3.3 (pp. 2-12 a 2-16) y 2.3.4 (pp. 2-17 y 2-18)"
+    write_reference("appendix_2", sections, build_global() + build_local() + build_distortional() + build_shear())

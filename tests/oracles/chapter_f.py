@@ -1,8 +1,9 @@
-"""Oráculo del Capítulo F de AISI S100-24: My de F2.1, Mne de F2.2 (fluencia y pandeo global, DSM),
-Mnl de F3.2 (pandeo local, DSM) y Mnd de F4 (pandeo distorsional).
+"""Oráculo del Capítulo F de AISI S100-24: My, Fn y Mne de F2.1 (ancho efectivo), Mne de F2.2 (fluencia y pandeo global,
+DSM), Mnl de F3.1 (ancho efectivo), Mnl de F3.2 (pandeo local, DSM) y Mnd de F4 (pandeo distorsional).
 
 Miembros sin agujeros, LRFD, sin incremento por conformado en frío (A3.3.2 no se usa).
 Mcre, Mcrl y Mcrd son datos: el Apéndice 2 no se calcula aquí. alpha_s también es dato (0 o 1).
+Sec y Set son datos en F3.1: los módulos efectivos de sección completa están en appendix_1.py. F2.1.1 no se incluye.
 """
 
 from decimal import Decimal as D
@@ -17,6 +18,37 @@ BETA_S_MIN = D("0.4")  # Ecs. F3.2-4 (p. 52) y F4-3 (p. 55)
 def yield_moment(sf, fy):
     """Sección F2.1, Ec. F2.1-2, p. 48: My = Sf Fy. Sf: módulo elástico bruto de la primera fibra que fluye (p. 49)."""
     return sf * fy
+
+
+def f2_1(sfc, sf, fy, fcre):
+    """Sección F2.1, Ecs. F2.1-1 a F2.1-5, pp. 48-49; φb en F2, p. 48.
+
+    Fcre ≥ 2.78 Fy: Fn = Fy (F2.1-3); 2.78 Fy > Fcre > 0.56 Fy: Fn = (10/9) Fy (1 - 10 Fy/(36 Fcre)) (F2.1-4);
+    Fcre ≤ 0.56 Fy: Fn = Fcre (F2.1-5); Mne = Sfc Fn ≤ My (F2.1-1). Fn se da tal como sale de la ecuación, sin tope Fy.
+    """
+    if fcre >= D("2.78") * fy:
+        branch, fn = "F2.1-3", fy
+    elif fcre > D("0.56") * fy:
+        branch, fn = "F2.1-4", D(10) / 9 * fy * (1 - 10 * fy / (36 * fcre))
+    else:
+        branch, fn = "F2.1-5", fcre
+    my, uncapped = yield_moment(sf, fy), sfc * fn
+    mne = min(uncapped, my)
+    return branch, {
+        "Fn_MPa": fn,
+        "My_Nmm": my,
+        "Mne_uncapped_Nmm": uncapped,
+        "Mne_Nmm": mne,
+        "phi_b": PHI_B,
+        "phi_Mne_Nmm": PHI_B * mne,
+    }
+
+
+def f3_1(sec, set_, fn, fy):
+    """Sección F3.1, Ec. F3.1-1, p. 51: Mnl = Sec Fn ≤ Set Fy; φb en F3, p. 51."""
+    uncapped, cap = sec * fn, set_ * fy
+    mnl = min(uncapped, cap)
+    return {"Sec_Fn_Nmm": uncapped, "Set_Fy_Nmm": cap, "Mnl_Nmm": mnl, "phi_b": PHI_B, "phi_Mnl_Nmm": PHI_B * mnl}
 
 
 def f2_2(sf, zf, fy, mcre):
@@ -105,6 +137,28 @@ F2_1_CASES = [
     ("F2.1-08", "2185.4", "345", "módulo pequeño, eje débil"),
 ]
 
+# (id, Sfc, Sf, Fy, Fcre, nota). Con Fy = 345: 2.78 Fy = 959.1 y 0.56 Fy = 193.2.
+F2_1_MNE_CASES = [
+    ("F2.1-Mne-01", "42000", "42000", "345", "1500", "Fcre > 2.78 Fy: Fn = Fy y Mne = My"),
+    ("F2.1-Mne-02", "42000", "42000", "345", "959.1", "Fcre = 2.78 Fy exacto: el signo >= asigna F2.1-3"),
+    ("F2.1-Mne-03", "42000", "42000", "345", "959.09", "justo por debajo de 2.78 Fy: F2.1-4 da Fn = 1.00009 Fy y rige el tope My"),
+    ("F2.1-Mne-04", "42000", "42000", "345", "600", "zona inelástica (F2.1-4)"),
+    ("F2.1-Mne-05", "80800", "80800", "230", "310", "zona inelástica, Fy bajo (F2.1-4)"),
+    ("F2.1-Mne-06", "42000", "42000", "345", "193.21", "justo por encima de 0.56 Fy (F2.1-4)"),
+    ("F2.1-Mne-07", "42000", "42000", "345", "193.2", "Fcre = 0.56 Fy exacto: el signo <= asigna F2.1-5"),
+    ("F2.1-Mne-08", "42000", "42000", "345", "120", "pandeo elástico: Fn = Fcre (F2.1-5)"),
+    ("F2.1-Mne-09", "19400", "7650", "345", "600", "Sfc > Sf (primera fluencia en tracción): rige el tope My"),
+]
+
+# (id, Sec, Set, Fn, Fy, nota)
+F3_1_CASES = [
+    ("F3.1-01", "36500", "42100", "345", "345", "eje neutro desplazado hacia la tracción: tope inactivo"),
+    ("F3.1-02", "38200", "42600", "268.3", "345", "Fn < Fy: tope inactivo"),
+    ("F3.1-03", "42000", "42000", "345", "345", "totalmente efectiva con Fn = Fy: igualdad exacta"),
+    ("F3.1-04", "42000", "36500", "345", "345", "Set < Sec con Fn = Fy: rige el tope Set Fy"),
+    ("F3.1-05", "42000", "36500", "290", "345", "Set < Sec con Fn < Fy: tope inactivo"),
+]
+
 F2_2_CASES = [
     ("F2.2-01", "20000", "24000", "345", "828000000", "Mcre = 100 Mp: Mne tiende a Mp y supera My (sin tope My)"),
     ("F2.2-02", "20000", "24000", "345", "12420001", "Mne justo por encima de My"),
@@ -180,6 +234,13 @@ def build():
     for case_id, sf, fy, note in F2_1_CASES:
         inputs = {"Sf_mm3": D(sf), "Fy_MPa": D(fy)}
         cases.append(case(case_id, "F2.1", ["F2.1-2"], [48, 49], inputs, {"My_Nmm": yield_moment(*inputs.values())}, note))
+    for case_id, sfc, sf, fy, fcre, note in F2_1_MNE_CASES:
+        inputs = {"Sfc_mm3": D(sfc), "Sf_mm3": D(sf), "Fy_MPa": D(fy), "Fcre_MPa": D(fcre)}
+        branch, expected = f2_1(*inputs.values())
+        cases.append(case(case_id, "F2.1 (Mne)", ["F2.1-1", "F2.1-2", branch], [48, 49], inputs, expected, note))
+    for case_id, sec, set_, fn, fy, note in F3_1_CASES:
+        inputs = {"Sec_mm3": D(sec), "Set_mm3": D(set_), "Fn_MPa": D(fn), "Fy_MPa": D(fy)}
+        cases.append(case(case_id, "F3.1", ["F3.1-1"], [51], inputs, f3_1(*inputs.values()), note))
     for case_id, sf, zf, fy, mcre, note in F2_2_CASES:
         inputs = {"Sf_mm3": D(sf), "Zf_mm3": D(zf), "Fy_MPa": D(fy), "Mcre_Nmm": D(mcre)}
         branch, expected = f2_2(*inputs.values())
@@ -198,4 +259,5 @@ def build():
 
 
 if __name__ == "__main__":
-    write_reference("chapter_f", "Secciones F2 (p. 48), F2.1 solo My (pp. 48-49), F2.2 (pp. 50-51), F3.2 (p. 52) y F4 (pp. 54-55)", build())
+    sections = "Secciones F2 (p. 48), F2.1 (pp. 48-49), F2.2 (pp. 50-51), F3.1 (p. 51), F3.2 (p. 52) y F4 (pp. 54-55)"
+    write_reference("chapter_f", sections, build())

@@ -11,7 +11,7 @@ efectivo están en [chapter-appendix-1.md](chapter-appendix-1.md).
 | Obligaciones de F1 | `domain/coverage.py` |
 
 **Estado:** implementado (2026-12-30).
-**Oráculo:** My, F2.2, F3.2 y F4 en verde, 63 casos (`tests/oracles/chapter_f.py`, DC-10). El revisor leyó por separado los αs de D-F4 y
+**Oráculo:** F2.1, F2.2, F3.1, F3.2 y F4 en verde, 77 casos (`tests/oracles/chapter_f.py`, DC-10). El revisor leyó por separado los αs de D-F4 y
 coinciden. **Pendiente:** los ejemplos DSM del Manual.
 **EWM (F2.1, F3.1):** implementado en M7, solo para flexión sobre x (M7-1). F2.1.1 y F3.1.1 no se implementan (M7-2). F4 es común a los dos métodos.
 

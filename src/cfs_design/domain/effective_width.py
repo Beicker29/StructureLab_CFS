@@ -5,6 +5,7 @@ the stresses of the lip and the web are those of the effective section (1.1.2, p
 found by iteration. The compression flange takes f = Fn, the stress of its extreme fiber (1.1(a), p. 1-1).
 Decisions M7-1 to M7-6 in docs/chapter-appendix-1.md:
 - M7-1: bending about y is not covered (1.3 needs uniform compression and 1.1.2(a)(1) is only for webs).
+- OR-1: the limits of Table 1.3-1 (D/w, θ) apply only where its k is used, w/t > 0.328S (p. 1-12).
 - M7-6: 1.3 (p. 1-13) refers to Section 1.1.1, which is for elements with holes; b is taken from 1.1(a).
 The members are symmetric (C) or point-symmetric (Z): the compression flange of the calculation is the top one.
 """
@@ -41,7 +42,7 @@ def lip_is_adequate(section: SectionProperties, f: float) -> bool:
 
 
 def _check_table_1_3_1(section: SectionProperties) -> None:
-    """D/w and θ for which Table 1.3-1 gives k."""
+    """D/w and θ for which Table 1.3-1 gives k. Only for w/t > 0.328S: below it the flange needs no stiffener and no k (OR-1)."""
     d_w, theta = section.dimensions["D"] / section.elements["b"], section.dimensions["lip_angle"]
     low, high = a1.LIP_ANGLE
     violations: list[Values] = []
@@ -75,6 +76,7 @@ def _flange(section: SectionProperties, f: float) -> Values:
     if i_a == 0:
         out |= {"w_mm": w, "f_MPa": f, "b_mm": w}
     else:
+        _check_table_1_3_1(section)
         d_w = section.dimensions["D"] / w
         n = a1.lip_exponent(w_t, s)
         out |= {"D_w": d_w, "n": n, **_plate(a1.k_edge_stiffened(d_w, r_i, n), "Table 1.3-1", f, w, t)}
@@ -120,7 +122,6 @@ def _geometry(section: SectionProperties) -> Geometry:
 
 def compression_section(section: SectionProperties, fn: float) -> Values:
     """Ae of E3.1 at the uniform stress Fn: web by 1.1, flanges by 1.3, lips by 1.2.1 and 1.3."""
-    _check_table_1_3_1(section)
     t, h = section.dimensions["t"], section.elements["h"]
     web = _plate(a1.K_STIFFENED, "1.1", fn, h, t)
     flange = _flange(section, fn)
@@ -145,7 +146,6 @@ def _web(section: SectionProperties, f1: float, f2: float, compressed: float) ->
 
 def flexure_x_section(section: SectionProperties, fn: float) -> Values:
     """Sec and Set of F3.1 about x with the extreme compression fiber at Fn (p. 51: every effective width at Fn)."""
-    _check_table_1_3_1(section)
     geometry, top = _geometry(section), section.dimensions["H"] / 2
     flange = _flange(section, fn)
     tip, bend = flat_ends(geometry, LIP_TOP)

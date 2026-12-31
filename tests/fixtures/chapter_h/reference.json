@@ -1,5 +1,5 @@
 {
-  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Sección H1.1 (pp. 69-70). Solo LRFD.",
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones H1.1 y H1.2 (pp. 69-70), C1.2.1.1 (pp. 32-36), H2 (pp. 70-71) y H3(a) (pp. 71 y 73). Solo LRFD.",
   "units": {
     "force": "N",
     "length": "mm",
@@ -576,6 +576,1109 @@
         "reason": "T no es de tracción: H1.1 cubre tracción axial con flexión (p. 69); la compresión va por H1.2 (p. 70)"
       },
       "note": "axial de compresión: fuera de H1.1"
+    },
+    {
+      "id": "H1.2-01",
+      "provision": "H1.2",
+      "equations": [
+        "H1.2-1"
+      ],
+      "pages": [
+        70
+      ],
+      "inputs": {
+        "Pu_N": "30000",
+        "Mux_Nmm": "3000000",
+        "Muy_Nmm": "300000",
+        "Pa_N": "120000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000"
+      },
+      "expected": {
+        "ratio_H1.2-1": "0.825",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "compresión con flexión biaxial"
+    },
+    {
+      "id": "H1.2-02",
+      "provision": "H1.2",
+      "equations": [
+        "H1.2-1"
+      ],
+      "pages": [
+        70
+      ],
+      "inputs": {
+        "Pu_N": "60000",
+        "Mux_Nmm": "3000000",
+        "Muy_Nmm": "187500",
+        "Pa_N": "120000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000"
+      },
+      "expected": {
+        "ratio_H1.2-1": "1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "suma 1.0 exacta: cumple por el signo <="
+    },
+    {
+      "id": "H1.2-03",
+      "provision": "H1.2",
+      "equations": [
+        "H1.2-1"
+      ],
+      "pages": [
+        70
+      ],
+      "inputs": {
+        "Pu_N": "60001",
+        "Mux_Nmm": "3000000",
+        "Muy_Nmm": "187500",
+        "Pa_N": "120000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000"
+      },
+      "expected": {
+        "ratio_H1.2-1": "1.0000083333333333333",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "apenas mayor que 1.0: no cumple"
+    },
+    {
+      "id": "H1.2-04",
+      "provision": "H1.2",
+      "equations": [
+        "H1.2-1"
+      ],
+      "pages": [
+        70
+      ],
+      "inputs": {
+        "Pu_N": "6000",
+        "Mux_Nmm": "7200000",
+        "Muy_Nmm": "0",
+        "Pa_N": "120000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000"
+      },
+      "expected": {
+        "ratio_H1.2-1": "0.95",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "P/Pa = 0.05: la misma ecuación, sin umbral de axial baja"
+    },
+    {
+      "id": "H1.2-05",
+      "provision": "H1.2",
+      "equations": [
+        "H1.2-1"
+      ],
+      "pages": [
+        70
+      ],
+      "inputs": {
+        "Pu_N": "0",
+        "Mux_Nmm": "4000000",
+        "Muy_Nmm": "600000",
+        "Pa_N": "120000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000"
+      },
+      "expected": {
+        "ratio_H1.2-1": "0.9",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "P = 0: flexión biaxial"
+    },
+    {
+      "id": "H1.2-06",
+      "provision": "H1.2",
+      "equations": [
+        "H1.2-1"
+      ],
+      "pages": [
+        70
+      ],
+      "inputs": {
+        "Pu_N": "41250",
+        "Mux_Nmm": "2120000",
+        "Muy_Nmm": "403000",
+        "Pa_N": "98750",
+        "Max_Nmm": "7385000",
+        "May_Nmm": "1106000"
+      },
+      "expected": {
+        "ratio_H1.2-1": "1.0691660310413684941",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "valores no exactos"
+    },
+    {
+      "id": "H1.2-07",
+      "provision": "H1.2",
+      "equations": [
+        "H1.2-1"
+      ],
+      "pages": [
+        70
+      ],
+      "inputs": {
+        "Pu_N": "-10000",
+        "Mux_Nmm": "3000000",
+        "Muy_Nmm": "300000",
+        "Pa_N": "120000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000"
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "P no es de compresión: H1.2 cubre compresión axial con flexión (p. 70); la tracción va por H1.1 (p. 69)"
+      },
+      "note": "axial de tracción: fuera de H1.2"
+    },
+    {
+      "id": "C1.2.1.1-01",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "40000",
+        "Plt_N": "0",
+        "Mnt_Nmm": "3000000",
+        "Mlt_Nmm": "0",
+        "M1_over_M2": "-1",
+        "K1L_mm": "3000",
+        "I_mm4": "4200000",
+        "Ag_mm2": "699",
+        "Fy_MPa": "345",
+        "Pstory_N": null,
+        "Pmf_N": null,
+        "H_story_mm": null,
+        "F_story_N": null,
+        "drift_mm": null,
+        "P_for_B1": "second_order",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "B2": "1",
+        "P_N": "40000",
+        "P_over_Py": "0.16586842487197030955",
+        "tau_b": "1",
+        "kf_Nmm2": "767340000000",
+        "Pe1_N": "841482.47123687871584",
+        "Cm": "1",
+        "B1_equation": "1.0499075169270644866",
+        "B1": "1.0499075169270644866",
+        "M_Nmm": "3149722.5507811934597"
+      },
+      "note": "curvatura simple uniforme: Cm = 1.0 y B1 > 1"
+    },
+    {
+      "id": "C1.2.1.1-02",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "40000",
+        "Plt_N": "0",
+        "Mnt_Nmm": "3000000",
+        "Mlt_Nmm": "0",
+        "M1_over_M2": "0.5",
+        "K1L_mm": "3000",
+        "I_mm4": "4200000",
+        "Ag_mm2": "699",
+        "Fy_MPa": "345",
+        "Pstory_N": null,
+        "Pmf_N": null,
+        "H_story_mm": null,
+        "F_story_N": null,
+        "drift_mm": null,
+        "P_for_B1": "second_order",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "B2": "1",
+        "P_N": "40000",
+        "P_over_Py": "0.16586842487197030955",
+        "tau_b": "1",
+        "kf_Nmm2": "767340000000",
+        "Pe1_N": "841482.47123687871584",
+        "Cm": "0.4",
+        "B1_equation": "0.41996300677082579463",
+        "B1": "1",
+        "M_Nmm": "3000000"
+      },
+      "note": "curvatura doble: Cm = 0.4 y piso B1 = 1.0"
+    },
+    {
+      "id": "C1.2.1.1-03",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "40000",
+        "Plt_N": "0",
+        "Mnt_Nmm": "3000000",
+        "Mlt_Nmm": "0",
+        "M1_over_M2": null,
+        "K1L_mm": "3000",
+        "I_mm4": "4200000",
+        "Ag_mm2": "699",
+        "Fy_MPa": "345",
+        "Pstory_N": null,
+        "Pmf_N": null,
+        "H_story_mm": null,
+        "F_story_N": null,
+        "drift_mm": null,
+        "P_for_B1": "second_order",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "B2": "1",
+        "P_N": "40000",
+        "P_over_Py": "0.16586842487197030955",
+        "tau_b": "1",
+        "kf_Nmm2": "767340000000",
+        "Pe1_N": "841482.47123687871584",
+        "Cm": "1",
+        "B1_equation": "1.0499075169270644866",
+        "B1": "1.0499075169270644866",
+        "M_Nmm": "3149722.5507811934597"
+      },
+      "note": "carga transversal entre apoyos: Cm = 1.0"
+    },
+    {
+      "id": "C1.2.1.1-04",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "40000",
+        "Plt_N": "0",
+        "Mnt_Nmm": "3000000",
+        "Mlt_Nmm": "0",
+        "M1_over_M2": "-0.7",
+        "K1L_mm": "6000",
+        "I_mm4": "4200000",
+        "Ag_mm2": "699",
+        "Fy_MPa": "345",
+        "Pstory_N": null,
+        "Pmf_N": null,
+        "H_story_mm": null,
+        "F_story_N": null,
+        "drift_mm": null,
+        "P_for_B1": "second_order",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "B2": "1",
+        "P_N": "40000",
+        "P_over_Py": "0.16586842487197030955",
+        "tau_b": "1",
+        "kf_Nmm2": "767340000000",
+        "Pe1_N": "210370.61780921967896",
+        "Cm": "0.88",
+        "B1_equation": "1.0866083955827219928",
+        "B1": "1.0866083955827219928",
+        "M_Nmm": "3259825.1867481659785"
+      },
+      "note": "Cm = 0.88, tramo largo"
+    },
+    {
+      "id": "C1.2.1.1-05",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "40000",
+        "Plt_N": "0",
+        "Mnt_Nmm": "3000000",
+        "Mlt_Nmm": "0",
+        "M1_over_M2": "-0.7",
+        "K1L_mm": "6000",
+        "I_mm4": "4200000",
+        "Ag_mm2": "699",
+        "Fy_MPa": "345",
+        "Pstory_N": null,
+        "Pmf_N": null,
+        "H_story_mm": null,
+        "F_story_N": null,
+        "drift_mm": null,
+        "P_for_B1": "second_order",
+        "stiffness": "effective_length"
+      },
+      "expected": {
+        "B2": "1",
+        "P_N": "40000",
+        "P_over_Py": "0.16586842487197030955",
+        "tau_b": "1",
+        "kf_Nmm2": "852600000000",
+        "Pe1_N": "233745.13089913297662",
+        "Cm": "0.88",
+        "B1_equation": "1.0616819851763176492",
+        "B1": "1.0616819851763176492",
+        "M_Nmm": "3185045.9555289529477"
+      },
+      "note": "longitud efectiva: kf = E I nominal"
+    },
+    {
+      "id": "C1.2.1.1-06",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "75000",
+        "Plt_N": "0",
+        "Mnt_Nmm": "800000",
+        "Mlt_Nmm": "0",
+        "M1_over_M2": "-1",
+        "K1L_mm": "2000",
+        "I_mm4": "400000",
+        "Ag_mm2": "500",
+        "Fy_MPa": "300",
+        "Pstory_N": null,
+        "Pmf_N": null,
+        "H_story_mm": null,
+        "F_story_N": null,
+        "drift_mm": null,
+        "P_for_B1": "second_order",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "B2": "1",
+        "P_N": "75000",
+        "P_over_Py": "0.5",
+        "tau_b": "1",
+        "kf_Nmm2": "73080000000",
+        "Pe1_N": "180317.67240790258197",
+        "Cm": "1",
+        "B1_equation": "1.7121311958881871838",
+        "B1": "1.7121311958881871838",
+        "M_Nmm": "1369704.956710549747"
+      },
+      "note": "P/Py = 0.5 exacto: tau_b = 1.0"
+    },
+    {
+      "id": "C1.2.1.1-07",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "90000",
+        "Plt_N": "0",
+        "Mnt_Nmm": "800000",
+        "Mlt_Nmm": "0",
+        "M1_over_M2": "-1",
+        "K1L_mm": "2000",
+        "I_mm4": "400000",
+        "Ag_mm2": "500",
+        "Fy_MPa": "300",
+        "Pstory_N": null,
+        "Pmf_N": null,
+        "H_story_mm": null,
+        "F_story_N": null,
+        "drift_mm": null,
+        "P_for_B1": "second_order",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "B2": "1",
+        "P_N": "90000",
+        "P_over_Py": "0.6",
+        "tau_b": "0.96",
+        "kf_Nmm2": "70156800000",
+        "Pe1_N": "173104.96551158647869",
+        "Cm": "1",
+        "B1_equation": "2.0829677799150547376",
+        "B1": "2.0829677799150547376",
+        "M_Nmm": "1666374.2239320437901"
+      },
+      "note": "P/Py = 0.6: tau_b = 0.96"
+    },
+    {
+      "id": "C1.2.1.1-08",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "90000",
+        "Plt_N": "0",
+        "Mnt_Nmm": "800000",
+        "Mlt_Nmm": "0",
+        "M1_over_M2": "-1",
+        "K1L_mm": "3000",
+        "I_mm4": "400000",
+        "Ag_mm2": "500",
+        "Fy_MPa": "300",
+        "Pstory_N": null,
+        "Pmf_N": null,
+        "H_story_mm": null,
+        "F_story_N": null,
+        "drift_mm": null,
+        "P_for_B1": "second_order",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "out_of_scope": true,
+        "reason": "P ≥ Pe1: el denominador de la Ec. C1.2.1.1-3 no es positivo; el miembro es inestable y B1 no existe",
+        "B2": "1",
+        "P_N": "90000",
+        "P_over_Py": "0.6",
+        "tau_b": "0.96",
+        "kf_Nmm2": "70156800000",
+        "Pe1_N": "76935.540227371768306",
+        "Cm": "1"
+      },
+      "note": "P > Pe1: B1 no existe"
+    },
+    {
+      "id": "C1.2.1.1-09",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "40000",
+        "Plt_N": "5000",
+        "Mnt_Nmm": "3000000",
+        "Mlt_Nmm": "1500000",
+        "M1_over_M2": "-1",
+        "K1L_mm": "6000",
+        "I_mm4": "4200000",
+        "Ag_mm2": "699",
+        "Fy_MPa": "345",
+        "Pstory_N": "400000",
+        "Pmf_N": "100000",
+        "H_story_mm": "3000",
+        "F_story_N": "20000",
+        "drift_mm": "12",
+        "P_for_B1": "second_order",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "RM": "0.9625",
+        "Pe_story_N": "4812500",
+        "B2": "1.0906515580736543909",
+        "P_N": "45453.257790368271955",
+        "P_over_Py": "0.18848150687469997286",
+        "tau_b": "1",
+        "kf_Nmm2": "767340000000",
+        "Pe1_N": "210370.61780921967896",
+        "Cm": "1",
+        "B1_equation": "1.2756123296248047613",
+        "B1": "1.2756123296248047613",
+        "M_Nmm": "5462814.3259848958704"
+      },
+      "note": "con desplazamiento lateral: B2 con RM < 1 y P de segundo orden en B1"
+    },
+    {
+      "id": "C1.2.1.1-10",
+      "provision": "C1.2.1.1",
+      "equations": [
+        "C1.1.1.3-1",
+        "C1.1.1.3-2",
+        "C1.1.1.3-3",
+        "C1.2.1.1-1",
+        "C1.2.1.1-2",
+        "C1.2.1.1-3",
+        "C1.2.1.1-4",
+        "C1.2.1.1-5",
+        "C1.2.1.1-6",
+        "C1.2.1.1-7",
+        "C1.2.1.1-8"
+      ],
+      "pages": [
+        "2-3",
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "inputs": {
+        "Pnt_N": "40000",
+        "Plt_N": "5000",
+        "Mnt_Nmm": "3000000",
+        "Mlt_Nmm": "1500000",
+        "M1_over_M2": "-1",
+        "K1L_mm": "6000",
+        "I_mm4": "4200000",
+        "Ag_mm2": "699",
+        "Fy_MPa": "345",
+        "Pstory_N": "400000",
+        "Pmf_N": "100000",
+        "H_story_mm": "3000",
+        "F_story_N": "20000",
+        "drift_mm": "12",
+        "P_for_B1": "first_order_sum",
+        "stiffness": "direct_analysis"
+      },
+      "expected": {
+        "RM": "0.9625",
+        "Pe_story_N": "4812500",
+        "B2": "1.0906515580736543909",
+        "P_N": "45453.257790368271955",
+        "P_over_Py": "0.18848150687469997286",
+        "tau_b": "1",
+        "kf_Nmm2": "767340000000",
+        "Pe1_N": "210370.61780921967896",
+        "Cm": "1",
+        "B1_equation": "1.2721160542068869101",
+        "B1": "1.2721160542068869101",
+        "M_Nmm": "5452325.4997311423167"
+      },
+      "note": "igual que C1.2.1.1-09 con P = Pnt + Plt en B1 (permitido)"
+    },
+    {
+      "id": "H2-01",
+      "provision": "H2",
+      "equations": [
+        "H2-1"
+      ],
+      "pages": [
+        70,
+        71
+      ],
+      "inputs": {
+        "Mu_Nmm": "4000000",
+        "Vu_N": "15000",
+        "Ma_Nmm": "8000000",
+        "Va_N": "40000",
+        "Malo_Nmm": "10000000"
+      },
+      "expected": {
+        "M_over_Ma": "0.5",
+        "V_over_Va": "0.375",
+        "ratio_H2-1": "0.54829280498653272041",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "flexión y cortante moderados"
+    },
+    {
+      "id": "H2-02",
+      "provision": "H2",
+      "equations": [
+        "H2-1"
+      ],
+      "pages": [
+        70,
+        71
+      ],
+      "inputs": {
+        "Mu_Nmm": "6000000",
+        "Vu_N": "32000",
+        "Ma_Nmm": "8000000",
+        "Va_N": "40000",
+        "Malo_Nmm": "10000000"
+      },
+      "expected": {
+        "M_over_Ma": "0.75",
+        "V_over_Va": "0.8",
+        "ratio_H2-1": "1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "0.6 y 0.8: raíz = 1.0 exacta, cumple"
+    },
+    {
+      "id": "H2-03",
+      "provision": "H2",
+      "equations": [
+        "H2-1"
+      ],
+      "pages": [
+        70,
+        71
+      ],
+      "inputs": {
+        "Mu_Nmm": "6000001",
+        "Vu_N": "32000",
+        "Ma_Nmm": "8000000",
+        "Va_N": "40000",
+        "Malo_Nmm": "10000000"
+      },
+      "expected": {
+        "M_over_Ma": "0.750000125",
+        "V_over_Va": "0.8",
+        "ratio_H2-1": "1.0000000600000032",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "apenas mayor que 1.0: no cumple"
+    },
+    {
+      "id": "H2-04",
+      "provision": "H2",
+      "equations": [
+        "H2-1"
+      ],
+      "pages": [
+        70,
+        71
+      ],
+      "inputs": {
+        "Mu_Nmm": "8400000",
+        "Vu_N": "8000",
+        "Ma_Nmm": "8000000",
+        "Va_N": "40000",
+        "Malo_Nmm": "10000000"
+      },
+      "expected": {
+        "M_over_Ma": "1.05",
+        "V_over_Va": "0.2",
+        "ratio_H2-1": "0.86348132579691611997",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "H2-1 cumple pero M > Ma (Ma < Malo): no cumple"
+    },
+    {
+      "id": "H2-05",
+      "provision": "H2",
+      "equations": [
+        "H2-1"
+      ],
+      "pages": [
+        70,
+        71
+      ],
+      "inputs": {
+        "Mu_Nmm": "0",
+        "Vu_N": "40000",
+        "Ma_Nmm": "8000000",
+        "Va_N": "40000",
+        "Malo_Nmm": "10000000"
+      },
+      "expected": {
+        "M_over_Ma": "0",
+        "V_over_Va": "1",
+        "ratio_H2-1": "1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "cortante puro en el límite"
+    },
+    {
+      "id": "H2-06",
+      "provision": "H2",
+      "equations": [
+        "H2-1"
+      ],
+      "pages": [
+        70,
+        71
+      ],
+      "inputs": {
+        "Mu_Nmm": "5120000",
+        "Vu_N": "21700",
+        "Ma_Nmm": "7385000",
+        "Va_N": "40708",
+        "Malo_Nmm": "9126000"
+      },
+      "expected": {
+        "M_over_Ma": "0.6932972241029113067",
+        "V_over_Va": "0.53306475385673577675",
+        "ratio_H2-1": "0.77389769211015040571",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "valores no exactos"
+    },
+    {
+      "id": "H3-01",
+      "provision": "H3",
+      "equations": [
+        "H3-1b"
+      ],
+      "pages": [
+        51,
+        71,
+        73
+      ],
+      "inputs": {
+        "Pu_N": "8000",
+        "Mu_Nmm": "4000000",
+        "Pn_N": "20000",
+        "phi_w": "0.9",
+        "Mnlo_Nmm": "10000000"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "phi": "0.9",
+        "left_side": "0.764",
+        "right_side": "1.197",
+        "P_over_Pa": "0.44444444444444444444",
+        "M_over_Malo": "0.44444444444444444444",
+        "ratio_H3-1b": "0.63826232247284878864",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "flexión y web crippling moderados"
+    },
+    {
+      "id": "H3-02",
+      "provision": "H3",
+      "equations": [
+        "H3-1b"
+      ],
+      "pages": [
+        51,
+        71,
+        73
+      ],
+      "inputs": {
+        "Pu_N": "10000",
+        "Mu_Nmm": "7420000",
+        "Pn_N": "20000",
+        "phi_w": "0.9",
+        "Mnlo_Nmm": "10000000"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "phi": "0.9",
+        "left_side": "1.197",
+        "right_side": "1.197",
+        "P_over_Pa": "0.55555555555555555556",
+        "M_over_Malo": "0.82444444444444444444",
+        "ratio_H3-1b": "1",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "0.455 + 0.742 = 1.197: límite exacto, cumple"
+    },
+    {
+      "id": "H3-03",
+      "provision": "H3",
+      "equations": [
+        "H3-1b"
+      ],
+      "pages": [
+        51,
+        71,
+        73
+      ],
+      "inputs": {
+        "Pu_N": "10000",
+        "Mu_Nmm": "7420001",
+        "Pn_N": "20000",
+        "phi_w": "0.9",
+        "Mnlo_Nmm": "10000000"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "phi": "0.9",
+        "left_side": "1.1970001",
+        "right_side": "1.197",
+        "P_over_Pa": "0.55555555555555555556",
+        "M_over_Malo": "0.82444455555555555556",
+        "ratio_H3-1b": "1.0000000835421888053",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "apenas por encima del límite: no cumple"
+    },
+    {
+      "id": "H3-04",
+      "provision": "H3",
+      "equations": [
+        "H3-1b"
+      ],
+      "pages": [
+        51,
+        71,
+        73
+      ],
+      "inputs": {
+        "Pu_N": "1000",
+        "Mu_Nmm": "9100000",
+        "Pn_N": "20000",
+        "phi_w": "0.9",
+        "Mnlo_Nmm": "10000000"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "phi": "0.9",
+        "left_side": "0.9555",
+        "right_side": "1.197",
+        "P_over_Pa": "0.055555555555555555556",
+        "M_over_Malo": "1.0111111111111111111",
+        "ratio_H3-1b": "0.7982456140350877193",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "H3-1b cumple pero M > Malo: no cumple"
+    },
+    {
+      "id": "H3-05",
+      "provision": "H3",
+      "equations": [
+        "H3-1b"
+      ],
+      "pages": [
+        51,
+        71,
+        73
+      ],
+      "inputs": {
+        "Pu_N": "16500",
+        "Mu_Nmm": "1000000",
+        "Pn_N": "20000",
+        "phi_w": "0.8",
+        "Mnlo_Nmm": "10000000"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "phi": "0.9",
+        "left_side": "0.85075",
+        "right_side": "1.197",
+        "P_over_Pa": "1.03125",
+        "M_over_Malo": "0.11111111111111111111",
+        "ratio_H3-1b": "0.71073517126148705096",
+        "limit": "1",
+        "satisfied": false
+      },
+      "note": "H3-1b cumple pero P > Pa con φw = 0.80: no cumple"
+    },
+    {
+      "id": "H3-06",
+      "provision": "H3",
+      "equations": [
+        "H3-1b"
+      ],
+      "pages": [
+        51,
+        71,
+        73
+      ],
+      "inputs": {
+        "Pu_N": "16500",
+        "Mu_Nmm": "1000000",
+        "Pn_N": "20000",
+        "phi_w": "0.9",
+        "Mnlo_Nmm": "10000000"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "phi": "0.9",
+        "left_side": "0.85075",
+        "right_side": "1.197",
+        "P_over_Pa": "0.91666666666666666667",
+        "M_over_Malo": "0.11111111111111111111",
+        "ratio_H3-1b": "0.71073517126148705096",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "igual que H3-05 con φw = 0.90: P < Pa, cumple"
+    },
+    {
+      "id": "H3-07",
+      "provision": "H3",
+      "equations": [
+        "H3-1b"
+      ],
+      "pages": [
+        51,
+        71,
+        73
+      ],
+      "inputs": {
+        "Pu_N": "7350",
+        "Mu_Nmm": "5120000",
+        "Pn_N": "12794",
+        "phi_w": "0.8",
+        "Mnlo_Nmm": "9126000"
+      },
+      "expected": {
+        "phi_b": "0.9",
+        "phi": "0.9",
+        "left_side": "1.0838185247433572971",
+        "right_side": "1.197",
+        "P_over_Pa": "0.71811005158668125684",
+        "M_over_Malo": "0.62337156354250371344",
+        "ratio_H3-1b": "0.90544571824841879455",
+        "limit": "1",
+        "satisfied": true
+      },
+      "note": "valores no exactos"
     }
   ]
 }
