@@ -151,6 +151,12 @@ def globally_braced_strength(ctx: DesignContext, check: str, moment: float, meth
             "Malo_kNm": f.PHI_B * m_nlo, "equation": "Eq. F3.2-1 with Mne = My"}
 
 
+def _nominal(result: dict[str, Any]) -> dict[str, float]:
+    """Mne, Mnℓ and Mnd; without Mnd when the distortional mode does not exist (M8-10)."""
+    values = {"F2": "Mne_kNm", "F3": "Mnl_kNm", "F4": "Mnd_kNm"}
+    return {state: result[state][key] for state, key in values.items() if key in result[state]}
+
+
 def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) -> Check:
     """Design check for the factored moment `demand` (kN·m); its sign matters only about y (D-F2)."""
     case = _case(ctx, check, demand, method)
@@ -195,6 +201,9 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
 
     def f4() -> None:
         d = _critical(ctx, case, "distortional")
+        if d.get("occurs") is False:                         # finite strips: the mode does not exist and F4 sets no limit (M8-10)
+            result["F4"] = {"occurs": False, "equation": d["equation"], "decision": d["decision"]}
+            return
         lam = f.lambda_distortional(m_y, d["value"])
         result["F4"] = {"Mcrd_kNm": d["value"], "lambda_d": lam, "Lm_mm": d["Lm_mm"], "Lm_source": d["Lm_source"],
                         "equation": "Eqs. F4-1 to F4-3"}
@@ -213,7 +222,7 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
         status = Status.OUT_OF_METHOD_SCOPE if condition is None and set(missing) <= set(out_of_scope) else Status.INCOMPLETE
         return Check(check=check, chapter=CHAPTER, demand=abs(demand), status=status, method=method, result=result,
                      errors=errors)
-    nominal = {"F2": result["F2"]["Mne_kNm"], "F3": result["F3"]["Mnl_kNm"], "F4": result["F4"]["Mnd_kNm"]}
+    nominal = _nominal(result)
     governing = min(nominal, key=lambda k: nominal[k])
     capacity = f.PHI_B * nominal[governing]
     ratio = abs(demand) / capacity

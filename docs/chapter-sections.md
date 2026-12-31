@@ -106,11 +106,13 @@ Efecto en el pandeo global elástico de usar D1 en vez de Cw, j, xo y ro del Man
 | C, Mcre sobre y, labios comprimidos | −3,4 a **+2,4 %** |
 | Z, Mcre sobre x | −1,9 a −0,4 % |
 
+**Dictamen del usuario (2026-12-31):** se mantienen las esquinas redondeadas (D1) y las diferencias en Cw, m, xo y j quedan aceptadas como
+explicadas. Con esto M1 se cierra.
+
 D1 da menos resistencia elástica que el Manual, salvo con los labios comprimidos y longitudes grandes. S100-24 no fija la geometría de
 las esquinas.
 
 ## Pendiente
 
-- *Dictamen* del usuario sobre las diferencias con el Manual (esquinas en Cw, m, xo y j).
 - Página I-21 del Manual (7CS2.5, 6CS y 4CS), que falta en el PDF; Tabla I-2 (C de entramado), sin transcribir.
 - Hoja Notas del Excel: sigue citando la hoja `Acesco_publicado`, que no existe, y el "Pendiente de criterio" del espesor de los PAG. Es informativa y no afecta el cálculo.

@@ -151,7 +151,7 @@ El global y el cortante siguen siendo analíticos: 2.1 (p. 2-1) permite combinar
 | M8-5 | El usuario elige `analytical` o `fsm` por miembro; el motor nunca toma el más favorable |
 | M8-6 | kφ, como resorte en la unión ala/alma. Con Lm < Lcrd, la carga se lee en Lm. A2-1 vale igual |
 
-M8-7 a M8-9 (bimomento Bu, G8.1 y H4) son de la etapa M8b.
+M8-10 está [más abajo](#la-c-con-el-alma-comprimida). M8-7 a M8-9 (bimomento Bu, G8.1 y H4) son de la etapa M8b.
 
 ### Cómo se calcula
 
@@ -222,7 +222,15 @@ Z254x67x18-1.5) a +12,5 %, y **en 10 de las 49 Z baja**, porque el Pcrd analíti
 
 Los modos distorsionales puros no tienen carga crítica positiva en ninguna semionda: con el alma comprimida, el borde libre de las alas y
 los labios están en tracción. La curva completa tampoco tiene ese mínimo en ninguno de los 76 perfiles C. El Commentary admite que «for some
-members, distortional buckling may not occur» (p. 2-2). Mientras el usuario no decida, sigue `INCOMPLETE`.
+members, distortional buckling may not occur» (p. 2-2).
+
+**M8-10 (aprobada por el usuario el 2026-12-31):** si el factor de los modos distorsionales puros no es positivo en ninguna semionda del barrido
+(0,25·B a 15 veces la mayor dimensión), el resultado dice `occurs: false`, F4 no limita y φbMn es el menor de F2 y F3. La memoria lo escribe.
+Es una interpretación apoyada en el Commentary, no un artículo de la Specification.
+
+- Si el modo existe pero no tiene mínimo, sigue `INCOMPLETE` (M8-3).
+- Si se declara `distortional_half_wavelength`, se lee la curva en esa semionda, como en M8-3: sería la carga de otro modo, más conservadora.
+- Con `analytical` el caso sigue `INCOMPLETE` (D8), porque ahí no se demuestra.
 
 ### Límites
 
@@ -231,7 +239,6 @@ members, distortional buckling may not occur» (p. 2-2). Mientras el usuario no 
 
 ## Pendiente
 
-- Decisión sobre el distorsional de la C con el alma comprimida.
 - Global de la Z alrededor de y (2.3.1.2.5 biaxial).
 - Labio con tracción en el pandeo local analítico (Ecs. 1.2.2-4/-5 y el caso del borde apoyado comprimido); con `fsm` sí se calcula.
 - A2-1 con restricción continua y discreta a la vez: con `fsm`, el resorte ya acorta Lcrd, y leer además en Lm daría una carga mayor.

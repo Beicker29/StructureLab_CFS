@@ -17,6 +17,7 @@ from .glossary import (
     HALF_WAVELENGTHS,
     LOAD_CASES,
     MODES,
+    NO_DISTORTIONAL,
     SECTION_PROPERTIES,
     SHAPES,
     STATUS_TEXT,
@@ -177,6 +178,8 @@ def _mode_row(case: str, mode: str, item: Mapping[str, Any]) -> list[Any]:
     if "error" in item:
         by_case = item["error"]["details"].get("missing") == ["Cb"]
         return [label, name, "–", "–", "Depende del Cb de cada caso (capítulo 4)." if by_case else reason(item["error"])]
+    if item.get("occurs") is False:
+        return [label, name, "–", "–", NO_DISTORTIONAL]
     if "length_source" in item:
         length = (f"Lcrℓ = {num(item['Lcrl_mm'])} mm" if mode == "local"
                   else f"Lcrd = {num(item['Lcrd_mm'])} mm, Ld = {num(item['Ld_mm'])} mm")

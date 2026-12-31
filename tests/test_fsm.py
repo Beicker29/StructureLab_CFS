@@ -146,10 +146,33 @@ def test_z_about_y_has_local_and_distortional_and_no_global(member_payload):
 
 
 def test_web_in_compression_has_no_distortional_mode(member_payload):
-    """Flanges and lips in tension: the pure distortional modes have no positive load at any length."""
+    """M8-10. Free edges of the flanges and lips in tension: no half-wavelength gives the pure distortional modes a positive load."""
     b = execute_payload({**_fsm(member_payload), "section": {"name": "PHR C203x67x19-2.0"}})["buckling"]["flexure_y_web_compression"]
     assert b["local"]["value"] > 0
-    assert b["distortional"]["error"]["message"] == "the finite strip analysis finds no distortional mode"
+    assert b["distortional"] == {"occurs": False, "equation": "2.2 (finite strip)", "decision": "M8-10"}
+
+
+@pytest.mark.parametrize("case", ["compression", "flexure_x", "flexure_y_tips_compression"])
+def test_the_distortional_mode_occurs_in_the_other_cases(case):
+    assert fsm.distortional_occurs(C_9CS, case) and not fsm.distortional_occurs(C_9CS, "flexure_y_web_compression")
+
+
+def test_a_missing_minimum_is_not_an_absent_mode(member_payload, monkeypatch):
+    """Without a minimum but with positive loads the mode exists: INCOMPLETE, as decided in M8-3."""
+    monkeypatch.setattr(fsm, "distortional_length", lambda *a: None)
+    b = execute_payload({**_fsm(member_payload), "section": {"name": "PHR C254x67x18-1.5"}})["buckling"]
+    assert b["compression"]["distortional"]["error"]["code"] == "INCOMPLETE_DATA"
+
+
+def test_flexure_with_the_web_in_compression_is_limited_by_global_and_local(member_payload, validated_material):
+    """M8-10: F4 sets no limit with finite strips; the analytical solution stays INCOMPLETE (D8)."""
+    cases = {"cases": [{"name": "c", "Muy": -0.2}]}
+    check = execute_payload({**_fsm(member_payload), **cases})["cases"][0]["checks"][0]
+    r = check["result"]
+    assert check["status"] == "PASS" and r["F4"] == {"occurs": False, "equation": "2.2 (finite strip)", "decision": "M8-10"}
+    assert check["capacity"] == pytest.approx(0.90 * min(r["F2"]["Mne_kNm"], r["F3"]["Mnl_kNm"]))
+    analytical = execute_payload({**_fsm(member_payload), **cases, "buckling": {}})["cases"][0]["checks"][0]
+    assert analytical["status"] == "INCOMPLETE" and analytical["result"]["missing_obligations"] == ["F4"]
 
 
 def test_thick_section_takes_a_lower_bound_for_local_buckling():

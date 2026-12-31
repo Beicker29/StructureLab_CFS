@@ -28,6 +28,8 @@ MODES = {"flexural_x": "flexión sobre x", "flexural_y": "flexión sobre y", "fl
          "torsional": "torsión", "flexural_minor_principal": "flexión sobre el eje principal menor"}
 BENDING = {"flexure_x": "flexión sobre x", "flexure_y_tips_compression": "flexión sobre y con los labios en compresión",
            "flexure_y_web_compression": "flexión sobre y con el alma en compresión"}
+NO_DISTORTIONAL = ("No ocurre: los modos distorsionales puros no tienen carga crítica positiva en ninguna semionda (franjas finitas). "
+                   "No limita la resistencia (M8-10; Commentary del Apéndice 2, p. 2-2).")
 HALF_WAVELENGTHS = {"minimum": "mínimo de la curva de pandeo", "input": "declarada en la plantilla",
                     "lower_bound": "cota inferior: sin mínimo local hasta la mayor dimensión",
                     "constrained": "modos distorsionales puros (método restringido)"}

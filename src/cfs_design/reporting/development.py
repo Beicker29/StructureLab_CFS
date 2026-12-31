@@ -11,7 +11,7 @@ from typing import Any, NamedTuple
 
 from ..codes.aisi_s100_24 import web_crippling as wc
 from ..domain.applicability import DSM_LIMITS, ewm_limits
-from .glossary import BENDING, CHECKS, ELEMENTS, HALF_WAVELENGTHS, LIMITS, LOAD_CASES, MODES, STATES, num
+from .glossary import BENDING, CHECKS, ELEMENTS, HALF_WAVELENGTHS, LIMITS, LOAD_CASES, MODES, NO_DISTORTIONAL, STATES, num
 
 Block = dict[str, Any]
 HEADERS = ["Paso", "Ecuación", "Sustitución", "Valor", "Unidad", "S100-24"]
@@ -446,10 +446,22 @@ def _local_moment_dsm(v: View) -> list[Block]:
              "kN·m", "Ec. F3.2-1 (p. 52)")])]
 
 
+def _distortional_moment(v: View) -> Block:
+    r, f4 = v.r, v.r["F4"]
+    if f4.get("occurs") is False:
+        return _note(NO_DISTORTIONAL)
+    my, mp, ld, alpha = num(r["My_kNm"]), num(r["Mp_kNm"]), num(f4["lambda_d"]), num(r["alpha_s"]["distortional"])
+    return table([
+        *_distortional_buckling(v, r["case"]),
+        Step("Esbeltez distorsional", "λd = √(My/Mcrd)", f"√({my}/{num(f4['Mcrd_kNm'])})", f4["lambda_d"], "–", "Ec. F4-2 (p. 54)"),
+        Step("Resistencia distorsional", "Mnd = Mp·(1 + 0.07·αs·λd²)/(1 + 0.60·βs·λd²) ≤ My3",
+             f"mín({mp}·(1 + 0.07·{alpha}·{ld}²)/(1 + 0.60·{num(r['beta_s'])}·{ld}²), {num(r['My3_kNm'])})",
+             f4["Mnd_kNm"], "kN·m", "Ec. F4-1 (p. 54)")])
+
+
 def flexure(v: View) -> list[Block]:
     r = v.r
-    f4, alpha, dsm = r["F4"], r["alpha_s"], v.check["method"] == "DSM"
-    my, mp, ld = num(r["My_kNm"]), num(r["Mp_kNm"]), num(f4["lambda_d"])
+    alpha, dsm = r["alpha_s"], v.check["method"] == "DSM"
     local = f"{num(alpha['local'])} en F3 (User Note, p. 53) y " if dsm else ""
     return [
         {"kind": "p", "text": f"Caso: {BENDING[r['case']]}. αs = {local}{num(alpha['distortional'])} en F4 (User Note, p. 55)."},
@@ -458,12 +470,7 @@ def flexure(v: View) -> list[Block]:
         _title(STATES["F2"]), table([*_global_flexure(v), *(_global_moment_dsm(v) if dsm else _global_moment_ewm(v))]),
         _title(STATES["F3"]), *(_local_moment_dsm(v) if dsm else
                                 _effective_moment(v, r["F3"]["effective"], r["F2"]["Fn_MPa"], "Mnℓ", r["F3"]["Mnl_kNm"])),
-        _title(STATES["F4"]), table([
-            *_distortional_buckling(v, r["case"]),
-            Step("Esbeltez distorsional", "λd = √(My/Mcrd)", f"√({my}/{num(f4['Mcrd_kNm'])})", f4["lambda_d"], "–", "Ec. F4-2 (p. 54)"),
-            Step("Resistencia distorsional", "Mnd = Mp·(1 + 0.07·αs·λd²)/(1 + 0.60·βs·λd²) ≤ My3",
-                 f"mín({mp}·(1 + 0.07·{num(alpha['distortional'])}·{ld}²)/(1 + 0.60·{num(r['beta_s'])}·{ld}²), {num(r['My3_kNm'])})",
-                 f4["Mnd_kNm"], "kN·m", "Ec. F4-1 (p. 54)")]),
+        _title(STATES["F4"]), _distortional_moment(v),
         *_capacity(v, "Mn", r["phi_b"], r["Mn_kNm"], "F1; φb de F2 a F4 (pp. 48-54)", r["governing"]),
     ]
 

@@ -92,5 +92,5 @@ Falta compararlos con el Manual y con CUFSM.
 ## Pendiente
 
 - Ejemplos DSM del Manual.
-- Distorsional de la C con el alma comprimida: por franjas finitas ese modo no aparece; decisión pendiente
-  ([chapter-appendix-2](chapter-appendix-2.md#franjas-finitas-m8a)). Global de la Z sobre y (D8): sin solución.
+- Distorsional de la C con el alma comprimida: con `fsm` no ocurre y F4 no limita (M8-10,
+  [chapter-appendix-2](chapter-appendix-2.md#franjas-finitas-m8a)); con `analytical` sigue `INCOMPLETE` (D8). Global de la Z sobre y (D8): sin solución.

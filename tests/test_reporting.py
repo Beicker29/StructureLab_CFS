@@ -70,6 +70,7 @@ SCENARIOS |= {
         "section": {"shape": "C_LIPPED", "H": 203.2, "B": 63.5, "D": 12, "t": 1.519, "R": 3.2}}),
     "undeclared_analysis": ([{"x": 0.0, "P": -5.0, "M3": 0.5}], {}),
     "finite_strip": ([{"x": 0.0, "P": -5.0, "M2": 0.1, "M3": 0.5}], {"analysis": "second_order", "buckling": {"source": "fsm"}}),
+    "finite_strip_web_compressed": ([{"x": 0.0, "P": -5.0, "M2": -0.1}], {"analysis": "second_order", "buckling": {"source": "fsm"}}),
     "finite_strip_z": (SCENARIOS["z"][0], {**SCENARIOS["z"][1], "buckling": {"source": "fsm", "Lm": 300}}),
     "ewm_z": (SCENARIOS["z"][0], {**SCENARIOS["z"][1], "method": "EWM"}),
     "ewm_long": ([{"x": 0.0, "P": -3.0, "M3": 0.3}], {"analysis": "second_order", "method": "EWM",

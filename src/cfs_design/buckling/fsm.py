@@ -194,6 +194,11 @@ def _minima(curve: Curve, lengths: list[float]) -> list[tuple[float, float]]:
     return found
 
 
+def _sweep(h: float, b: float) -> list[float]:
+    first, last = SHORTEST * b, LONGEST * max(h, b)
+    return [first * (last / first) ** (i / (LENGTHS - 1)) for i in range(LENGTHS)]
+
+
 def _section_model(shape: Shape, case: str, k_phi: float) -> tuple[_Model, float]:
     """Model of the section with its rounded corners, and the resultant of a unit stress."""
     name, h, b, d, t, r, angle = shape
@@ -208,9 +213,7 @@ def signature(shape: Shape, case: str, k_phi: float) -> dict[str, Any]:
     model, resultant = _section_model(shape, case, k_phi)
     h, b = shape[1:3]
     limit = max(h, b)
-    first, last = SHORTEST * b, LONGEST * limit
-    lengths = [first * (last / first) ** (i / (LENGTHS - 1)) for i in range(LENGTHS)]
-    minima = _minima(model.load_factor, lengths)
+    minima = _minima(model.load_factor, _sweep(h, b))
     return {"resultant": resultant, "limit": limit, "local": [m for m in minima if m[0] <= limit],
             "distortional": [m for m in minima if m[0] > limit]}
 
@@ -230,6 +233,15 @@ def distortional_length(shape: Shape, case: str, k_phi: float) -> float | None:
     lengths = [limit * LONGEST ** (i / (LENGTHS // 2)) for i in range(LENGTHS // 2 + 1)]
     minima = _minima(model.load_factor, lengths)
     return min(minima, key=lambda m: m[1])[0] if minima else None
+
+
+@lru_cache(maxsize=512)
+def distortional_occurs(shape: Shape, case: str) -> bool:
+    """False if no half-wavelength of the whole sweep gives the pure distortional modes a positive critical load: the stresses of the
+    case do no destabilising work in them. A spring only adds stiffness, so k_phi does not count."""
+    name, h, b, d, t, _, angle = shape
+    model = _Distortional(section_geometry(name, h, b, d, t, 0.0, angle), t, case, 0.0)
+    return any(math.isfinite(model.load_factor(length)) for length in _sweep(h, b))
 
 
 def _shape(section: SectionProperties) -> Shape:
@@ -282,6 +294,8 @@ def _distortional(m: _Member, case: str) -> dict[str, Any]:
         lcrd, source = declared, "input"
     else:
         lcrd, source = distortional_length(shape, case, m.k_phi), "constrained"
+        if lcrd is None and not distortional_occurs(shape, case):
+            return {"occurs": False, "equation": "2.2 (finite strip)", "decision": "M8-10"}
         if lcrd is None:
             raise IncompleteDataError("the finite strip analysis finds no distortional mode",
                                       details={"missing": ["distortional_half_wavelength"], "decision": "M8-3"})

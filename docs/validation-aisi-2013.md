@@ -22,12 +22,12 @@ redondea a tres cifras. Tolerancia de *coincide*: 0,5 %.
 | Sy (labios), 7CS4×085 | 1.09 | 1.095 | in³ | +0.5 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
 | ry, 10CS4×065 | 1.43 | 1.425 | in | -0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
 | x̄ (desde la cara del alma), 10CS4×065 | 1.13 | 1.125 | in | -0.5 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
-| m (centro de cortante a la línea media del alma), 10CS2.5×085 | 1.02 | 1.005 | in | -1.5 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+| m (centro de cortante a la línea media del alma), 10CS2.5×085 | 1.02 | 1.005 | in | -1.5 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) | Aceptada: el repo mantiene esquinas redondeadas, D1 (usuario, 2026-12-31) |
 | J, 8CS2×065 | 0.00118 | 0.001184 | in⁴ | +0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
-| Cw, 8CS2×105 | 9.95 | 9.212 | in⁶ | -7.4 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
-| j (Ec. 2.3.1-6), 10CS2×105 | 6.28 | 5.839 | in | -7.0 % | distinta: β de esquinas rectas con x̄c e Iy de la redondeada (Manual) vs D1 (repo) | formulación distinta (primera instancia) |  |
+| Cw, 8CS2×105 | 9.95 | 9.212 | in⁶ | -7.4 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) | Aceptada: el repo mantiene esquinas redondeadas, D1 (usuario, 2026-12-31) |
+| j (Ec. 2.3.1-6), 10CS2×105 | 6.28 | 5.839 | in | -7.0 % | distinta: β de esquinas rectas con x̄c e Iy de la redondeada (Manual) vs D1 (repo) | formulación distinta (primera instancia) | Aceptada: el repo mantiene esquinas redondeadas, D1 (usuario, 2026-12-31) |
 | ro, 8CS2×105 | 3.35 | 3.342 | in | -0.3 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | coincide (redondeo o constantes) |  |
-| xo, 10CS2×065 | -1.21 | -1.195 | in | -1.3 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+| xo, 10CS2×065 | -1.21 | -1.195 | in | -1.3 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) | Aceptada: el repo mantiene esquinas redondeadas, D1 (usuario, 2026-12-31) |
 
 ## Tabla I-4, propiedades brutas de Z con labio a 50° (pp. I-32 a I-34)
 
@@ -48,7 +48,7 @@ redondea a tres cifras. Tolerancia de *coincide*: 0,5 %.
 | r mínimo, 10ZS3.25×070 | 1.02 | 1.024 | in | +0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
 | θ (de x al eje menor), 6ZS2.25×085 | 66.3 | 66.22 | ° | -0.1 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
 | J, 6ZS2.25×070 | 0.00136 | 0.001365 | in⁴ | +0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
-| Cw, 3.5ZS1.5×065 | 0.769 | 0.7385 | in⁶ | -4.0 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+| Cw, 3.5ZS1.5×065 | 0.769 | 0.7385 | in⁶ | -4.0 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) | Aceptada: el repo mantiene esquinas redondeadas, D1 (usuario, 2026-12-31) |
 
 ## Ejemplo I-8, pp. I-84 a I-90
 
