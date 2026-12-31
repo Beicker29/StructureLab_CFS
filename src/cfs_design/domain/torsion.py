@@ -14,8 +14,9 @@ from typing import Any
 
 from ..codes.aisi_s100_24 import torsion as g
 from ..errors import IncompleteDataError
-from ..models import Check, Status
+from ..models import Check
 from . import DesignContext, applicability
+from .evaluation import verdict
 
 CHAPTER = "G8"
 Z_WARNING = ("Bn = By does not consider buckling (M8-8): in a Z whose lips the bimoment compresses, the alternative of Eqs. G8.1-3 to "
@@ -36,11 +37,8 @@ def torsion_check(ctx: DesignContext, demand: float) -> Check:
     p, fy = ctx.section.properties, ctx.material.Fy
     b_y = g.by(fy, p["Cw"], p["wn_max"]) / 1e9
     b_n = g.bn(b_y)
-    capacity = g.PHI_B * b_n
-    ratio = demand / capacity
     result: dict[str, Any] = {"Fy_MPa": fy, "B4_1": limits, "Cw_mm6": p["Cw"], "wn_max_mm2": p["wn_max"], "By_kNm2": b_y, "Bn_kNm2": b_n,
                               "phi_b": g.PHI_B, "torsion_shear": SHEAR_NOTE, "equation": "Eqs. G8.1-1, G8.1-2"}
     if ctx.section.shape == "Z_LIPPED":
         result["warning"] = Z_WARNING
-    return Check(check="torsion", chapter=CHAPTER, demand=demand, status=Status.PASS if ratio <= 1 else Status.FAIL,
-                 capacity=capacity, ratio=ratio, result=result)
+    return verdict("torsion", CHAPTER, demand, g.PHI_B * b_n, result)

@@ -15,9 +15,10 @@ Decisions D-F1 to D-F6 in docs/chapter-f.md:
 from typing import Any
 
 from ..codes.aisi_s100_24 import flexure as f
-from ..errors import IncompleteDataError, OutOfMethodScopeError, RuleNotImplementedError
+from ..errors import IncompleteDataError, RuleNotImplementedError
 from ..models import Check, Status
 from . import DesignContext, applicability, coverage, effective_width
+from .evaluation import Evaluation, critical, require_slenderness, verdict
 
 CHAPTER = "F"
 
@@ -57,16 +58,6 @@ def _geometry(ctx: DesignContext, case: str) -> dict[str, float]:
     return {"Sf": sf, "Zf": p["Zy"], "d": dims["B"], "yc": yc}
 
 
-def _critical(ctx: DesignContext, case: str, mode: str) -> dict[str, Any]:
-    """Elastic critical moment of a mode, or the blocking error that buckling/ recorded for it."""
-    if "error" in ctx.buckling:
-        raise IncompleteDataError("elastic buckling is not available", details={"buckling": ctx.buckling["error"]})
-    item = ctx.buckling[case][mode]
-    if "error" in item:
-        raise IncompleteDataError(f"elastic {mode} buckling is not available", details={"buckling": item["error"]})
-    return item
-
-
 def _twisting_condition(ctx: DesignContext) -> dict[str, Any] | None:
     """D-F1: the error that keeps the check INCOMPLETE; None when the user states the condition of Chapter F or the case has the
     bimoment with which H4 completes the check (M8-15)."""
@@ -89,18 +80,6 @@ def _yield_values(case: str, g: dict[str, float], fy: float, m_y: float, m_p: fl
             "My3_kNm": f.my3(m_p, m_y), "ks": f.ks(m_p, m_y), "d_mm": g["d"], "yc_mm": g["yc"], "beta_s": f.beta_s(g["yc"], g["d"]),
             "alpha_s": {"local": alpha_l, "distortional": alpha_d, "source": f"D-F4: {alpha_reason}"},
             "equations": "Eqs. F2.1-2, F2.2-3, F3.2-3 to F3.2-5, F4-3"}
-
-
-def _step(name: str, fn: Any, evaluated: set[str], errors: list[dict[str, Any]], out_of_scope: list[str]) -> None:
-    """Evaluate one obligation; a blocking error is kept and the others go on."""
-    try:
-        fn()
-        evaluated.add(name)
-    except (IncompleteDataError, RuleNotImplementedError) as error:
-        errors.append(error.to_dict())
-    except OutOfMethodScopeError as error:
-        errors.append(error.to_dict())
-        out_of_scope.append(name)
 
 
 def _global_strength(critical: dict[str, Any], method: str, fy: float, sf: float, m_y: float, m_p: float) -> dict[str, Any]:
@@ -141,11 +120,9 @@ def globally_braced_strength(ctx: DesignContext, check: str, moment: float, meth
         return _braced_ewm(ctx, case)
     g = _geometry(ctx, case)
     m_y, m_p = f.my(g["Sf"], ctx.material.Fy) / 1e6, f.mp(g["Zf"], ctx.material.Fy) / 1e6
-    m_crl = _critical(ctx, case, "local")["value"]
+    m_crl = critical(ctx, case, "local")["value"]
     lam = f.lambda_local(m_y, m_crl)
-    if lam > f.LAMBDA_DSM_MAX:
-        raise OutOfMethodScopeError("λℓ > 5: Eq. F3.2-1 does not apply (no extrapolation; D13)",
-                                    details={"lambda_l": lam, "limit": f.LAMBDA_DSM_MAX})
+    require_slenderness("λℓ", "lambda_l", lam, f.LAMBDA_DSM_MAX, "Eq. F3.2-1")
     k_s, alpha, b_s, m_y3 = f.ks(m_p, m_y), ALPHA_S[case][0], f.beta_s(g["yc"], g["d"]), f.my3(m_p, m_y)
     m_nlo = f.mnl_dsm(k_s, m_y, alpha, b_s, lam, m_y3)
     return {"case": case, "Fy_MPa": ctx.material.Fy, "Sf_mm3": g["Sf"], "Zf_mm3": g["Zf"], "d_mm": g["d"], "yc_mm": g["yc"],
@@ -172,16 +149,14 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
     b_s = result["beta_s"]
     if ctx.stability is not None:
         result["required_moments"] = ctx.stability
-    evaluated: set[str] = set()
-    errors: list[dict[str, Any]] = []
-    out_of_scope: list[str] = []
+    evaluation = Evaluation()
     condition = _twisting_condition(ctx)
     result["twisting_prevented"] = None if ctx.member.flexure is None else ctx.member.flexure.twisting_prevented
     if condition is not None:
-        errors.append(condition)
+        evaluation.errors.append(condition)
 
     def f2() -> None:
-        result["F2"] = _global_strength(_critical(ctx, case, "global"), method, fy, g["Sf"], m_y, m_p)
+        result["F2"] = _global_strength(critical(ctx, case, "global"), method, fy, g["Sf"], m_y, m_p)
         if ctx.cb is not None:
             result["F2"]["Cb_segment"] = {**ctx.cb.model_dump(), "equation": "Eq. 2.3.1-8 (ET-3)"}
 
@@ -194,41 +169,33 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
         if "F2" not in result:
             raise IncompleteDataError("F3.2 needs Mne from F2.2", details={"missing": ["Mne"]})
         m_ne_bar = f.mne_bar(result["F2"]["Mne_kNm"], m_y)
-        m_crl = _critical(ctx, case, "local")["value"]
+        m_crl = critical(ctx, case, "local")["value"]
         lam = f.lambda_local(m_ne_bar, m_crl)
         result["F3"] = {"Mcrl_kNm": m_crl, "Mne_bar_kNm": m_ne_bar, "lambda_l": lam, "equation": "Eqs. F3.2-1 to F3.2-5"}
-        if lam > f.LAMBDA_DSM_MAX:
-            raise OutOfMethodScopeError("λℓ > 5: Eq. F3.2-1 does not apply (no extrapolation; D13)",
-                                        details={"lambda_l": lam, "limit": f.LAMBDA_DSM_MAX, "alternative": "F3.1 (EWM)"})
+        require_slenderness("λℓ", "lambda_l", lam, f.LAMBDA_DSM_MAX, "Eq. F3.2-1", alternative="F3.1 (EWM)")
         result["F3"]["Mnl_kNm"] = f.mnl_dsm(result["ks"], m_ne_bar, alpha_l, b_s, lam, result["My3_kNm"])
 
     def f4() -> None:
-        d = _critical(ctx, case, "distortional")
+        d = critical(ctx, case, "distortional")
         if d.get("occurs") is False:                         # finite strips: the mode does not exist and F4 sets no limit (M8-10)
             result["F4"] = {"occurs": False, "equation": d["equation"], "decision": d["decision"]}
             return
         lam = f.lambda_distortional(m_y, d["value"])
         result["F4"] = {"Mcrd_kNm": d["value"], "lambda_d": lam, "Lm_mm": d["Lm_mm"], "Lm_source": d["Lm_source"],
                         "equation": "Eqs. F4-1 to F4-3"}
-        if lam > f.LAMBDA_DSM_MAX:
-            raise OutOfMethodScopeError("λd > 5: Eq. F4-1 does not apply (no extrapolation; D13)",
-                                        details={"lambda_d": lam, "limit": f.LAMBDA_DSM_MAX})
+        require_slenderness("λd", "lambda_d", lam, f.LAMBDA_DSM_MAX, "Eq. F4-1")
         result["F4"]["Mnd_kNm"] = f.mnd_dsm(m_p, alpha_d, b_s, lam, result["My3_kNm"])
 
     for name, fn in (("F2", f2), ("F3", f3_dsm if method == "DSM" else f3_ewm), ("F4", f4)):
-        _step(name, fn, evaluated, errors, out_of_scope)
+        evaluation.run(name, fn)
     result["k_phi"] = ctx.buckling.get("k_phi")
-    missing = coverage.missing_obligations("flexure", evaluated)
+    missing = coverage.missing_obligations("flexure", evaluation.evaluated)
     if missing or condition is not None:
         result["missing_obligations"] = missing
-        # a missing datum or the Chapter F condition dominates a method-scope limit (same precedence as engine._aggregate)
-        status = Status.OUT_OF_METHOD_SCOPE if condition is None and set(missing) <= set(out_of_scope) else Status.INCOMPLETE
+        status = evaluation.blocked_status(missing) if condition is None else Status.INCOMPLETE
         return Check(check=check, chapter=CHAPTER, demand=abs(demand), status=status, method=method, result=result,
-                     errors=errors)
+                     errors=evaluation.errors)
     nominal = _nominal(result)
     governing = min(nominal, key=lambda k: nominal[k])
-    capacity = f.PHI_B * nominal[governing]
-    ratio = abs(demand) / capacity
     result.update({"Mn_kNm": nominal[governing], "governing": governing})
-    return Check(check=check, chapter=CHAPTER, demand=abs(demand), status=Status.PASS if ratio <= 1 else Status.FAIL,
-                 capacity=capacity, ratio=ratio, method=method, result=result)
+    return verdict(check, CHAPTER, abs(demand), f.PHI_B * nominal[governing], result, method)

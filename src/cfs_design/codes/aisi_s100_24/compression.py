@@ -8,6 +8,9 @@ import math
 PHI_C = 0.85
 """E2, E3, E4 (pp. 43, 44, 46): resistance factor φc, LRFD."""
 
+LAMBDA_C_INELASTIC = 1.5
+"""E2, p. 43: limit of λc between Eqs. E2-2 and E2-3."""
+
 LAMBDA_DSM_MAX = 5.0
 """E3.2 (p. 45) and E4 (p. 46): DSM equations apply for λℓ ≤ 5 and λd ≤ 5."""
 
@@ -19,7 +22,7 @@ def lambda_c(fy: float, fcre: float) -> float:
 
 def fn_global(fy: float, lam_c: float) -> float:
     """Eqs. E2-2 and E2-3, p. 43: Fn = 0.658^(λc²) Fy for λc ≤ 1.5; Fn = (0.877/λc²) Fy for λc > 1.5."""
-    if lam_c <= 1.5:
+    if lam_c <= LAMBDA_C_INELASTIC:
         return 0.658 ** (lam_c**2) * fy
     return 0.877 / lam_c**2 * fy
 

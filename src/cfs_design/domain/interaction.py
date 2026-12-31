@@ -20,6 +20,7 @@ from ..codes.aisi_s100_24 import interaction as h
 from ..errors import IncompleteDataError, OutOfMethodScopeError
 from ..models import CaseDemand, Check, Status
 from . import DesignContext
+from .evaluation import verdict
 from .flexure import globally_braced_strength
 
 Checks = Mapping[str, Check]
@@ -49,9 +50,8 @@ def _check(name: str, chapter: str, method: str, expressions: list[dict[str, Any
     for item in expressions:
         item["ratio"] = item["value"] / item["limit"]
     governing = max(expressions, key=lambda item: item["ratio"])
-    return Check(check=name, chapter=chapter, demand=governing["value"], capacity=governing["limit"], ratio=governing["ratio"],
-                 status=Status.PASS if governing["ratio"] <= 1 else Status.FAIL, method=method,
-                 result={**result, "expressions": expressions, "governing": governing["equation"]})
+    return verdict(name, chapter, governing["value"], governing["limit"],
+                   {**result, "expressions": expressions, "governing": governing["equation"]}, method)
 
 
 def _tension_yield_ratio(ctx: DesignContext, check: Check, fy: float) -> dict[str, float]:
@@ -62,6 +62,13 @@ def _tension_yield_ratio(ctx: DesignContext, check: Check, fy: float) -> dict[st
     assert s_ft is not None, "bending about y has a capacity only for the C (D8)"
     available = h.maxt(s_ft, fy) / 1e6
     return {"Sft_mm3": s_ft, "Mat_kNm": available, "ratio": check.demand / available}
+
+
+def _tension_yielding(ctx: DesignContext, checks: Checks, bending: list[str]) -> tuple[dict[str, Any], float, float]:
+    """The bending terms of Eq. H1.1-1: their data and the two ratios, zero about an axis without bending."""
+    yielding = {n: _tension_yield_ratio(ctx, checks[n], ctx.material.Fy) for n in bending}
+    tx, ty = (yielding[n]["ratio"] if n in yielding else 0.0 for n in ("flexure_x", "flexure_y"))
+    return {**yielding, "equation": "Eq. H1.1-3b"}, tx, ty
 
 
 def h1_check(ctx: DesignContext, case: CaseDemand, checks: Checks, method: str) -> Check:
@@ -84,9 +91,7 @@ def h1_check(ctx: DesignContext, case: CaseDemand, checks: Checks, method: str) 
     if axial != "tension":
         return _check("interaction_H1", "H1", method,
                       [{"equation": "Eq. H1.2-1", "value": h.h1_2_1(r_axial, rx, ry), "limit": h.LIMIT_H1}], result)
-    yielding = {n: _tension_yield_ratio(ctx, checks[n], ctx.material.Fy) for n in bending}
-    result["tension_yielding"] = {**yielding, "equation": "Eq. H1.1-3b"}
-    tx, ty = (yielding[n]["ratio"] if n in yielding else 0.0 for n in ("flexure_x", "flexure_y"))
+    result["tension_yielding"], tx, ty = _tension_yielding(ctx, checks, bending)
     return _check("interaction_H1", "H1", method, [
         {"equation": "Eq. H1.1-1", "value": h.h1_1_1(tx, ty, r_axial), "limit": h.LIMIT_H1},
         {"equation": "Eq. H1.1-2", "value": h.h1_1_2(rx, ry, r_axial), "limit": h.LIMIT_H1}], result)
@@ -140,9 +145,7 @@ def pmb_check(ctx: DesignContext, case: CaseDemand, checks: Checks, method: str)
     result: dict[str, Any] = {"component_ratios": ratios, "basis": PROJECT_NOTE}
     expressions = [{"equation": "P + M + B (M8-11)", "value": sum(ratios.values()), "limit": 1.0}]
     if case.Pu < 0 and bending:
-        yielding = {n: _tension_yield_ratio(ctx, checks[n], ctx.material.Fy) for n in bending}
-        result["tension_yielding"] = {**yielding, "equation": "Eq. H1.1-3b"}
-        tx, ty = (yielding[n]["ratio"] if n in yielding else 0.0 for n in ("flexure_x", "flexure_y"))
+        result["tension_yielding"], tx, ty = _tension_yielding(ctx, checks, bending)
         fiber = h.h1_1_1(tx, ty, ratios["tension"]) + ratios["torsion"]
         expressions.append({"equation": "H1.1-1 + B (M8-17)", "value": fiber, "limit": 1.0})
     return _check("interaction_PMB", "M8-11", method, expressions, result)

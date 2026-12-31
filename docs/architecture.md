@@ -12,6 +12,7 @@ src/cfs_design/
 ├── models.py              [M0] entrada (CfsCase, MemberInput) y resultado (DesignResult)
 ├── errors.py              [M0] errores estructurados
 ├── materials.py           [M0] catálogo data/Materiales.xlsx (Fy, Fu, grupo de alargamiento)
+├── workbooks.py           lectura común de los libros de Excel de data/
 ├── engine.py              [M0] una comprobación por demanda → PASS / FAIL / INCOMPLETE
 ├── etabs.py               casos de carga desde las tablas de ETABS (DC-13); Cb por tramo (Ec. 2.3.1-8)
 ├── execution.py           [M0] plantilla → casos de ETABS → motor (CLI y web)
@@ -35,6 +36,7 @@ src/cfs_design/
 │                               ·  [M4] flexure  ·  [M5] tension, shear, web_crippling
 │                               ·  [M6] stability (momentos requeridos), interaction
 │                               ·  [M7] effective_width (Ae, Sec, Set y eje neutro)
+│                               ·  evaluation (partes comunes: carga crítica, límite λ ≤ 5, PASS / FAIL)
 └── reporting/             [M6] document, development, text, pdf (extra [pdf]), glossary (nunca recalcula)
 ```
 
@@ -75,7 +77,9 @@ bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobac
 | Fy, Fu y grupo de alargamiento | `materials.py` + `data/Materiales.xlsx` |
 | Qué capítulo cubre cada demanda | `engine.py` (`DEMAND_CHAPTERS`) |
 | Casos de carga, ejes y signos de ETABS, Cb por tramo, Pw en los puntos de apoyo | `etabs.py` |
-| PASS / FAIL / INCOMPLETE | `engine.py` |
+| Lectura de los Excel de `data/` | `workbooks.py` |
+| Carga crítica, límite λ ≤ 5, errores por estado límite y PASS / FAIL de una comprobación | `domain/evaluation.py` |
+| Estado global del caso y del miembro | `engine.py` |
 | Presentación (memoria en texto y PDF) | `reporting/`; los valores intermedios los da el motor |
 
 Ninguna interfaz (CLI, futura web) calcula capacidades: todas llaman a `engine`.

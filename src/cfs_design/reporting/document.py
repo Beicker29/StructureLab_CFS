@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 from ..models import MemberInput
-from .development import DEVELOPMENTS, View, limits
+from .development import DEVELOPMENTS, Block, View, limits, note
 from .glossary import (
     BENDING,
     CHECKS,
@@ -27,7 +27,6 @@ from .glossary import (
     translate,
 )
 
-Block = dict[str, Any]
 Result = Mapping[str, Any]
 Key = tuple[str, str | None]                      # (check, method); the method is None where DSM and EWM share the check
 WITHOUT_RESULT = ("INCOMPLETE", "OUT_OF_METHOD_SCOPE")
@@ -44,10 +43,6 @@ def _h(level: int, text: str) -> Block:
 
 def _table(headers: list[str], rows: list[list[Any]]) -> Block:
     return {"kind": "table", "headers": headers, "rows": rows}
-
-
-def _note(text: str) -> Block:
-    return {"kind": "note", "text": text}
 
 
 def _name(key: Key) -> str:
@@ -144,9 +139,9 @@ def _declared(member: MemberInput) -> list[tuple[str, str]]:
 
 def _bearing_blocks(member: MemberInput) -> list[Block]:
     if member.web_crippling is None:
-        return [_note("Puntos de apoyo sobre el ala: no declarados.")]
+        return [note("Puntos de apoyo sobre el ala: no declarados.")]
     if not member.web_crippling:
-        return [_note("Puntos de apoyo sobre el ala: la plantilla declara que no hay ninguno.")]
+        return [note("Puntos de apoyo sobre el ala: la plantilla declara que no hay ninguno.")]
     rows: list[list[Any]] = [[p.x, p.N, LOAD_CASES[p.load_case], p.fastened, p.end_distance] for p in member.web_crippling]
     return [_h(3, "Puntos de apoyo sobre el ala"),
             _table(["x (mm)", "N (mm)", "Caso de carga", "Ala sujeta", "Distancia al extremo (mm)"], rows)]
@@ -210,16 +205,16 @@ def _buckling(result: Result) -> list[Block]:
     out = [_h(1, "3. Cargas críticas elásticas (Apéndice 2)"),
            _table(["Solicitación", "Pandeo", "Carga crítica", "Fcr (MPa)", "Detalle"], rows)]
     if finite_strip:
-        out.append(_note("Pandeo local y distorsional por franjas finitas (Apéndice 2, 2.2, p. 2-2), con las matrices de pyCUFSM y "
+        out.append(note("Pandeo local y distorsional por franjas finitas (Apéndice 2, 2.2, p. 2-2), con las matrices de pyCUFSM y "
                          "extremos simplemente apoyados. El global y el cortante son analíticos (2.3)."))
         if b["k_phi"]["source"] != "input":
-            out.append(_note("kφ = 0: no se declaró rigidez rotacional del revestimiento."))
+            out.append(note("kφ = 0: no se declaró rigidez rotacional del revestimiento."))
     elif b["k_phi"]["source"] != "input":
-        out.append(_note("kφ = 0 y β = 1.0 en el distorsional: valores conservadores que la norma permite (pp. 2-13 a 2-15)."))
+        out.append(note("kφ = 0 y β = 1.0 en el distorsional: valores conservadores que la norma permite (pp. 2-13 a 2-15)."))
     if any("D14" in b[c]["distortional"].get("Lm_source", "") for c in cases):
-        out.append(_note("Lm no se declaró: se toma Lm = Lcrd, el caso conservador (DC-12)."))
+        out.append(note("Lm no se declaró: se toma Lm = Lcrd, el caso conservador (DC-12)."))
     if any("A2-1" in b[c]["distortional"].get("Lm_source", "") for c in cases):
-        out.append(_note("Aviso: el Lm declarado es menor que Lcrd y no se usa en el distorsional. Con rigidez rotacional continua "
+        out.append(note("Aviso: el Lm declarado es menor que Lcrd y no se usa en el distorsional. Con rigidez rotacional continua "
                          "(kφ > 0), la norma define Lm = Lcrd (2.3.3, p. 2-14; decisión A2-1)."))
     return out
 
@@ -317,12 +312,12 @@ def _without_result(result: Result) -> list[Block]:
 
 def _notices(result: Result) -> list[Block]:
     return [
-        _h(1, "7. Advertencias y alcance"), *(_note(translate(w)) for w in result["etabs"]["warnings"]),
-        *([_note(Z_BIMOMENT)] if any("warning" in c["result"] for case in result["cases"] for c in case["checks"]
+        _h(1, "7. Advertencias y alcance"), *(note(translate(w)) for w in result["etabs"]["warnings"]),
+        *([note(Z_BIMOMENT)] if any("warning" in c["result"] for case in result["cases"] for c in case["checks"]
                                      if c["check"] == "torsion") else []),
-        _note("La memoria no considera perforaciones en compresión, flexión, cortante, torsión ni web crippling (M5-5), ni la "
+        note("La memoria no considera perforaciones en compresión, flexión, cortante, torsión ni web crippling (M5-5), ni la "
               "resistencia de las conexiones."),
-        _note("El programa está pendiente de validación con un oráculo independiente (DC-10): estos resultados no reemplazan la revisión "
+        note("El programa está pendiente de validación con un oráculo independiente (DC-10): estos resultados no reemplazan la revisión "
               "del ingeniero responsable.")]
 
 

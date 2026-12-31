@@ -14,6 +14,9 @@ PHI_B = 0.90
 LAMBDA_DSM_MAX = 5.0
 """F3.2 (p. 52) and F4 (p. 54): DSM equations apply for λℓ ≤ 5 and λd ≤ 5."""
 
+FCRE_FY_YIELDING, FCRE_FY_ELASTIC = 2.78, 0.56
+"""F2.1, p. 49: limits of Fcre/Fy between the stresses of Eqs. F2.1-3, F2.1-4 and F2.1-5."""
+
 BETA_S_MIN = 0.4
 """Eqs. F3.2-4 (p. 52) and F4-3 (p. 55): βs = 2yc/d ≥ 0.4."""
 
@@ -26,9 +29,9 @@ def my(sf: float, fy: float) -> float:
 def fn_ewm(fy: float, fcre: float) -> float:
     """F2.1, p. 49: Fn = Fy for Fcre ≥ 2.78Fy (Eq. F2.1-3, p. 49); Fn = (10/9)Fy[1 − 10Fy/(36Fcre)] for 2.78Fy > Fcre > 0.56Fy
     (Eq. F2.1-4, p. 49); Fn = Fcre for Fcre ≤ 0.56Fy (Eq. F2.1-5, p. 49)."""
-    if fcre >= 2.78 * fy:
+    if fcre >= FCRE_FY_YIELDING * fy:
         return fy
-    if fcre > 0.56 * fy:
+    if fcre > FCRE_FY_ELASTIC * fy:
         return 10 / 9 * fy * (1 - 10 * fy / (36 * fcre))
     return fcre
 

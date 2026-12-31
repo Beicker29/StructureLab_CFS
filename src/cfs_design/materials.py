@@ -7,12 +7,10 @@ No strength increase from cold work of forming (A3.3.2) is applied (DC-6 / D16).
 """
 from dataclasses import dataclass
 from functools import cache
-from importlib import resources
 from typing import Any
 
-import openpyxl
-
 from .errors import CatalogSchemaError, IncompleteDataError, MaterialNotFoundError, RuleNotImplementedError
+from .workbooks import data_workbook, records
 
 SHEET = "Aceros"
 HEADER = ("name", "standard", "grade", "Fy_MPa", "Fu_MPa", "elongation_group", "source", "elongation_pct",
@@ -52,39 +50,27 @@ def _optional_positive(value: object, name: str, column: str) -> float | None:
 
 @cache
 def catalog() -> dict[str, Material]:
-    path = resources.files("cfs_design") / "data" / "Materiales.xlsx"
-    with resources.as_file(path) as file:
-        workbook = openpyxl.load_workbook(file, read_only=True, data_only=True)
-        try:
-            if SHEET not in workbook.sheetnames:
-                raise CatalogSchemaError(f"sheet '{SHEET}' not found in Materiales.xlsx")
-            rows = workbook[SHEET].iter_rows(values_only=True)
-            header = tuple(str(h).strip() if h is not None else "" for h in next(rows))
-            if header[: len(HEADER)] != HEADER:
-                raise CatalogSchemaError("unexpected header in Materiales.xlsx", details={"expected": HEADER, "found": header})
-            out: dict[str, Material] = {}
-            for values in rows:
-                if values[0] is None:
-                    continue
-                row = dict(zip(HEADER, values, strict=False))
-                key = str(row["name"]).strip()
-                if key.upper() in {k.upper() for k in out}:
-                    raise CatalogSchemaError(f"duplicate material '{key}'")
-                fy = row["Fy_MPa"]
-                if not isinstance(fy, (int, float)) or fy <= 0:
-                    raise CatalogSchemaError(f"material '{key}' has no valid Fy")
-                gage = _optional_positive(row["elongation_gage_mm"], key, "elongation_gage_mm")
-                if gage is not None and int(gage) not in MIN_ELONGATION_PCT:
-                    raise CatalogSchemaError(f"material '{key}' elongation gage must be 50 or 200 mm", details={"value": gage})
-                source = row["Fu_elongation_source"]
-                out[key] = Material(
-                    key, str(row["standard"]), str(row["grade"]), float(fy), _optional_positive(row["Fu_MPa"], key, "Fu_MPa"),
-                    str(row["elongation_group"]), str(row["source"]),
-                    _optional_positive(row["elongation_pct"], key, "elongation_pct"),
-                    None if gage is None else int(gage), None if source is None else str(source))
-            return out
-        finally:
-            workbook.close()
+    out: dict[str, Material] = {}
+    with data_workbook("Materiales.xlsx") as workbook:
+        if SHEET not in workbook.sheetnames:
+            raise CatalogSchemaError(f"sheet '{SHEET}' not found in Materiales.xlsx")
+        for row in records(workbook, SHEET, HEADER, "Materiales.xlsx"):
+            key = str(row["name"]).strip()
+            if key.upper() in {k.upper() for k in out}:
+                raise CatalogSchemaError(f"duplicate material '{key}'")
+            fy = row["Fy_MPa"]
+            if not isinstance(fy, (int, float)) or fy <= 0:
+                raise CatalogSchemaError(f"material '{key}' has no valid Fy")
+            gage = _optional_positive(row["elongation_gage_mm"], key, "elongation_gage_mm")
+            if gage is not None and int(gage) not in MIN_ELONGATION_PCT:
+                raise CatalogSchemaError(f"material '{key}' elongation gage must be 50 or 200 mm", details={"value": gage})
+            source = row["Fu_elongation_source"]
+            out[key] = Material(
+                key, str(row["standard"]), str(row["grade"]), float(fy), _optional_positive(row["Fu_MPa"], key, "Fu_MPa"),
+                str(row["elongation_group"]), str(row["source"]),
+                _optional_positive(row["elongation_pct"], key, "elongation_pct"),
+                None if gage is None else int(gage), None if source is None else str(source))
+    return out
 
 
 def get_material(name: str) -> Material:

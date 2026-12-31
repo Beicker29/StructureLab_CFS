@@ -9,8 +9,9 @@ from typing import Any
 
 from ..codes.aisi_s100_24 import web_crippling as wc
 from ..errors import IncompleteDataError, OutOfMethodScopeError, ValidationError
-from ..models import Check, Status, WebCripplingInput
+from ..models import Check, WebCripplingInput
 from . import DesignContext
+from .evaluation import verdict
 
 CHAPTER = "G5"
 TABLES = {"C_LIPPED": (wc.TABLE_G5_2_C, "Table G5-2 (p. 62)"), "Z_LIPPED": (wc.TABLE_G5_3_Z, "Table G5-3 (p. 63)")}
@@ -70,10 +71,7 @@ def web_crippling_check(ctx: DesignContext, demand: float) -> Check:
         nominal, result["overhang"] = _overhang(p_n, table[(point.fastened, "IOF")], point, t, fy, r, h)
     else:
         nominal = p_n
-    capacity = row.phi_w * nominal
-    ratio = demand / capacity
-    return Check(check="web_crippling", chapter=CHAPTER, demand=demand, status=Status.PASS if ratio <= 1 else Status.FAIL,
-                 capacity=capacity, ratio=ratio, result=result)
+    return verdict("web_crippling", CHAPTER, demand, row.phi_w * nominal, result)
 
 
 def _overhang(p_n: float, interior: wc.Coefficients, point: WebCripplingInput, t: float, fy: float, r: float,

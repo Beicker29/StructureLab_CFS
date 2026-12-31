@@ -10,6 +10,7 @@ buckling is that of E4 and F4, only needs the EWM column.
 """
 from typing import Any
 
+from ..codes.aisi_s100_24.shear import H_T_MAX_UNREINFORCED
 from ..errors import OutOfMethodScopeError, RuleNotImplementedError
 from ..sections import SectionProperties
 from .effective_width import lip_is_adequate
@@ -20,7 +21,7 @@ DSM_LIMITS = {
     "b_t": (160.0, "edge-stiffened element in compression"),
     "d_t": (60.0, "unstiffened element in compression"),
     "h_t": (300.0, "stiffened element in bending (web)"),
-    "h_t_shear": (200.0, "unreinforced web designed for shear by Chapter G (B4.1(a), p. 25)"),
+    "h_t_shear": (H_T_MAX_UNREINFORCED, "unreinforced web designed for shear by Chapter G (B4.1(a), p. 25)"),
     "R_t": (20.0, "inside bend radius"),
     "do_bo": (0.7, "simple edge stiffener length/width ratio"),
     "Fy": (655.0, "nominal yield stress (MPa); see A3"),

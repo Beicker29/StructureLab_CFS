@@ -9,6 +9,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
+from ..codes.aisi_s100_24 import appendix_1 as a1
+from ..codes.aisi_s100_24 import compression as chapter_e
+from ..codes.aisi_s100_24 import flexure as chapter_f
 from ..codes.aisi_s100_24 import web_crippling as wc
 from ..domain.applicability import DSM_LIMITS, ewm_limits
 from .glossary import BENDING, CHECKS, ELEMENTS, HALF_WAVELENGTHS, LIMITS, LOAD_CASES, MODES, NO_DISTORTIONAL, STATES, Z_BIMOMENT, num
@@ -69,7 +72,7 @@ def _title(text: str) -> Block:
     return {"kind": "h3", "text": text}
 
 
-def _note(text: str) -> Block:
+def note(text: str) -> Block:
     return {"kind": "note", "text": text}
 
 
@@ -169,11 +172,15 @@ def _critical_load(v: View, case: str, mode: str, item: Mapping[str, Any], refer
 _FINITE_STRIP = "Apéndice 2, 2.2 (p. 2-2): franjas finitas"
 
 
+def _buckling_length(item: Mapping[str, Any]) -> Step:
+    return Step("Longitud de pandeo", "Ld = mín(Lcrd, Lm)", f"mín({num(item['Lcrd_mm'])}, {num(item['Lm_mm'])})", item["Ld_mm"], "mm",
+                "2.3.3 (p. 2-14)")
+
+
 def _signature_point(v: View, case: str, mode: str, item: Mapping[str, Any], length: float) -> list[Step]:
     """Finite strip result: the half-wavelength and the ordinate of the signature curve, which has no closed formula."""
     return [Step(f"Semionda: {HALF_WAVELENGTHS[item['length_source']]}", f"Lcr{mode}", "", length, "mm", _FINITE_STRIP),
-            *([Step("Longitud de pandeo", "Ld = mín(Lcrd, Lm)", f"mín({num(item['Lcrd_mm'])}, {num(item['Lm_mm'])})", item["Ld_mm"], "mm",
-                    "2.3.3 (p. 2-14)")] if mode == "d" else []),
+            *([_buckling_length(item)] if mode == "d" else []),
             Step("Esfuerzo crítico en esa semionda", f"Fcr{mode}", "", item["stress_MPa"], "MPa", _FINITE_STRIP),
             _critical_load(v, case, mode, item, "Ec. 2.1-1 (p. 2-1)" if case == "compression" else "Ec. 2.1-2 (p. 2-1)")]
 
@@ -214,8 +221,7 @@ def _distortional_buckling(v: View, case: str) -> list[Step]:
     beta = "" if case == "compression" else "β·"
     return [
         Step("Semionda crítica", "Lcrd", "", item["Lcrd_mm"], "mm", refs[0]),
-        Step("Longitud de pandeo", "Ld = mín(Lcrd, Lm)", f"mín({num(item['Lcrd_mm'])}, {num(item['Lm_mm'])})", item["Ld_mm"], "mm",
-             "2.3.3 (p. 2-14)"),
+        _buckling_length(item),
         Step("Rigidez elástica del ala", "kφfe", "", k["k_phi_fe"], unit, "Ec. 2.3.3.1-3 (p. 2-13)"),
         Step("Rigidez elástica del alma", "kφwe", "", k["k_phi_we"], unit, refs[1]),
         Step("Rigidez geométrica del ala", "kφfg", "", k["k_phi_fg"], "mm²", refs[2]),
@@ -229,7 +235,7 @@ def _distortional_buckling(v: View, case: str) -> list[Step]:
 
 def _plate(v: View, name: str, symbol: str, e: Mapping[str, Any]) -> list[Step]:
     """Fcrℓ, λ, ρ and the effective width of one element, 1.1(a)."""
-    lam, full = num(e["lambda"]), e["lambda"] <= 0.673
+    lam, full = num(e["lambda"]), e["lambda"] <= a1.LAMBDA_FULLY_EFFECTIVE
     return [
         Step(f"{name}: esfuerzo crítico", "Fcrℓ = k·π²·E/[12·(1 − μ²)]·(t/w)²",
              f"{num(e['k'])}·π²·{v.e}/(12·(1 − {v.mu}²))·({num(v.d['t'])}/{num(e['w_mm'])})²", e["Fcrl_MPa"], "MPa", "Ec. 1.1-4 (p. 1-1)"),
@@ -279,7 +285,7 @@ def _effective_web(v: View, e: Mapping[str, Any]) -> list[Step]:
         return [Step("Alma: coeficiente de pandeo", "k = 4, compresión uniforme", "4", e["k"], "–", "1.1 (p. 1-1)"),
                 *_plate(v, "Alma", "b", e)]
     psi, be, b1 = num(e["psi"]), num(e["b_mm"]), num(e["b1_mm"])
-    deep, over = e["ho_bo"] > 4, e["psi"] > 0.236
+    deep, over = e["ho_bo"] > 4, e["psi"] > a1.PSI_B2
     b2 = ("b2 = be/(1 + ψ) − b1, ho/bo > 4", f"{be}/(1 + {psi}) − {b1}", "7") if deep else \
         ("b2 = be/2, ψ > 0.236", f"{be}/2", "4") if over else ("b2 = be − b1, ψ ≤ 0.236", f"{be} − {b1}", "5")
     return [
@@ -304,7 +310,7 @@ def _effective_moment(v: View, effective: Mapping[str, Any], fn: float, symbol: 
     """Effective section about x and Eq. F3.1-1; the stresses of the elements are those of the converged neutral axis."""
     ycg, ix, sec, set_ = (num(effective[k]) for k in ("ycg_mm", "Ixe_mm4", "Sec_mm3", "Set_mm3"))
     return [
-        _note(f"Sección efectiva con la fibra comprimida extrema a f = {num(fn)} MPa. Los esfuerzos del labio y del alma son los de la "
+        note(f"Sección efectiva con la fibra comprimida extrema a f = {num(fn)} MPa. Los esfuerzos del labio y del alma son los de la "
               f"sección efectiva: el eje neutro convergió en {effective['iterations']} iteraciones."),
         table([
             *_effective_elements(v, effective),
@@ -334,7 +340,7 @@ def tension(v: View) -> list[Block]:
                  "Ec. D3-1 (p. 42)"),
             Step("Resistencia de diseño", "φt·Tn", f"{num(d3['phi_t'])}·{num(d3['Tn_kN'])}", d3["phi_Tn_kN"], "kN", "D3 (p. 42)")]),
         *_capacity(v, "Tn", r[r["governing"]]["phi_t"], r[r["governing"]]["Tn_kN"], "D1 (p. 42)", r["governing"]),
-        _note("D1 (p. 42) también limita Tn por la resistencia de las conexiones (capítulo J), que esta memoria no evalúa."),
+        note("D1 (p. 42) también limita Tn por la resistencia de las conexiones (capítulo J), que esta memoria no evalúa."),
     ]
 
 
@@ -352,14 +358,14 @@ def _local_compression_ewm(v: View) -> list[Block]:
     e3, e2 = v.r["E3"], v.r["E2"]
     effective, fn = e3["effective"], num(e2["Fn_MPa"])
     out = [
-        _note(f"Área efectiva con todos los elementos a f = Fn = {fn} MPa."), table([
+        note(f"Área efectiva con todos los elementos a f = Fn = {fn} MPa."), table([
             *_effective_elements(v, effective),
             Step("Área efectiva", "Ae = Ag − t·Σ(anchos inefectivos)", "", effective["Ae_mm2"], "mm²", "E3.1 (p. 45)"),
             Step("Resistencia local", "Pnℓ = Ae·Fn ≤ Pne", f"mín({num(effective['Ae_mm2'])}·{fn}/1000, {num(e2['Pne_kN'])})", e3["Pnl_kN"],
                  "kN", "Ec. E3.1-1 (p. 44)")])]
     if abs(effective["centroid_shift_mm"]) > 1e-9:
         shift = num(effective["centroid_shift_mm"])
-        out.append(_note(f"El centroide de la sección efectiva queda a {shift} mm del de la bruta (positivo hacia los labios). La norma no "
+        out.append(note(f"El centroide de la sección efectiva queda a {shift} mm del de la bruta (positivo hacia los labios). La norma no "
                          "pide un momento adicional por ello y no se añade (M7-5)."))
     return out
 
@@ -368,7 +374,7 @@ def compression(v: View) -> list[Block]:
     r = v.r
     e2, e4 = r["E2"], r["E4"]
     fy, lc = num(r["Fy_MPa"]), num(e2["lambda_c"])
-    inelastic = e2["lambda_c"] <= 1.5
+    inelastic = e2["lambda_c"] <= chapter_e.LAMBDA_C_INELASTIC
     py, ld = num(e4["Py_kN"]), num(e4["lambda_d"])
     return [
         _title(STATES["E2"]), table([
@@ -419,9 +425,9 @@ def _global_moment_ewm(v: View) -> list[Step]:
     r, f2 = v.r, v.r["F2"]
     fy, fcre, sf = num(r["Fy_MPa"]), num(f2["Fcre_MPa"]), num(r["Sf_mm3"])
     ratio = f2["Fcre_MPa"] / r["Fy_MPa"]
-    if ratio >= 2.78:
+    if ratio >= chapter_f.FCRE_FY_YIELDING:
         stress = ("Fn = Fy, Fcre ≥ 2.78·Fy", fy, 3)
-    elif ratio > 0.56:
+    elif ratio > chapter_f.FCRE_FY_ELASTIC:
         stress = ("Fn = (10/9)·Fy·[1 − 10·Fy/(36·Fcre)], 0.56·Fy < Fcre < 2.78·Fy", f"10/9·{fy}·(1 − 10·{fy}/(36·{fcre}))", 4)
     else:
         stress = ("Fn = Fcre, Fcre ≤ 0.56·Fy", fcre, 5)
@@ -449,7 +455,7 @@ def _local_moment_dsm(v: View) -> list[Block]:
 def _distortional_moment(v: View) -> Block:
     r, f4 = v.r, v.r["F4"]
     if f4.get("occurs") is False:
-        return _note(NO_DISTORTIONAL)
+        return note(NO_DISTORTIONAL)
     my, mp, ld, alpha = num(r["My_kNm"]), num(r["Mp_kNm"]), num(f4["lambda_d"]), num(r["alpha_s"]["distortional"])
     return table([
         *_distortional_buckling(v, r["case"]),
@@ -506,7 +512,7 @@ def shear_x(v: View) -> list[Block]:
         table([*_shear_plate(v, "b", r["b_mm"], r["kv"], one, ("G2.3(a) (p. 57)", "Ecs. G2.3-1 a G2.3-3 (p. 57)")),
                Step("Resistencia de las dos alas", "Vn = 2·Vn,ala", f"2·{num(one['Vn_kN'])}", r["Vn_kN"], "kN", "M5-6")]),
         *_capacity(v, "Vn", r["phi"], r["Vn_kN"], "A1.2.6(c) (p. 2)"),
-        _note("Análisis racional (A1.2.6(c), p. 2; decisión M5-6): G1 solo cubre el cortante en el plano del alma. Las dos alas actúan "
+        note("Análisis racional (A1.2.6(c), p. 2; decisión M5-6): G1 solo cubre el cortante en el plano del alma. Las dos alas actúan "
               "como almas, kv = 5.34 supone que el labio sostiene el borde del ala y los labios no aportan resistencia."),
     ]
 
@@ -550,9 +556,9 @@ def _second_order(v: View) -> list[Block]:
     if not info:
         return []
     if "analysis" not in info:                                           # H1 is INCOMPLETE for this reason (M6-1)
-        return [_note("Momentos de ETABS sin amplificar: la plantilla no declara si el análisis es de segundo orden (etabs.analysis).")]
+        return [note("Momentos de ETABS sin amplificar: la plantilla no declara si el análisis es de segundo orden (etabs.analysis).")]
     if info["analysis"] == "second_order":
-        return [_note("Momentos de segundo orden: la plantilla declara que ETABS incluye P-Δ y P-δ (C1.1.1.1, p. 30).")]
+        return [note("Momentos de segundo orden: la plantilla declara que ETABS incluye P-Δ y P-δ (C1.1.1.1, p. 30).")]
     steps: list[Step] = []
     pu = v.others["compression"]["demand"]
     for axis in ("x", "y"):
@@ -565,8 +571,8 @@ def _second_order(v: View) -> list[Block]:
                  "Ec. C1.2.1.1-5 (p. 34)"),
             Step(f"Amplificador P-δ, {axis}", "B1 = Cm/(1 − Pu/Pe1) ≥ 1", f"máx({num(a['Cm'])}/(1 − {num(pu)}/{num(a['Pe1_kN'])}), 1)",
                  a["B1"], "–", "Ec. C1.2.1.1-3 (p. 34)")]
-    note = _note("La plantilla declara que ETABS incluye solo P-Δ: los momentos se amplifican por B1 (C1.1.1.1, p. 31).")
-    return [_title("Momentos de segundo orden"), note, *([table(steps)] if steps else [])]
+    amplified = note("La plantilla declara que ETABS incluye solo P-Δ: los momentos se amplifican por B1 (C1.1.1.1, p. 31).")
+    return [_title("Momentos de segundo orden"), amplified, *([table(steps)] if steps else [])]
 
 
 def _component(v: View, name: str, label: str) -> Step:
@@ -644,7 +650,7 @@ def h2(v: View) -> list[Block]:
         _component(v, r["shear_check"], "V/Va")]), *_verdict(v, {
             "Eq. H2-1": ("√((M/Maℓo)² + (V/Va)²) ≤ 1", f"√({m}² + {s}²)", "Ec. H2-1 (p. 70)")})]
     if r["shear_check"] == "shear_x":
-        out.append(_note("Análisis racional (A1.2.6(c), p. 2; decisión M6-3): la Ec. H2-1 se extiende a la flexión sobre y con cortante "
+        out.append(note("Análisis racional (A1.2.6(c), p. 2; decisión M6-3): la Ec. H2-1 se extiende a la flexión sobre y con cortante "
                          "en las alas, que G1 no cubre."))
     return out
 
@@ -662,7 +668,7 @@ def torsion(v: View) -> list[Block]:
     r = v.r
     second_order = ("B viene de la tabla de la plantilla: debe salir de un análisis con alabeo (B = E·Cw·θ″) e incluir los efectos de "
                     "segundo orden (H4, p. 73; M8-7).")
-    out = [_note(second_order), _note("La plantilla declara que los esfuerzos cortantes de la torsión se comprobaron por separado: G8.2 "
+    out = [note(second_order), note("La plantilla declara que los esfuerzos cortantes de la torsión se comprobaron por separado: G8.2 "
                                       "está reservado (p. 68; M8-16). Esta memoria no los verifica.")]
     if "warning" in r:
         out.append({"kind": "alert", "text": Z_BIMOMENT})
@@ -693,12 +699,12 @@ def _sum(v: View, title: str, equation: str, reference: str) -> list[Block]:
 
 def h4(v: View) -> list[Block]:
     return [*_second_order(v), *_sum(v, "H4, flexión y torsión", "Eq. H4-1", "Ec. H4-1 (p. 73)"),
-            _note("Límite 1.0: no se usa el aumento a 1.25 que la p. 74 permite (M8-9). Max y May incluyen el pandeo "
+            note("Límite 1.0: no se usa el aumento a 1.25 que la p. 74 permite (M8-9). Max y May incluyen el pandeo "
                   "lateral-torsional (M8-14).")]
 
 
 def pmb(v: View) -> list[Block]:
-    return [_note("Criterio del proyecto, no de AISI S100-24 (M8-11): H1 no incluye el bimomento ni H4 la fuerza axial, así que ninguna "
+    return [note("Criterio del proyecto, no de AISI S100-24 (M8-11): H1 no incluye el bimomento ni H4 la fuerza axial, así que ninguna "
                   "suma todos los esfuerzos longitudinales."),
             *_second_order(v), *_sum(v, "Axial, flexión y torsión", "P + M + B (M8-11)", "Criterio M8-11")]
 

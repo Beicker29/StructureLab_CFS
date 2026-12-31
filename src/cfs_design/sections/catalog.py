@@ -7,11 +7,9 @@ properties are taken as computed with `t_design_mm` (DC-7, provisional assumptio
 """
 from dataclasses import dataclass
 from functools import cache
-from importlib import resources
-
-import openpyxl
 
 from ..errors import CatalogSchemaError
+from ..workbooks import data_workbook, records
 
 NOTES_SHEET = "Notas"
 HEADER = ("name", "shape", "finish", "H_mm", "B_mm", "D_mm", "t_mm", "t_design_mm", "calibre", "R_mm", "lip_angle_deg",
@@ -50,40 +48,27 @@ def _number(value: object, name: str, column: str, *, positive: bool = True, all
 
 @cache
 def catalog() -> dict[str, CatalogSection]:
-    path = resources.files("cfs_design") / "data" / "Sections.xlsx"
-    with resources.as_file(path) as file:
-        workbook = openpyxl.load_workbook(file, read_only=True, data_only=True)
-        try:
-            out: dict[str, CatalogSection] = {}
-            for sheet in workbook.sheetnames:
-                if sheet == NOTES_SHEET:
-                    continue
-                rows = workbook[sheet].iter_rows(values_only=True)
-                header = tuple(str(h).strip() if h is not None else "" for h in next(rows))
-                if header[: len(HEADER)] != HEADER:
-                    raise CatalogSchemaError(f"unexpected header in Sections.xlsx sheet '{sheet}'",
-                                             details={"expected": HEADER, "found": header})
-                for values in rows:
-                    if values[0] is None:
-                        continue
-                    row = dict(zip(HEADER, values, strict=False))  # header checked as a prefix
-                    name = str(row["name"]).strip()
-                    if name.upper() in {k.upper() for k in out}:
-                        raise CatalogSchemaError(f"duplicate section '{name}'")
-                    if row["shape"] not in SHAPES:
-                        raise CatalogSchemaError(f"section '{name}' has an unsupported shape", details={"shape": row["shape"]})
-                    t_design = None if row["t_design_mm"] is None else _number(row["t_design_mm"], name, "t_design_mm")
-                    props = {key: _number(row[col], name, col, positive=col not in SIGNED, allow_zero=True)
-                             for col, key in PROPERTY_COLUMNS.items()}
-                    out[name] = CatalogSection(
-                        name=name, sheet=sheet, shape=str(row["shape"]),
-                        H=_number(row["H_mm"], name, "H_mm"), B=_number(row["B_mm"], name, "B_mm"),
-                        D=_number(row["D_mm"], name, "D_mm"), t=_number(row["t_mm"], name, "t_mm"), t_design=t_design,
-                        R=_number(row["R_mm"], name, "R_mm", allow_zero=True),
-                        lip_angle=_number(row["lip_angle_deg"], name, "lip_angle_deg"), properties=props)
-            return out
-        finally:
-            workbook.close()
+    out: dict[str, CatalogSection] = {}
+    with data_workbook("Sections.xlsx") as workbook:
+        for sheet in workbook.sheetnames:
+            if sheet == NOTES_SHEET:
+                continue
+            for row in records(workbook, sheet, HEADER, f"Sections.xlsx sheet '{sheet}'"):
+                name = str(row["name"]).strip()
+                if name.upper() in {k.upper() for k in out}:
+                    raise CatalogSchemaError(f"duplicate section '{name}'")
+                if row["shape"] not in SHAPES:
+                    raise CatalogSchemaError(f"section '{name}' has an unsupported shape", details={"shape": row["shape"]})
+                t_design = None if row["t_design_mm"] is None else _number(row["t_design_mm"], name, "t_design_mm")
+                props = {key: _number(row[col], name, col, positive=col not in SIGNED, allow_zero=True)
+                         for col, key in PROPERTY_COLUMNS.items()}
+                out[name] = CatalogSection(
+                    name=name, sheet=sheet, shape=str(row["shape"]),
+                    H=_number(row["H_mm"], name, "H_mm"), B=_number(row["B_mm"], name, "B_mm"),
+                    D=_number(row["D_mm"], name, "D_mm"), t=_number(row["t_mm"], name, "t_mm"), t_design=t_design,
+                    R=_number(row["R_mm"], name, "R_mm", allow_zero=True),
+                    lip_angle=_number(row["lip_angle_deg"], name, "lip_angle_deg"), properties=props)
+    return out
 
 
 def find(name: str) -> CatalogSection | None:

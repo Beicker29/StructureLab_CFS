@@ -111,6 +111,11 @@ def flange_properties_z(b: float, d: float, t: float, theta: float) -> FlangePro
         xof=(b**2 - d**2 * c) / (2 * s), xhf=-(b**2 + 2 * d * b + d**2 * c) / (2 * s), yhf=y, yof=y)
 
 
+def _plate_rigidity(t: float) -> float:
+    """Et³/[12(1 − μ²)], common factor of Eqs. 2.3.3.1-4, 2.3.3.2-5, 2.3.3.2-9 and 2.3.4-8."""
+    return E * t**3 / (12 * (1 - MU**2))
+
+
 def _warping_term(f: FlangeProperties) -> float:
     """Cwf + Ixf (xof − xhf)² (1 − Ixyf²/(Ixf Iyf)), common bracket of Eqs. 2.3.3.1-3, -7, 2.3.3.2-4 and -8."""
     return f.Cwf + f.Ixf * (f.xof - f.xhf) ** 2 * (1 - f.Ixyf**2 / (f.Ixf * f.Iyf))
@@ -128,7 +133,7 @@ def lcrd_compression(f: FlangeProperties, t: float, ho: float) -> float:
 
 def k_phi_we_compression(t: float, ho: float) -> float:
     """Eq. 2.3.3.1-4, p. 2-13: Et³/[12(1 − μ²)] (2/ho)."""
-    return E * t**3 / (12 * (1 - MU**2)) * (2 / ho)
+    return _plate_rigidity(t) * (2 / ho)
 
 
 def k_phi_fg_compression(f: FlangeProperties, ld: float) -> float:
@@ -156,7 +161,7 @@ def lcrd_flexure_perpendicular(f: FlangeProperties, t: float, ho: float) -> floa
 def k_phi_we_flexure_perpendicular(t: float, ho: float, ld: float) -> float:
     """Eq. 2.3.3.2-5, p. 2-15."""
     r = math.pi * ho / ld
-    return E * t**3 / (12 * (1 - MU**2)) * (3 / ho) * (1 + 2 / 15 * r**2 + r**4 / 720)
+    return _plate_rigidity(t) * (3 / ho) * (1 + 2 / 15 * r**2 + r**4 / 720)
 
 
 def k_phi_fg_flexure(f: FlangeProperties, ld: float) -> float:
@@ -184,7 +189,7 @@ def lcrd_flexure_parallel(f: FlangeProperties, t: float, he: float) -> float:
 def k_phi_we_flexure_parallel(t: float, he: float, ld: float) -> float:
     """Eq. 2.3.3.2-9, p. 2-16."""
     r = math.pi * he / ld
-    return E * t**3 / (12 * (1 - MU**2)) * (2 / he) * (1 + r**2 / 6 + r**4 / 120)
+    return _plate_rigidity(t) * (2 / he) * (1 + r**2 / 6 + r**4 / 120)
 
 
 def k_phi_fg_flexure_parallel(f: FlangeProperties, ld: float, psi_f: float, xi_f: float) -> float:
@@ -205,7 +210,7 @@ LV_H_MAX = 0.85
 
 def epsilon_flange_restraint(k_fe: float, h: float, t: float) -> float:
     """Eq. 2.3.4-8, p. 2-18: ε = k̄φfe h/{Et³/[12(1 − μ²)]}, k̄φfe from Eq. 2.3.3.1-3 with Ld = Lv."""
-    return k_fe * h / (E * t**3 / (12 * (1 - MU**2)))
+    return k_fe * h / _plate_rigidity(t)
 
 
 def kv_flange_restraint(eps: float, lv_h: float) -> float:
