@@ -14,7 +14,7 @@ from .conftest import ROOT, write_combinations, write_forces
 LENGTHS = {"Lx": 3000, "Ly": 1000, "Lz": 1000}
 Z = {"shape": "Z_LIPPED", "H": 203, "B": 67, "D": 19, "t": 2.0, "R": 4, "lip_angle": 50}
 POINT = {"x": 0, "N": 50, "load_case": "EOF", "fastened": True, "end_distance": 20}
-VERIFIED_IN_THE_PDF = {"2.3.1.1-1": "2-5", "2.3.1.2-1": "2-7",
+VERIFIED_IN_THE_PDF = {"2.1-1": "2-1", "2.1-2": "2-1", "2.3.1.1-1": "2-5", "2.3.1.2-1": "2-7",
                        "2.3.2.1-1": "2-10", "2.3.2.2-1": "2-10", "2.3.3.1-1": "2-13", "2.3.3.2-1": "2-14"}
 
 
@@ -68,6 +68,9 @@ SCENARIOS |= {
     "ewm": ([{"x": 0.0, "P": -9.0, "V2": 1.0, "M3": 1.0}], {
         "analysis": "second_order", "method": "EWM", "web_crippling": [POINT],
         "section": {"shape": "C_LIPPED", "H": 203.2, "B": 63.5, "D": 12, "t": 1.519, "R": 3.2}}),
+    "undeclared_analysis": ([{"x": 0.0, "P": -5.0, "M3": 0.5}], {}),
+    "finite_strip": ([{"x": 0.0, "P": -5.0, "M2": 0.1, "M3": 0.5}], {"analysis": "second_order", "buckling": {"source": "fsm"}}),
+    "finite_strip_z": (SCENARIOS["z"][0], {**SCENARIOS["z"][1], "buckling": {"source": "fsm", "Lm": 300}}),
     "ewm_z": (SCENARIOS["z"][0], {**SCENARIOS["z"][1], "method": "EWM"}),
     "ewm_long": ([{"x": 0.0, "P": -3.0, "M3": 0.3}], {"analysis": "second_order", "method": "EWM",
                                                       "lengths": {"Lx": 6000, "Ly": 6000, "Lz": 6000}}),

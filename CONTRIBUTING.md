@@ -28,6 +28,7 @@ instalada fuera del repositorio.
 | `tests/test_shear.py` | G2.1 y G2.3 a mano, φ de 2.3.4 como mínimo de kv, V2 y V3 (análisis racional, φ = 0,80), h/t ≤ 200 |
 | `tests/test_web_crippling.py` | Tablas G5-2 y G5-3 contra una segunda transcripción, Pn a mano en las 16 filas, voladizo y tope de IOF, límites y declaración de los puntos |
 | `tests/test_buckling.py` | Apéndice 2.3: identidades de la transcripción (Tabla 2.3.3-1 Z(90°) = C, ecuaciones no fusionadas), casos límite, selección del modo y bloqueos |
+| `tests/test_fsm.py` | Franjas finitas: 11 curvas congeladas de MATLAB CUFSM y pyCUFSM, valores de la Guía DSM, del Commentary, del Manual y de Yu, base restringida contra la solución clásica, semiondas, kφ, Lm y bloqueos |
 | `tests/test_sections.py` | Motor geométrico contra las 125 filas de `Sections.xlsx` (±0,5 %), control en forma cerrada (C de esquinas rectas), origen `catalog`/`geometry` y bloqueos |
 | `tests/test_etabs.py` | Importación de ETABS con Excel sintéticos: ejes y signos, un caso por fila, Cb por tramo (Ec. 2.3.1-8 a mano), filtro de combinaciones, advertencias y errores, Cb del caso en Mcre, Pw en extremos, saltos y envolventes |
 | `tests/test_reporting.py` | Memoria: cada sustitución da el valor del motor, páginas citadas iguales a las de `codes/`, un solo caso desarrollado por comprobación, razón por combinación sin cruzar, motivos de los casos sin resultado, mensajes traducidos, texto y PDF |
@@ -50,10 +51,11 @@ Ejemplos resueltos de Yu, LaBoube y Chen, *Cold-Formed Steel Design*, 5.ª ed. (
 fila y una atribución preliminar. **El usuario dirime cada diferencia** en la columna *Dictamen*, que se
 conserva al regenerar. Si la formulación difiere (S100-16 vs S100-24, método de propiedades, CUFSM), la
 diferencia se atribuye en primera instancia a la formulación. De un ejemplo que use CUFSM solo se
-contrastan los valores analíticos; los de franjas finitas se muestran como referencia (M6-6), porque el repo no tiene análisis
-numérico hasta M8.
+contrastan los valores analíticos; los de franjas finitas se muestran como referencia (M6-6), porque el repo no tenía análisis
+numérico cuando se escribieron; esos valores se comparan en `tests/test_fsm.py` y en [chapter-appendix-2](docs/chapter-appendix-2.md#franjas-finitas-m8a).
 `tests/test_design_examples.py` exige que los
-informes estén al día con el código. Más adelante, CUFSM. Nada de esto reemplaza al oráculo.
+informes estén al día con el código. Las curvas de CUFSM están en `tests/fixtures/fsm/cufsm.json`; las extrae
+`tests/oracles/_cufsm.py` de los dos repositorios clonados aparte, y la CI no lo corre. Nada de esto reemplaza al oráculo.
 
 ```powershell
 python -m tests.contrast.yu_2019     # regeneran los informes tras un cambio de cálculo

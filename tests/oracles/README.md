@@ -10,3 +10,4 @@ Hoy: `chapter_d.py` (D2, D3), `chapter_e.py` (E2, E3.1, E3.2, E4), `chapter_f.py
 1.2.2, 1.3 y secciones completas C y Z), `appendix_2.py` (2.3.1 a 2.3.4) y `sections.py` (B5: propiedades de sección
 completa C y Z, con j y ro de 2.3.1). `tests/test_oracles.py` compara el código con las referencias.
 Los archivos que empiezan por `_` son utilidades compartidas y la CI no los ejecuta.
+`_cufsm.py` no es un oráculo de la norma: extrae a `tests/fixtures/fsm/cufsm.json` las curvas de los ejemplos de MATLAB CUFSM y pyCUFSM.

@@ -28,6 +28,9 @@ MODES = {"flexural_x": "flexión sobre x", "flexural_y": "flexión sobre y", "fl
          "torsional": "torsión", "flexural_minor_principal": "flexión sobre el eje principal menor"}
 BENDING = {"flexure_x": "flexión sobre x", "flexure_y_tips_compression": "flexión sobre y con los labios en compresión",
            "flexure_y_web_compression": "flexión sobre y con el alma en compresión"}
+HALF_WAVELENGTHS = {"minimum": "mínimo de la curva de pandeo", "input": "declarada en la plantilla",
+                    "lower_bound": "cota inferior: sin mínimo local hasta la mayor dimensión",
+                    "constrained": "modos distorsionales puros (método restringido)"}
 LOAD_CASES = {"EOF": "extremo, un ala (EOF)", "IOF": "interior, un ala (IOF)", "ETF": "extremo, dos alas (ETF)",
               "ITF": "interior, dos alas (ITF)"}
 STATES = {
@@ -62,20 +65,23 @@ MESSAGES: tuple[tuple[str, str], ...] = (
     (r"elastic (global|local|distortional) buckling is not available", r"No hay carga crítica de pandeo \1."),
     (r"elastic buckling needs (.+)", r"Al pandeo elástico le falta: \1."),
     (r"Mcrd with the web in compression is outside Appendix 2\.3\.3\.2\(b\) \(D8\)",
-     "El Apéndice 2.3.3.2(b) no cubre el distorsional con el alma en compresión (D8; hito M8)."),
+     "El Apéndice 2.3.3.2(b) no cubre el distorsional con el alma en compresión (D8)."),
     (r"Mcrd of the Z about the y-axis is outside Appendix 2\.3\.3\.2 \(D8\)",
-     "El Apéndice 2.3.3.2 no cubre el distorsional de la Z sobre y (D8; hito M8)."),
-    (r"Mcre of the Z about the y-axis needs .+", "El pandeo global de la Z sobre y necesita una solución numérica (D8; hito M8)."),
-    (r"Mcrl of the Z about the y-axis is not implemented \(D8\)", "El pandeo local de la Z sobre y no está implementado (D8; hito M8)."),
+     "El Apéndice 2.3.3.2 no cubre el distorsional de la Z sobre y (D8); sí con franjas finitas."),
+    (r"Mcre of the Z about the y-axis needs .+", "El pandeo global de la Z sobre y necesita una solución numérica (D8)."),
+    (r"Mcrl of the Z about the y-axis is not implemented \(D8\)",
+     "El pandeo local de la Z sobre y solo se calcula con franjas finitas (D8)."),
     (r"lip under stress gradient with tension is not implemented", "No está implementado el labio con gradiente y tracción."),
-    (r"finite strip buckling \(fsm\) is not implemented yet \(milestone M8\)", "Las franjas finitas no están implementadas (hito M8)."),
+    (r"finite strip buckling needs the optional extra \[fsm\]: .+", "Las franjas finitas necesitan el extra opcional [fsm] (M8-1)."),
+    (r"the finite strip analysis finds no distortional mode",
+     "Las franjas finitas no encuentran un modo distorsional: ni la curva ni los modos distorsionales puros tienen mínimo (M8-3)."),
     (r"Appendix 1 does not give the effective width of a flange with a lip under stress gradient: .+",
      "El Apéndice 1 no da el ancho efectivo de un ala con labio bajo gradiente de esfuerzos: el ancho efectivo no cubre la flexión "
      "sobre y (M7-1). La resistencia sale por DSM."),
     (r"the edge stiffener is outside Table 1\.3-1 \(p\. 1-13\)", "El labio está fuera de la Tabla 1.3-1 (p. 1-13)."),
     (r"the neutral axis of the effective section did not converge", "El eje neutro de la sección efectiva no convergió."),
     (r"flexure of the Z about the y-axis is outside the analytical scope \(D8\)",
-     "La flexión de la Z sobre y está fuera de las soluciones analíticas (D8; hito M8)."),
+     "La flexión de la Z sobre y está fuera de las soluciones analíticas (D8)."),
     (r"which side of the C a positive ETABS M2 compresses is not declared",
      "Falta declarar qué lado de la C comprime un M2 positivo de ETABS (ET-2)."),
     (r"Chapter F needs the member loaded through the shear center .+",

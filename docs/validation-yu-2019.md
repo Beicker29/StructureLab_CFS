@@ -10,7 +10,7 @@ columna *Dictamen*, que se copia al regenerar.
 - Si la formulación difiere, la diferencia se atribuye en primera instancia a esa diferencia de formulación. El
   usuario dirime cada caso en la columna *Dictamen*.
 - De un ejemplo que use CUFSM (franjas finitas) solo se contrastan sus valores analíticos (M6-6, 2026-12-30). Un valor
-  de franjas finitas se muestra como referencia: el repo no tiene análisis numérico hasta M8 (DC-2).
+  de franjas finitas se muestra como referencia: las franjas finitas del repo (M8a) se contrastan en chapter-appendix-2.md.
 
 | Formulación | Significado |
 | --- | --- |

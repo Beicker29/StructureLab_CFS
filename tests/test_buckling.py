@@ -4,6 +4,7 @@ The independent oracle of 2.3.1 to 2.3.3 is in test_oracles.py (DC-10). These te
 selection, not normative accuracy against the AISI Manual or CUFSM.
 """
 import math
+import sys
 
 import pytest
 
@@ -157,6 +158,7 @@ def test_mcre_about_y_is_larger_with_compression_on_the_shear_centre_side(c_memb
     assert b["flexure_y_web_compression"]["global"]["value"] > b["flexure_y_tips_compression"]["global"]["value"]
 
 
-def test_finite_strip_is_not_available_yet(c_member):
+def test_finite_strip_without_the_optional_extra(c_member, monkeypatch):
+    monkeypatch.setitem(sys.modules, "pycufsm.solve.analysis", None)
     b = _buckling({**c_member, "buckling": {"source": "fsm"}})
-    assert b["error"]["details"]["milestone"] == "M8"
+    assert b["error"]["code"] == "INCOMPLETE_DATA" and b["error"]["details"]["missing"] == ["fsm"]

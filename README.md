@@ -9,7 +9,7 @@ delgada; el resultado indica el origen. Las cargas críticas elásticas salen de
 opcional, de franjas finitas.
 
 > **Estado: M1 (secciones), M2 (pandeo elástico), M3 (compresión DSM), M4 (flexión DSM), M5 (tracción,
-> cortante y web crippling), M6 (interacción H1 a H3 y memoria) y M7 (compresión y flexión por EWM), pendientes de validación.**
+> cortante y web crippling), M6 (interacción H1 a H3 y memoria), M7 (compresión y flexión por EWM) y M8a (franjas finitas), pendientes de validación.**
 > No consideran perforaciones. El resto de
 > capítulos devuelve `INCOMPLETE` con el hito que lo cubrirá. Ver la [hoja de ruta](docs/ROADMAP.md).
 
@@ -34,7 +34,8 @@ python -m cfs_design.run "examples/AISI S100-24/C_LIPPED/viga_c_etabs.json" --pd
 ```
 
 La memoria desarrolla el caso más desfavorable de cada comprobación, da la razón máxima de cada combinación y lista los casos
-sin resultado con su motivo. Fuera del entorno de desarrollo, el PDF se instala con `pip install -e ".[pdf]"`.
+sin resultado con su motivo. Fuera del entorno de desarrollo, el PDF se instala con `pip install -e ".[pdf]"` y las
+franjas finitas, con `pip install -e ".[fsm]"`.
 
 Ejemplos: una carpeta por forma en `examples/AISI S100-24/` (`C_LIPPED`, `Z_LIPPED`). Todos leen sus cargas de
 `examples/etabs/` ([LEEME](examples/etabs/LEEME.md)).
@@ -63,7 +64,7 @@ Una plantilla por miembro: los datos del miembro y el bloque `etabs`. **Las carg
 | `lengths` | `Lx`, `Ly`, `Lz`: longitudes no arriostradas (mm) |
 | `factors` | `Kx`, `Ky`, `Kt` (1 por defecto) |
 | `method` | `DSM` (por defecto) o `EWM` calculan solo ese método; `both` calcula y reporta los dos. El EWM no cubre la flexión sobre y (M7-1): con M2 ≠ 0 el caso queda `INCOMPLETE`; use `DSM` |
-| `buckling` | `source`: `analytical` (por defecto) o `fsm` (M8); `Lm`: distancia entre restricciones discretas del pandeo distorsional (mm; si falta, Lm = Lcrd, conservador, DC-12); `k_phi`: rigidez rotacional continua en la unión ala/alma (N·mm/mm/rad; si falta, 0 conservador según 2.3.3). Con `k_phi` > 0, la norma fija Lm = Lcrd y el `Lm` declarado no se usa; la memoria lo avisa (A2-1) |
+| `buckling` | `source`: `analytical` (por defecto) o `fsm` (franjas finitas para local y distorsional, extra `[fsm]`); `local_half_wavelength` y `distortional_half_wavelength`: semiondas (mm) que `fsm` usa solo donde la curva no tiene mínimo; `Lm`: distancia entre restricciones discretas del pandeo distorsional (mm; si falta, Lm = Lcrd, conservador, DC-12); `k_phi`: rigidez rotacional continua en la unión ala/alma (N·mm/mm/rad; si falta, 0 conservador según 2.3.3). Con `k_phi` > 0, la norma fija Lm = Lcrd y el `Lm` declarado no se usa; la memoria lo avisa (A2-1) |
 | `flexure` | `Cb` (opcional: si falta, cada caso lleva el de la Ec. 2.3.1-8 de su tramo, desde el diagrama de ETABS; declararlo = 1 en voladizos con el extremo libre sin arriostrar) y `twisting_prevented` (obligatorio: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro, condición del capítulo F; `false` remite a H4, M8). La reserva inelástica está incluida en las ecuaciones DSM de 2024, sin interruptor |
 | `tension` | `Anet_Ag`: área neta entre área bruta (1,0 sin perforaciones). Si falta y hay tracción, `INCOMPLETE` |
 | `web_crippling` | Lista de los puntos donde una carga o reacción se apoya sobre el ala: `x` (estación de ETABS, mm), `N` (longitud de apoyo, mm), `load_case` (`EOF`, `IOF`, `ETF`, `ITF`), `fastened` (ala fijada al apoyo) y `end_distance` (del borde del apoyo al final del miembro, mm). Pw se lee de V2. `[]`: nada se apoya sobre el alma (p. ej. conexiones con clip). Si falta el campo y V2 ≠ 0, `INCOMPLETE` ([capítulo G](docs/chapter-g.md)) |

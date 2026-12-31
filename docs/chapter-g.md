@@ -48,7 +48,8 @@ cambia, porque gobierna Vy. Con estas cifras a la vista, el usuario confirmó ma
 **Dato en contra (Manual AISI 2013, Ej. II-15).** Para la 9CS2.5×059, el Manual obtiene Vcr = 4,06 kip por franjas finitas
 (kv ≈ 6,3); la Ec. 2.3.4-2 da 5,25 kip (kv = 8,2) y un Vn 19 % mayor. La transcripción se revisó otra vez contra la p. 2-18.
 El Commentary (p. 2-47) llama a 2.3.4 el cálculo más refinado y advierte que Lv = 0,85h es aproximado. El usuario la mantuvo con
-este dato (2026-12-30); se revisará con franjas finitas en M8.
+este dato (2026-12-30). Las franjas finitas de M8 no lo pueden revisar: el método convencional solo cuenta los esfuerzos longitudinales
+y no predice el pandeo por cortante (Commentary 2.2.6, p. 2-15).
 
 **Detalles de web crippling:**
 - `load_case` y `end_distance` deben concordar (1,5h, p. 61); si no, la plantilla se rechaza.

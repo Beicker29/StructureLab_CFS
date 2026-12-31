@@ -68,8 +68,10 @@ class Factors(_Strict):
 
 
 class BucklingInput(_Strict):
-    """Origin of the elastic critical loads (DC-2). With `fsm`, optional half-wavelengths (mm) for local and distortional.
+    """Origin of the elastic critical loads (DC-2): `fsm` takes local and distortional buckling from finite strips (extra [fsm]).
 
+    local_half_wavelength, distortional_half_wavelength: with `fsm`, half-wavelengths (mm) used only where the signature curve has
+        no minimum of that mode (M8-3); a declared length never replaces a minimum.
     Lm: distance between discrete restraints that restrict distortional buckling (mm), compression and flexure.
     k_phi: continuous rotational stiffness at the flange/web juncture (N·mm/mm/rad); S100-24 2.3.3 permits zero (D7).
         If k_phi > 0, 2.3.3 sets Lm = Lcrd and a declared Lm is not used (A2-1).

@@ -60,7 +60,7 @@ def render(_: object = None) -> str:
         "",
         "- **Compresión, EWM ≥ DSM (salvo diferencias de décimas de %), más cuanto más esbelta es el alma.** El DSM usa el menor Pcrℓ de",
         "  las placas (2.3.2) y con él penaliza toda la sección; el EWM reduce solo el ancho del elemento esbelto. El Pcrℓ analítico no",
-        "  cuenta la restricción entre alma y ala, así que el DSM con franjas finitas (M8) dará valores mayores.",
+        "  cuenta la restricción entre alma y ala, así que el DSM con franjas finitas (`fsm`) da un Pcrℓ mayor.",
         "- **Flexión, EWM < DSM en los perfiles robustos.** El DSM de 2024 incluye la reserva inelástica (Mp); el EWM se queda en My,",
         "  porque F2.1.1 y F3.1.1 no se aplican (M7-2).",
         "",

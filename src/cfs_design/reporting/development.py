@@ -11,7 +11,7 @@ from typing import Any, NamedTuple
 
 from ..codes.aisi_s100_24 import web_crippling as wc
 from ..domain.applicability import DSM_LIMITS, ewm_limits
-from .glossary import BENDING, CHECKS, ELEMENTS, LIMITS, LOAD_CASES, MODES, STATES, num
+from .glossary import BENDING, CHECKS, ELEMENTS, HALF_WAVELENGTHS, LIMITS, LOAD_CASES, MODES, STATES, num
 
 Block = dict[str, Any]
 HEADERS = ["Paso", "Ecuación", "Sustitución", "Valor", "Unidad", "S100-24"]
@@ -154,7 +154,7 @@ def _modulus(v: View, case: str) -> tuple[str, float]:
     """Section property that turns a critical stress into the critical load: Ag, or Sfc of the extreme compression fiber."""
     symbol, key = {"compression": ("Ag", "A"), "flexure_x": ("Sfc", "Sx"), "flexure_y_tips_compression": ("Sfc", "Sy_tip"),
                    "flexure_y_web_compression": ("Sfc", "Sy_web")}[case]
-    return symbol, v.p[key]
+    return symbol, v.p[key if key in v.p else "Sy"]                 # the Z has the same Sy at both fibres
 
 
 def _critical_load(v: View, case: str, mode: str, item: Mapping[str, Any], reference: str) -> Step:
@@ -166,9 +166,23 @@ def _critical_load(v: View, case: str, mode: str, item: Mapping[str, Any], refer
                 reference)
 
 
+_FINITE_STRIP = "Apéndice 2, 2.2 (p. 2-2): franjas finitas"
+
+
+def _signature_point(v: View, case: str, mode: str, item: Mapping[str, Any], length: float) -> list[Step]:
+    """Finite strip result: the half-wavelength and the ordinate of the signature curve, which has no closed formula."""
+    return [Step(f"Semionda: {HALF_WAVELENGTHS[item['length_source']]}", f"Lcr{mode}", "", length, "mm", _FINITE_STRIP),
+            *([Step("Longitud de pandeo", "Ld = mín(Lcrd, Lm)", f"mín({num(item['Lcrd_mm'])}, {num(item['Lm_mm'])})", item["Ld_mm"], "mm",
+                    "2.3.3 (p. 2-14)")] if mode == "d" else []),
+            Step("Esfuerzo crítico en esa semionda", f"Fcr{mode}", "", item["stress_MPa"], "MPa", _FINITE_STRIP),
+            _critical_load(v, case, mode, item, "Ec. 2.1-1 (p. 2-1)" if case == "compression" else "Ec. 2.1-2 (p. 2-1)")]
+
+
 def _local_buckling(v: View, case: str) -> list[Step]:
     """The element that governs; the others are in the table of critical loads of the report."""
     item = v.buckling[case]["local"]
+    if "length_source" in item:
+        return _signature_point(v, case, "ℓ", item, item["Lcrl_mm"])
     e = item["elements"][item["governing_element"]]
     section = "2.3.2.1" if case == "compression" else "2.3.2.2"
     scaled = abs(e["extrapolation"] - 1) > 1e-9
@@ -192,6 +206,8 @@ _DISTORTIONAL = {  # case -> references of Lcrd, k̄φwe, k̃φfg, k̃φwg, Fcrd
 
 def _distortional_buckling(v: View, case: str) -> list[Step]:
     item = v.buckling[case]["distortional"]
+    if "length_source" in item:
+        return _signature_point(v, case, "d", item, item["Lcrd_mm"])
     k, refs = item["terms"], _DISTORTIONAL[case]
     fe, we, phi, fg, wg = (num(k[n]) for n in ("k_phi_fe", "k_phi_we", "k_phi", "k_phi_fg", "k_phi_wg"))
     unit = "N·mm/mm/rad"
@@ -526,6 +542,8 @@ def _second_order(v: View) -> list[Block]:
     info = v.r.get("required_moments")
     if not info:
         return []
+    if "analysis" not in info:                                           # H1 is INCOMPLETE for this reason (M6-1)
+        return [_note("Momentos de ETABS sin amplificar: la plantilla no declara si el análisis es de segundo orden (etabs.analysis).")]
     if info["analysis"] == "second_order":
         return [_note("Momentos de segundo orden: la plantilla declara que ETABS incluye P-Δ y P-δ (C1.1.1.1, p. 30).")]
     steps: list[Step] = []

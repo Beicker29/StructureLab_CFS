@@ -92,4 +92,5 @@ Falta compararlos con el Manual y con CUFSM.
 ## Pendiente
 
 - Ejemplos DSM del Manual.
-- Distorsional de la C con el alma comprimida y la Z sobre y (D8): requieren FSM (M8) o una decisión nueva.
+- Distorsional de la C con el alma comprimida: por franjas finitas ese modo no aparece; decisión pendiente
+  ([chapter-appendix-2](chapter-appendix-2.md#franjas-finitas-m8a)). Global de la Z sobre y (D8): sin solución.

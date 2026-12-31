@@ -10,7 +10,20 @@ from typing import Any, NamedTuple
 
 from ..models import MemberInput
 from .development import DEVELOPMENTS, View, limits
-from .glossary import BENDING, CHECKS, ELEMENTS, LOAD_CASES, MODES, SECTION_PROPERTIES, SHAPES, STATUS_TEXT, num, reason, translate
+from .glossary import (
+    BENDING,
+    CHECKS,
+    ELEMENTS,
+    HALF_WAVELENGTHS,
+    LOAD_CASES,
+    MODES,
+    SECTION_PROPERTIES,
+    SHAPES,
+    STATUS_TEXT,
+    num,
+    reason,
+    translate,
+)
 
 Block = dict[str, Any]
 Result = Mapping[str, Any]
@@ -164,6 +177,11 @@ def _mode_row(case: str, mode: str, item: Mapping[str, Any]) -> list[Any]:
     if "error" in item:
         by_case = item["error"]["details"].get("missing") == ["Cb"]
         return [label, name, "–", "–", "Depende del Cb de cada caso (capítulo 4)." if by_case else reason(item["error"])]
+    if "length_source" in item:
+        length = (f"Lcrℓ = {num(item['Lcrl_mm'])} mm" if mode == "local"
+                  else f"Lcrd = {num(item['Lcrd_mm'])} mm, Ld = {num(item['Ld_mm'])} mm")
+        return [label, name, f"{num(item['value'])} {'kN' if axial else 'kN·m'}", num(item["stress_MPa"]),
+                f"{length}; {HALF_WAVELENGTHS[item['length_source']]}"]
     detail = {"global": lambda: MODES[item["mode"]] if axial else f"Cb = {num(item['Cb'])}",
               "local": lambda: f"{ELEMENTS[item['governing_element']]}, k = {num(item['elements'][item['governing_element']]['k'])}",
               "distortional": lambda: f"Lcrd = {num(item['Lcrd_mm'])} mm, Ld = {num(item['Ld_mm'])} mm"}[mode]()
@@ -175,7 +193,8 @@ def _buckling(result: Result) -> list[Block]:
     if b is None or "error" in b:
         return []
     cases = [c for c in ("compression", *BENDING) if c in b]
-    if result["section"]["shape"] != "C_LIPPED":
+    finite_strip = "finite_strip" in b
+    if result["section"]["shape"] != "C_LIPPED" and not finite_strip:
         cases = [c for c in cases if not c.startswith("flexure_y")]      # the Z about y is outside the scope (D8)
     rows = [_mode_row(c, mode, b[c][mode]) for c in cases for mode in ("global", "local", "distortional")]
     shear = b["shear"]
@@ -183,7 +202,12 @@ def _buckling(result: Result) -> list[Block]:
              ["Cortante en un ala", "Local", f"{num(shear['one_flange']['value'])} kN", "–", f"kv = {num(shear['one_flange']['kv'])}"]]
     out = [_h(1, "3. Cargas críticas elásticas (Apéndice 2)"),
            _table(["Solicitación", "Pandeo", "Carga crítica", "Fcr (MPa)", "Detalle"], rows)]
-    if b["k_phi"]["source"] != "input":
+    if finite_strip:
+        out.append(_note("Pandeo local y distorsional por franjas finitas (Apéndice 2, 2.2, p. 2-2), con las matrices de pyCUFSM y "
+                         "extremos simplemente apoyados. El global y el cortante son analíticos (2.3)."))
+        if b["k_phi"]["source"] != "input":
+            out.append(_note("kφ = 0: no se declaró rigidez rotacional del revestimiento."))
+    elif b["k_phi"]["source"] != "input":
         out.append(_note("kφ = 0 y β = 1.0 en el distorsional: valores conservadores que la norma permite (pp. 2-13 a 2-15)."))
     if any("D14" in b[c]["distortional"].get("Lm_source", "") for c in cases):
         out.append(_note("Lm no se declaró: se toma Lm = Lcrd, el caso conservador (DC-12)."))

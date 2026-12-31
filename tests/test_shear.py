@@ -82,6 +82,8 @@ def test_z_section_and_single_check(member_payload, validated_material):
         ("shear_x", None, "PASS"), ("shear_y", None, "PASS")]
 
 
-def test_fsm_source_leaves_shear_incomplete(member_payload, validated_material):
-    _, checks = _checks(member_payload, {"Vuy": 1.0}, buckling={"source": "fsm"}, web_crippling=[])
-    assert checks["shear_y"]["status"] == "INCOMPLETE"
+def test_fsm_source_keeps_the_analytical_shear(member_payload, validated_material):
+    """M8-2: the conventional finite strip method cannot predict shear buckling (Commentary 2.2.6, p. 2-15)."""
+    _, finite_strip = _checks(member_payload, {"Vuy": 1.0}, buckling={"source": "fsm"}, web_crippling=[])
+    _, analytical = _checks(member_payload, {"Vuy": 1.0}, web_crippling=[])
+    assert finite_strip["shear_y"] == analytical["shear_y"] and finite_strip["shear_y"]["status"] == "PASS"
