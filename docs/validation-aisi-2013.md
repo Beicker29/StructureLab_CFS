@@ -8,6 +8,48 @@ Las reglas son las de [validation-yu-2019.md](validation-yu-2019.md): si la form
 primera instancia a eso, y el usuario dirime en *Dictamen*. Un valor de franjas finitas es una referencia (M6-6). El Manual
 redondea a tres cifras. Tolerancia de *coincide*: 0,5 %.
 
+## Tabla I-1, propiedades brutas de C con labio (pp. I-19 y I-20)
+
+55 perfiles; cada fila es el de mayor diferencia. Diferencia media: Cw -6,02 %, j -4,27 %, m -0,86 %, xo -0,57 %, ro -0,11 %; las demás, entre -0,04 % (A) y +0,10 % (Iy). **Causa comprobada:** el Manual calcula m y Cw con esquinas rectas (pp. I-49 y I-50); el repo con R = 0 reproduce su Cw con diferencia máxima de 0,35 %. Su j integra β con esquinas rectas, pero respecto al centroide de la sección redondeada y dividido por el Iy de esta; con esa fórmula se reproduce su j con 0,22 %, y su xo con 0,40 %. El repo usa esquinas redondeadas en todas las propiedades (D1). La página I-21, con 7CS2.5, 6CS y 4CS, falta en el PDF.
+
+| Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A, 9CS2.5×070 | 1.05 | 1.046 | in² | -0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Ix, 8CS2.5×105 | 13.6 | 13.65 | in⁴ | +0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Sx, 8CS2×059 | 1.72 | 1.715 | in³ | -0.3 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| rx, 8CS2×065 | 3 | 2.995 | in | -0.2 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Iy, 8CS2.5×105 | 1.19 | 1.196 | in⁴ | +0.5 % | distinta: método lineal (Manual) vs D1 (repo) | formulación distinta (primera instancia) |  |
+| Sy (labios), 7CS4×085 | 1.09 | 1.095 | in³ | +0.5 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| ry, 10CS4×065 | 1.43 | 1.425 | in | -0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| x̄ (desde la cara del alma), 10CS4×065 | 1.13 | 1.125 | in | -0.5 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| m (centro de cortante a la línea media del alma), 10CS2.5×085 | 1.02 | 1.005 | in | -1.5 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+| J, 8CS2×065 | 0.00118 | 0.001184 | in⁴ | +0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Cw, 8CS2×105 | 9.95 | 9.212 | in⁶ | -7.4 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+| j (Ec. 2.3.1-6), 10CS2×105 | 6.28 | 5.839 | in | -7.0 % | distinta: β de esquinas rectas con x̄c e Iy de la redondeada (Manual) vs D1 (repo) | formulación distinta (primera instancia) |  |
+| ro, 8CS2×105 | 3.35 | 3.342 | in | -0.3 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | coincide (redondeo o constantes) |  |
+| xo, 10CS2×065 | -1.21 | -1.195 | in | -1.3 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+
+## Tabla I-4, propiedades brutas de Z con labio a 50° (pp. I-32 a I-34)
+
+60 perfiles; cada fila es el de mayor diferencia. Diferencia media: Cw -1,70 %; las demás, entre -0,10 % y +0,09 %. **Causa comprobada de Cw:** el Manual usa esquinas rectas (p. I-55); el repo con R = 0 lo reproduce con diferencia máxima de 0,59 %. **Hipótesis del resto:** el labio impreso está redondeado a 0,01 in; se agrupa por espesor y es mayor en t = 0,085 in (labio impreso 0,960 in). La convención de medidas de la figura 3.3.4-1 (p. I-53) es la del repo: B y el labio se miden hasta el vértice exterior.
+
+| Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A, 6ZS2.25×085 | 1.02 | 1.015 | in² | -0.5 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Ix, 9ZS2.25×070 | 12.2 | 12.15 | in⁴ | -0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Sx, 6ZS2.25×070 | 1.55 | 1.555 | in³ | +0.3 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| rx, 3.5ZS1.5×070 | 1.38 | 1.376 | in | -0.3 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Iy, 12ZS2.25×085 | 1.57 | 1.578 | in⁴ | +0.5 % | distinta: método lineal (Manual) vs D1 (repo) | formulación distinta (primera instancia) |  |
+| Sy (labios), 12ZS2.25×085 | 0.557 | 0.5587 | in³ | +0.3 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| ry, 9ZS2.25×059 | 1.11 | 1.105 | in | -0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Ixy, 4ZS2.25×065 | 1.09 | 1.085 | in⁴ | -0.5 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Ix2 (menor), 12ZS2.25×105 | 1.03 | 1.036 | in⁴ | +0.6 % | distinta: método lineal (Manual) vs D1 (repo) | formulación distinta (primera instancia) |  |
+| Iy2 (mayor), 3.5ZS1.5×059 | 1.06 | 1.056 | in⁴ | -0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| r mínimo, 10ZS3.25×070 | 1.02 | 1.024 | in | +0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| θ (de x al eje menor), 6ZS2.25×085 | 66.3 | 66.22 | ° | -0.1 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| J, 6ZS2.25×070 | 0.00136 | 0.001365 | in⁴ | +0.4 % | distinta: método lineal (Manual) vs D1 (repo) | coincide (redondeo o constantes) |  |
+| Cw, 3.5ZS1.5×065 | 0.769 | 0.7385 | in⁶ | -4.0 % | distinta: esquinas rectas (Manual) vs redondeadas (D1) | formulación distinta (primera instancia) |  |
+
 ## Ejemplo I-8, pp. I-84 a I-90
 
 C 9CS2.5×059 (9 × 2,5 × 0,773 × 0,059 in, R = 0,1875 in), Fy = 55 ksi. Sección efectiva a flexión y en compresión uniforme. Ia varía con el cubo de (w/t)/S, así que RI y ds amplifican la diferencia de E y el redondeo del Manual: con E = 29 500 ksi el repo da RI = 0,6338 a 37,25 ksi.
@@ -230,6 +272,6 @@ C 362S162-54 (3,625 × 1,625 × 0,5 × 0,0566 in), Fy = 50 ksi, Lx = 120 in, Ly 
 
 | Atribución preliminar | Filas |
 | --- | --- |
-| coincide (redondeo o constantes) | 129 |
-| formulación distinta (primera instancia) | 21 |
+| coincide (redondeo o constantes) | 149 |
+| formulación distinta (primera instancia) | 29 |
 | sin explicar por E, G; revisar | 5 |

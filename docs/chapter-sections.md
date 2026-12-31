@@ -83,7 +83,34 @@ de la Z, anchos planos y dimensiones de línea media. La única diferencia es nu
 
 **Sin caso en el oráculo:** R = 0 (esquina en inglete). Solo lo cubre el control a mano de la verificación.
 
+## Contraste con el Manual AISI 2013 (2026-12-30)
+
+Las 115 secciones legibles de las Tablas I-1 (55 C) e I-4 (60 Z), en [validation-aisi-2013.md](validation-aisi-2013.md). No se cambió
+ninguna fórmula ni ningún valor por este contraste.
+
+- **Coinciden** A, I, Ixy, S, r, x̄, J, ejes principales y θ: diferencia media ≤ 0,10 % y máxima 0,61 %, con tres cifras impresas.
+- **Difieren** Cw (media −6,0 % en C y −1,7 % en Z), j (−4,3 %), m (−0,9 %) y xo (−0,6 %).
+- **Causa en la C:** el Manual usa esquinas rectas en m y Cw, y en j las combina con el centroide y el Iy de la sección redondeada
+  (pp. I-49 y I-50). Con sus fórmulas se reproducen sus valores (Cw 0,35 %, j 0,22 %, xo 0,40 % como máximo). El repo redondea (D1).
+- **Causa en la Z:** esquinas rectas en Cw (p. I-55). El resto de la diferencia (≤ 0,6 %) se atribuye, como hipótesis, al labio impreso
+  con dos decimales: con 0,9555 in en vez de 0,960 in en las fórmulas del Manual, los valores de t = 0,085 in fuera del redondeo bajan de 79 a 12 de 168.
+- **Medidas de la Z:** la figura 3.3.4-1 (p. I-53) mide B y el labio hasta el vértice exterior, como el repo.
+
+Efecto en el pandeo global elástico de usar D1 en vez de Cw, j, xo y ro del Manual, con longitudes no arriostradas iguales de 1 a 5 m:
+
+| Magnitud | Repo respecto al Manual |
+| --- | --- |
+| C, Pcre por flexotorsión | −6,9 a −3,6 % |
+| C, Mcre sobre x | −3,7 a −2,1 % |
+| C, Mcre sobre y, alma comprimida | −7,0 a −2,1 % |
+| C, Mcre sobre y, labios comprimidos | −3,4 a **+2,4 %** |
+| Z, Mcre sobre x | −1,9 a −0,4 % |
+
+D1 da menos resistencia elástica que el Manual, salvo con los labios comprimidos y longitudes grandes. S100-24 no fija la geometría de
+las esquinas.
+
 ## Pendiente
 
-- Contraste con el Manual AISI en `docs/design-examples.md`, cuando el usuario suba el documento.
+- *Dictamen* del usuario sobre las diferencias con el Manual (esquinas en Cw, m, xo y j).
+- Página I-21 del Manual (7CS2.5, 6CS y 4CS), que falta en el PDF; Tabla I-2 (C de entramado), sin transcribir.
 - Hoja Notas del Excel: sigue citando la hoja `Acesco_publicado`, que no existe, y el "Pendiente de criterio" del espesor de los PAG. Es informativa y no afecta el cálculo.

@@ -112,7 +112,7 @@ C 10 × 3,5 × 0,90 × 0,105 in, R = 3/16 in, Fy = 50 ksi, ala fijada al apoyo. 
 
 ## Ejemplo 6.3, pp. 278-283
 
-C 8 × 3 × 0,81 × 0,105 in, R = 3/16 in, KL = 14 ft, Fy = 50 ksi, compresión excéntrica con flexión sobre y. El libro toma Pcrℓ y Mcrd de CUFSM; aquí van sus valores analíticos. Cw del libro es de esquinas rectas: el repo da 24,1 in⁶ con R = 0; de ahí la diferencia en la flexotorsión. El j del libro no se explica así: con R = 0 el repo da 4,29 in, igual que una integración directa aparte de la Ec. 2.3.1-6. **Errata aparente del libro en Pe1:** calcula π²(29500)(0,844)/168² con Sy = 0,844 en lugar de Iy = 1,794; con Iy da 18,5 kip. El libro no reduce la rigidez (método de la longitud efectiva); el repo usa además 0,90τb (M6-1), que aquí se omite para comparar.
+C 8 × 3 × 0,81 × 0,105 in, R = 3/16 in, KL = 14 ft, Fy = 50 ksi, compresión excéntrica con flexión sobre y. El libro toma Pcrℓ y Mcrd de CUFSM; aquí van sus valores analíticos. Cw del libro es de esquinas rectas: el repo da 24,1 in⁶ con R = 0; de ahí la diferencia en la flexotorsión. El j del libro no se explica así: con R = 0 el repo da 4,29 in, igual que una integración directa aparte de la Ec. 2.3.1-6. La fórmula del Manual AISI 2013 (p. I-50; β con esquinas rectas, centroide e Iy de la redondeada) da 4,50 in: explica la mayor parte, no toda. **Errata aparente del libro en Pe1:** calcula π²(29500)(0,844)/168² con Sy = 0,844 en lugar de Iy = 1,794; con Iy da 18,5 kip. El libro no reduce la rigidez (método de la longitud efectiva); el repo usa además 0,90τb (M6-1), que aquí se omite para comparar.
 
 | Magnitud | Libro | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
 | --- | --- | --- | --- | --- | --- | --- | --- |

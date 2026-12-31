@@ -16,6 +16,7 @@ from cfs_design.codes.aisi_s100_24 import interaction as hh
 from cfs_design.codes.aisi_s100_24 import shear as g2
 from cfs_design.codes.aisi_s100_24 import stability as c1
 from cfs_design.codes.aisi_s100_24 import web_crippling as wc
+from tests.contrast import aisi_2013_gross as gross
 from tests.contrast import aisi_2013_tables as tables
 from tests.contrast import report
 from tests.contrast.report import F_FSM, IN, IN2, IN3, IN4, IN6, KIP, KIP_IN, KSI, SAME, Example, Row
@@ -23,7 +24,7 @@ from tests.contrast.report import F_FSM, IN, IN2, IN3, IN4, IN6, KIP, KIP_IN, KS
 OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "validation-aisi-2013.md"
 F_EDITION = "distinta: S100-12 vs S100-24"
 F_CONST = "igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa)"
-F_CORNERS = "distinta: esquinas rectas (Manual) vs redondeadas (D1)"
+F_CORNERS = gross.F_CORNERS
 
 
 C_9X059 = (9.0, 2.5, 0.773, 0.059, 0.1875)            # 9CS2.5x059 (p. I-84)
@@ -230,7 +231,8 @@ def table_z() -> Example:
     return tables.table_z(F_CONST)
 
 
-EXAMPLES = (example_i_8, example_i_10, tables_c, table_z, example_ii_1, example_ii_5, example_ii_15, example_iii_1, example_iii_3)
+EXAMPLES = (gross.table_i_1, gross.table_i_4, example_i_8, example_i_10, tables_c, table_z, example_ii_1, example_ii_5, example_ii_15,
+            example_iii_1, example_iii_3)
 
 
 def render(verdicts: dict[tuple[str, str], str] | None = None) -> str:

@@ -23,6 +23,7 @@ from cfs_design.codes.aisi_s100_24 import interaction as hh
 from cfs_design.codes.aisi_s100_24 import shear as g2
 from cfs_design.codes.aisi_s100_24 import stability as c1
 from cfs_design.codes.aisi_s100_24 import web_crippling as wc
+from tests.contrast import aisi_2013_gross as gross
 from tests.contrast import report
 from tests.contrast.report import F_FSM, IN, IN2, IN3, IN4, IN6, KIP, KIP_IN, KSI, SAME, Example, Row
 
@@ -159,7 +160,9 @@ def example_6_3() -> Example:
             "flexión sobre y. El libro toma Pcrℓ y Mcrd de CUFSM; aquí van sus valores analíticos. Cw del libro es de esquinas rectas: "
             f"el repo da {report.comma(sharp['Cw'] / IN6, 1)} in⁶ con R = 0; de ahí la diferencia en la flexotorsión. El j del libro no "
             f"se explica así: con R = 0 el repo da {report.comma(sharp['j_asym'] / IN, 2)} in, igual que una integración directa aparte "
-            "de la Ec. 2.3.1-6. **Errata aparente del libro en Pe1:** calcula π²(29500)(0,844)/168² con Sy = 0,844 en "
+            "de la Ec. 2.3.1-6. La fórmula del Manual AISI 2013 (p. I-50; β con esquinas rectas, centroide e Iy de la redondeada) da "
+            f"{report.comma(gross.j_manual((8.0, 3.0, 0.81, 0.105)), 2)} in: explica la mayor parte, no toda. "
+            "**Errata aparente del libro en Pe1:** calcula π²(29500)(0,844)/168² con Sy = 0,844 en "
             "lugar de Iy = 1,794; con Iy da 18,5 kip. El libro no reduce la rigidez (método de la longitud efectiva); el repo usa "
             "además 0,90τb (M6-1), que aquí se omite para comparar.", rows)
 
