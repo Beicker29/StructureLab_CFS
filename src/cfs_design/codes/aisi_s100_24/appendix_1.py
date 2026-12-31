@@ -1,8 +1,9 @@
 """AISI S100-24 Appendix 1, Effective Width of Elements (pp. 1-1 to 1-13), strength determination. Units: N, mm, MPa.
 
 The plate buckling coefficients k are also used by the local buckling of Appendix 2.3.2.
-Not here: serviceability, 1.1(b) and its counterparts (M7-3); elements with holes (1.1.1, 1.1.3; M5-5); unstiffened elements with
-tension at one edge (Eqs. 1.2.2-4 to -7) and unstiffened C-sections (Eqs. 1.2.2-8 to -11); intermediate stiffeners (1.4; DC-9).
+Not here: serviceability, 1.1(b) and its counterparts (M7-3); unstiffened elements with tension at one
+edge (Eqs. 1.2.2-4 to -7) and unstiffened C-sections (Eqs. 1.2.2-8 to -11); intermediate stiffeners (1.4; DC-9).
+Limits of 1.1.1 and 1.1.3 printed in inches and millimetres: each is met if either of the two values is.
 """
 import math
 
@@ -47,6 +48,39 @@ def reduction(lam: float) -> float:
 def effective_width(rho: float, w: float) -> float:
     """Eq. 1.1-1, p. 1-1: b = ρw."""
     return rho * w
+
+
+# --- 1.1.1 Uniformly compressed stiffened elements with holes ----------------------------------------------------------
+
+CIRCULAR_DH_W_MAX, CIRCULAR_W_T_MAX, CIRCULAR_S_W_MIN, CIRCULAR_S_DH_MIN = 0.50, 70.0, 0.50, 3.0
+"""1.1.1(a), p. 1-3, circular holes: 0.50 ≥ dh/w, w/t ≤ 70, distance between centers ≥ 0.50w and ≥ 3dh."""
+
+NONCIRCULAR_S_MIN, NONCIRCULAR_END_MIN = 24 * 25.4, 10 * 25.4
+NONCIRCULAR_DH_MAX, NONCIRCULAR_LH_MAX, NONCIRCULAR_DH_WO_MAX = 2.5 * 25.4, 4.5 * 25.4, 0.5
+"""1.1.1(a)(1) to (5), p. 1-3, noncircular holes: s ≥ 24 in. (610 mm), clear distance at ends ≥ 10 in. (254 mm), dh ≤ 2.5 in.
+(63.5 mm), Lh ≤ 4.5 in. (114 mm), dh/wo ≤ 0.5. The hole divides the element into two unstiffened strips, 1.1(a) with k = 0.43."""
+
+
+def effective_width_circular_hole(w: float, dh: float, lam: float) -> float:
+    """Eqs. 1.1.1-1 and 1.1.1-2, p. 1-3: b = w − dh for λ ≤ 0.673; b = w[1 − 0.22/λ − 0.8dh/w + 0.085dh/(wλ)]/λ for λ > 0.673; in all
+    cases b ≤ w − dh. λ of 1.1 with k = 4.0."""
+    if lam <= LAMBDA_FULLY_EFFECTIVE:
+        return w - dh
+    return min(w * (1 - 0.22 / lam - 0.8 * dh / w + 0.085 * dh / (w * lam)) / lam, w - dh)
+
+
+# --- 1.1.3 C-section webs with holes under stress gradient -------------------------------------------------------------
+
+GRADIENT_DH_H_MAX, GRADIENT_H_T_MAX = 0.7, 200.0
+"""1.1.3 (1) and (2), p. 1-6."""
+
+GRADIENT_DH_MAX, GRADIENT_LH_MAX, GRADIENT_DIAMETER_MAX, GRADIENT_DH_MIN = 2.5 * 25.4, 4.5 * 25.4, 6 * 25.4, 9 / 16 * 25.4
+"""1.1.3 (6) to (8), p. 1-6: noncircular holes dh ≤ 2.5 in. (63.5 mm) and Lh ≤ 4.5 in. (114 mm); circular, diameter ≤ 6 in. (152 mm);
+dh > 9/16 in. (14.3 mm)."""
+
+GRADIENT_DH_H_UNSTIFFENED = 0.38
+"""1.1.3(a), p. 1-6: for dh/h < 0.38, b1 and b2 by 1.1.2(a) as if there were no hole; for dh/h ≥ 0.38 the compression portion of the
+web is an unstiffened element adjacent to the hole, 1.2.2(a)."""
 
 
 # --- 1.1.2 Webs and other stiffened elements under stress gradient -----------------------------------------------------

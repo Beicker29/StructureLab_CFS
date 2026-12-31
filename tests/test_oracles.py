@@ -2,7 +2,8 @@
 
 Chapter D goes through its check (domain/tension.py), and the global buckling and the length Ld of Appendix 2 through buckling/. The
 rest compares the functions of codes/; how the domain feeds them (section, stresses, tension fiber) is covered by the tests of each
-chapter. The adapters of group 3 and M1 are in oracle_adapters.py. A reference value is never changed to make this pass: a value where
+chapter. The adapters of group 3 and M1 are in oracle_adapters.py, and those
+of web holes in hole_adapters.py. A reference value is never changed to make this pass: a value where
 the code differs is listed in DIFFERENCES with its reason, and a case outside the scope of the code in NOT_IMPLEMENTED.
 """
 import json
@@ -22,11 +23,13 @@ from cfs_design.codes.aisi_s100_24 import interaction as h
 from cfs_design.domain.tension import tension_check
 from cfs_design.errors import OutOfMethodScopeError, RuleNotImplementedError, ValidationError
 
+from .hole_adapters import HOLE_ADAPTERS
 from .oracle_adapters import ADAPTERS, NOT_IN_CODE
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ORACLES = Path(__file__).parent / "oracles"
-CASES = [case for path in sorted(FIXTURES.glob("*/reference.json")) for case in json.loads(path.read_text(encoding="utf-8"))["cases"]]
+CASES = [{**case, "oracle": path.parent.name, "id": ("holes " if path.parent.name == "holes" else "") + case["id"]}
+         for path in sorted(FIXTURES.glob("*/reference.json")) for case in json.loads(path.read_text(encoding="utf-8"))["cases"]]
 TOLERANCE = 1e-12
 
 Values = dict[str, Any]
@@ -99,7 +102,7 @@ def _member(i: Values, is_c: bool) -> Any:
     names = {"Ag_mm2": "A", "Ix_mm4": "Ix", "Iy_mm4": "Iy", "I_minor_mm4": "I2", "ro_mm": "ro", "xo_mm": "xo", "J_mm4": "J", "Cw_mm6": "Cw",
              "j_mm": "j_asym"}
     p = {names[k]: v for k, v in i.items() if k in names}
-    return SimpleNamespace(p=p, is_c=is_c, cb=i.get("Cb"), kxlx=i.get("KxLx_mm"), kyly=i.get("KyLy_mm"), ktlt=i.get("KtLt_mm"),
+    return SimpleNamespace(p=p, g=p, is_c=is_c, cb=i.get("Cb"), kxlx=i.get("KxLx_mm"), kyly=i.get("KyLy_mm"), ktlt=i.get("KtLt_mm"),
                            pt=lambda ktlt: a2.torsional_buckling_force(p["ro"], p["J"], p["Cw"], ktlt))
 
 
@@ -194,14 +197,15 @@ def _distortional_flexure(i: Values) -> Values:
 def _2_3_4(i: Values) -> Values:
     if i["kind"] == "coefficients":
         return {"kv": a2.kv_flange_restraint(i["epsilon"], i["Lv_over_h"])}
-    member: Any = SimpleNamespace(section=SimpleNamespace(elements={"h": i["h_mm"], "b": i["b_mm"]}), t=i["t_mm"], flange=_flange(i))
+    member: Any = SimpleNamespace(section=SimpleNamespace(elements={"h": i["h_mm"], "b": i["b_mm"]}), t=i["t_mm"],
+                                  flange=_flange(i), holes=None)
     web = analytical._shear(member)["web"]
     return {"Lv_mm": web["Lv_mm"], "k_phi_fe_N": a2.k_phi_fe(member.flange, web["Lv_mm"]), "epsilon": web["epsilon"], "kv": web["kv"],
             "Vcr_N": web["value"] * 1e3}
 
 
 def _d(i: Values) -> Values:
-    ctx: Any = SimpleNamespace(section=SimpleNamespace(properties={"A": i["Ag_mm2"]}),
+    ctx: Any = SimpleNamespace(section=SimpleNamespace(properties={"A": i["Ag_mm2"]}, net=None),
                                material=SimpleNamespace(Fy=i["Fy_MPa"], Fu=i["Fu_MPa"]),
                                member=SimpleNamespace(tension=SimpleNamespace(Anet_Ag=i["Anet_mm2"] / i["Ag_mm2"])))
     check = tension_check(ctx, 1.0)
@@ -232,9 +236,21 @@ PROVISIONS: dict[str, Callable[[Values], Values]] = {
 _CM = "M6-1: the engine always takes Cm = 1.0, conservative; the oracle uses the Cm of the end moments (C1.2.1.1, p. 34)"
 _DEPTH = "M5-7: minimum depth of 4.5 in. = 114.3 mm; the oracle takes the 110 mm printed in Table G5-2 (p. 62)"
 _ITERATION = "convergence of the neutral axis, 1e-12 of H: about 2e-12 in the web"
-_PLASTIC = "plastic axis y inside a corner, integrated numerically: up to 3e-11"
+_PLASTIC = "plastic axis y inside a corner, integrated numerically: up to 1e-10"
 _WEB = {"web.f2_MPa", "web.psi", "web.k", "web.Fcrl_MPa", "web.ineffective_mm"}
+_FLANGE_K = "D6: k = 4 for the flange in local buckling (Commentary, pp. 2-42 and 2-43); the oracle takes the k of 1.3 at a given stress"
+_FLANGE = {"flange.k", "flange.Fcr_plate_MPa", "flange.Fcr_gross_basis_MPa"}
+_FLANGE_FLEXURE = _FLANGE | {"flange.Fcr_extreme_fiber_MPa"}
+_CAP = "M9-11 (user): Fcrd with tr is not taken larger than without holes; the oracle applies the literal Eq. 2.3.3.3-1"
 DIFFERENCES: dict[str, tuple[set[str], str]] = {
+    **dict.fromkeys(("holes distortional-02", "holes distortional-03"), ({"Fcrd_MPa", "Pcrd_N"}, _CAP)),
+    **dict.fromkeys((f"holes section-{n:02}" for n in range(1, 7)), ({"gross.Zy_mm3"}, _PLASTIC)),
+    **dict.fromkeys(("holes section-07", "holes section-08"), ({"gross.Zy_mm3", "net.Zy_mm3"}, _PLASTIC)),
+    **dict.fromkeys((f"holes local-{n:02}" for n in range(1, 5)), (_FLANGE, _FLANGE_K)),
+    **dict.fromkeys(("holes local-05", "holes local-06"), (_FLANGE_FLEXURE, _FLANGE_K)),
+    "holes local-07": (_FLANGE_FLEXURE | {"governing_gross", "Fcrl_gross_MPa", "Mcrl_gross_Nmm"}, _FLANGE_K),
+    "holes F3.1-02": ({"web.f2_MPa", "web.k", "web.ineffective_mm", "web.Fcrl_MPa"}, _ITERATION),
+    "holes F3.1-03": ({"web.f2_MPa", "web.Fcrl_MPa"}, _ITERATION), "holes F3.1-04": ({"web.f2_MPa"}, _ITERATION),
     "G5-50": ({"scope"}, _DEPTH), "G5-52": ({"scope"}, _DEPTH),
     "G5-60": ({"scope"}, "the engine rejects EOF beyond 1.5h, which is interior loading (p. 61); the oracle takes α = 1"),
     "C1.2.1.1-02": ({"Cm", "B1", "M_Nmm"}, _CM), "C1.2.1.1-04": ({"Cm", "B1", "M_Nmm"}, _CM),
@@ -254,6 +270,7 @@ NOT_IMPLEMENTED = {
 NOT_COMPARED = {
     "reason", "Pnl_uncapped_N", "Pnd_uncapped_N", "Mnl_uncapped_Nmm", "Mnd_uncapped_Nmm",     # text and values before the cap
     "beta_uncapped",                                                    # Eq. 2.3.3.2-3: the code always takes β = 1.0 (D7)
+    "Pnl_E3_2_3_uncapped_N", "Mnl_F3_2_6_uncapped_Nmm",
     "Mcre_alternative_Nmm", "Fcre_alternative_MPa",                     # Eq. 2.3.1.2.3-2: alternative permitted, not used
     "Vn_uncapped_N", "Mne_uncapped_Nmm", "Sec_Fn_Nmm", "Set_Fy_Nmm", "alpha_equation", "B1_equation",    # before a cap
     "Fcr_MPa", "Aw_mm2", "C1", "C2", "C3", "C4", "cos_phi", "0.328S", "Ia_cubic_mm4", "Ia_linear_mm4",      # steps inside one function
@@ -281,6 +298,8 @@ def _is_tie(case: Values) -> bool:
 def _outside(case: Values) -> bool:
     """Cases outside the provision that the engine rejects before reaching the equation, or sends to another one."""
     i = case["inputs"]
+    if case["oracle"] == "holes":
+        return False
     if case["expected"].get("out_of_scope") and case["provision"] == "H1.1":
         assert float(i["Tu_N"]) < 0                  # axial compression: the engine uses H1.2 (tests/test_interaction.py)
         return True
@@ -318,13 +337,15 @@ def _differences(computed: Values, expected: Values, case: Values, prefix: str =
 
 def _evaluate(case: Values) -> set[str]:
     inputs, expected = _numbers(case["inputs"]), _numbers(case["expected"])
+    with_holes = case["oracle"] == "holes"             # the same provisions as other oracles, with other inputs
+    adapters = HOLE_ADAPTERS if with_holes else PROVISIONS
     if case["provision"] == "2.3.3.2":
         inputs["beta"] = expected.pop("beta")        # D7: the engine always takes 1.0; the equation is checked with the β of the oracle
     try:
-        computed = PROVISIONS[case["provision"]](inputs)
+        computed = adapters[case["provision"]](inputs)
     except (OutOfMethodScopeError, ValidationError):
         computed = {"out_of_scope": True}
-    if case["provision"] in ADAPTERS and (computed.get("out_of_scope") or expected.get("out_of_scope")):
+    if (with_holes or case["provision"] in ADAPTERS) and (computed.get("out_of_scope") or expected.get("out_of_scope")):
         return set() if computed.get("out_of_scope") and expected.get("out_of_scope") else {"scope"}
     return _differences(computed, expected, case)
 

@@ -39,6 +39,14 @@ def cb_moment_gradient(m_max: float, m_a: float, m_b: float, m_c: float) -> floa
     return 12.5 * m_max / (2.5 * m_max + 3 * m_a + 4 * m_b + 3 * m_c)
 
 
+def average_property(gross: float, net: float, s: float, lh: float) -> float:
+    """X,avg = [Xg (s − Lh) + Xnet Lh]/s, p. 2-4, for A (Eq. 2.3.1-9, p. 2-4), Ix (Eq. 2.3.1-10, p. 2-4), Iy (Eq. 2.3.1-11, p. 2-4),
+    Ixy (Eq. 2.3.1-12, p. 2-4), J (Eq. 2.3.1-13, p. 2-4), j (Eq. 2.3.1-14, p. 2-4), xo and yo (Eqs. 2.3.1-15 and 2.3.1-16, p. 2-4) of a
+    member with holes of length Lh at a centre-to-centre spacing s. They replace the gross ones in Eqs. 2.3.1-1 to 2.3.1-6 and in
+    ro (Eq. 2.3.1-7, p. 2-4), and Cw,net replaces Cw."""
+    return (gross * (s - lh) + net * lh) / s
+
+
 def flexural_torsional_force(p_ex: float, p_t: float, beta: float) -> float:
     """Eq. 2.3.1.1.2-1, p. 2-6: singly-symmetric section, x the axis of symmetry."""
     return ((p_ex + p_t) - math.sqrt((p_ex + p_t) ** 2 - 4 * beta * p_ex * p_t)) / (2 * beta)
@@ -200,6 +208,12 @@ def k_phi_fg_flexure_parallel(f: FlangeProperties, ld: float, psi_f: float, xi_f
 def fcrd_flexure(beta: float, k_fe: float, k_we: float, k_phi: float, k_fg: float, k_wg: float) -> float:
     """Eq. 2.3.3.2-2, p. 2-14."""
     return beta * (k_fe + k_we + k_phi) / (k_fg + k_wg)
+
+
+def modified_web_thickness(t: float, lh: float, l_dh: float) -> float:
+    """Eq. 2.3.3.3-1, p. 2-17: tr = t (1 − Lh/Ldh)^(1/3) for Lh ≤ Ldh, 0 for Lh > Ldh; Ldh = min(Lcrd, Lm, s). In a member with one line
+    of web holes it replaces t in Eqs. 2.3.3.1-4, 2.3.3.1-6, 2.3.3.2-5, 2.3.3.2-7 and 2.3.3.2-9, the stiffnesses of the web."""
+    return t * (1 - lh / l_dh) ** (1 / 3) if lh <= l_dh else 0.0
 
 
 # --- 2.3.4 Shear buckling --------------------------------------------------------------------------------------------

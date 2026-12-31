@@ -23,6 +23,7 @@ archivos y se ajustan `etabs.forces` y `etabs.unique_names`.
 | Plantilla | Archivo de fuerzas | Unique Name |
 | --- | --- | --- |
 | `AISI S100-24/C_LIPPED/viga_c_etabs.json` | `Element Forces - Vigas - Ultimas.xlsx` | 351 |
+| `AISI S100-24/C_LIPPED/viga_c_perforada_etabs.json` (la misma viga con perforaciones supuestas en el alma) | `Element Forces - Vigas - Ultimas.xlsx` | 351 |
 | `AISI S100-24/Z_LIPPED/correa_z_etabs.json` | `Element Forces - Vigas - Ultimas.xlsx` | 351 |
 
 `tests/test_interfaces.py` corre estas plantillas: si se reemplazan los archivos, hay que mantener el Unique Name 351 o

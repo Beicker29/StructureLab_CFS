@@ -36,7 +36,7 @@ interior; ETF e ITF, las dos alas (< 1,5h). Es extremo si el borde del apoyo est
 | M5-1 | **Pw sale de V2.** La plantilla declara en `web_crippling` los puntos de apoyo o carga: `x` (estación, mm), `N`, `load_case`, `fastened` y `end_distance`. Pw = \|V2\| en los extremos del elemento y salto de V2 en una estación intermedia. Cada fila usa su propio V2: combinación a combinación, Max con Max y Min con Min, sin cruzar (M6-2; cambiado por el usuario el 2026-12-30, antes se tomaba la mayor diferencia posible) |
 | M5-2 | **Puntos no declarados.** Sin `web_crippling`, todo caso con V2 ≠ 0 queda `INCOMPLETE`. `[]` declara que ninguna carga se apoya sobre el alma sin rigidizar (por ejemplo, conexiones del alma con clip): no se comprueba y el reporte lo dice. Las fuerzas concentradas que ETABS muestra y nadie declaró salen como advertencia |
 | M5-4 | **kv de la Ec. 2.3.4-2** (sección completa, miembros dentro de B4.1). El resultado con kv = 5,34 se reporta en `flat_web_alone` |
-| M5-5 | **Sin perforaciones (G3, G6) ni rigidizadores (G2.2, G4, G7).** Las perforaciones pasan a un hito propio que cubra todos los capítulos |
+| M5-5 | **Sin perforaciones (G3, G6) ni rigidizadores (G2.2, G4, G7).** Las perforaciones pasan a un hito propio que cubra todos los capítulos: desde M9, G3 y G6 están en [chapter-holes.md](chapter-holes.md) |
 | M5-6 | **Cortante en el plano de las alas (V3): análisis racional.** G1 no lo cubre. Las dos alas trabajan como almas en G2.1, con su ancho plano b, kv = 5,34 y φ = 0,80 (A1.2.6(c)); los labios no aportan. kv = 5,34 supone que el labio sostiene el borde del ala |
 | M5-7 | **Fuera de límites, `OUT_OF_METHOD_SCOPE`** con la variable y el límite. Cortante: h/t ≤ 200 y las filas de flexión x de la Tabla B4.1-1 (en V3: b/t, R/t, do/bo y Fy). Web crippling: los de las tablas de G5. Peralte mínimo de la C en ITF fijado: 114,3 mm (la tabla dice 4,5 in y, entre paréntesis, 110 mm; manda el mayor) |
 | M5-8 | **Una sola comprobación para DSM y EWM**, con `method` nulo: D, G2 y G5 no dependen del método (matiza DC-1) |
@@ -110,7 +110,7 @@ con los labios traccionados, By fue el menor. El usuario eligió la ecuación li
   máximo donde B se anula, como en un extremo articulado.
 - Es una sola comprobación para DSM y EWM, con `method` nulo (M5-8).
 - Tabla B4.1-1: filas h/t, b/t, d/t, R/t, do/bo y Fy de la columna DSM, según los elementos que el alabeo comprime (D12).
-- Sin perforaciones (M5-5): con agujeros, Cw y ωn,máx serían de la sección neta (p. 68).
+- Con perforaciones (M9), Cw y ωn,máx son de la sección neta (p. 68).
 
 ### Verificación
 

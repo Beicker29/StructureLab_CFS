@@ -36,6 +36,7 @@ src/cfs_design/
 │                               ·  [M4] flexure  ·  [M5] tension, shear, web_crippling
 │                               ·  [M6] stability (momentos requeridos), interaction
 │                               ·  [M7] effective_width (Ae, Sec, Set y eje neutro)
+│                               ·  [M9] holes (límites de las perforaciones)
 │                               ·  evaluation (partes comunes: carga crítica, límite λ ≤ 5, PASS / FAIL)
 └── reporting/             [M6] document, development, text, pdf (extra [pdf]), glossary (nunca recalcula)
 ```
@@ -55,10 +56,11 @@ src/cfs_design/
 6. `domain/coverage.py` enumera desde el texto normativo los estados límite obligatorios; si
    falta alguno, el estado es `INCOMPLETE`; si no, `PASS` o `FAIL` según demanda / capacidad.
 
-Hoy (M8b) la sección se resuelve, las cargas críticas elásticas se reportan en `buckling`, el
+Hoy (M9) la sección se resuelve, las cargas críticas elásticas se reportan en `buckling`, el
 material se valida contra A3.1.1 y la compresión (M3) y la flexión (M4) se calculan por DSM y por EWM (M7; flexión sobre y, solo DSM). Tracción, cortante y web
 crippling (M5) dan una sola comprobación, común a DSM y EWM. La interacción (H1, H2 y H3, M6) corre después y usa las comprobaciones del mismo caso. Un miembro que puede girar lleva además la torsión (G8.1), H4 y el
-criterio propio P + M + B, con los bimomentos de una tabla del usuario (M8b). Si la sección queda
+criterio propio P + M + B, con los bimomentos de una tabla del usuario (M8b). Con el bloque `holes` (M9), la sección lleva además su sección neta (`net`)
+y cada capítulo añade sus ecuaciones para miembros con perforaciones; sin él, nada cambia. Si la sección queda
 bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobaciones quedan
 `INCOMPLETE` con ese motivo.
 
@@ -72,6 +74,7 @@ bloqueada (sin `t_design_mm` o con una forma fuera de DC-9), todas las comprobac
 | Anchos planos y relaciones de B4.1-1 | `sections/elements.py` |
 | Sección efectiva (EWM) | `domain/effective_width.py` + `sections/effective.py` (fórmulas en `codes/aisi_s100_24/appendix_1.py`) |
 | Cargas críticas elásticas | `buckling/`: `analytical.py` y, para local y distorsional con `source: fsm`, `fsm.py` (fórmulas en `codes/aisi_s100_24/appendix_2.py`) |
+| Límites de las perforaciones del alma | `domain/holes.py` |
 | Si DSM o EWM aplican al miembro | `domain/applicability.py` |
 | Estados límite obligatorios | `domain/coverage.py` |
 | Fy, Fu y grupo de alargamiento | `materials.py` + `data/Materiales.xlsx` |

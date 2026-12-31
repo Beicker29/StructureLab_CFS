@@ -7,12 +7,15 @@ Decisions M7-1 to M7-6 in docs/chapter-appendix-1.md:
 - M7-1: bending about y is not covered (1.3 needs uniform compression and 1.1.2(a)(1) is only for webs).
 - OR-1: the limits of Table 1.3-1 (D/w, θ) apply only where its k is used, w/t > 0.328S (p. 1-12).
 - M7-6: 1.3 (p. 1-13) refers to Section 1.1.1, which is for elements with holes; b is taken from 1.1(a).
+Web holes (M9, docs/chapter-holes.md): in compression 1.1.1(a) (p. 1-3); in bending 1.1.3(a) (p. 1-6). Their limits are checked in
+holes.py before calling here.
 The members are symmetric (C) or point-symmetric (Z): the compression flange of the calculation is the top one.
 """
 from typing import Any
 
 from ..codes.aisi_s100_24 import appendix_1 as a1
 from ..errors import IncompleteDataError, OutOfMethodScopeError, RuleNotImplementedError
+from ..models import HolesInput
 from ..sections import SectionProperties, section_geometry
 from ..sections.effective import (
     FLANGE_BOTTOM,
@@ -120,13 +123,27 @@ def _geometry(section: SectionProperties) -> Geometry:
     return section_geometry(section.shape, d["H"], d["B"], d["D"], d["t"], d["R"], d["lip_angle"])
 
 
-def compression_section(section: SectionProperties, fn: float) -> Values:
-    """Ae of E3.1 at the uniform stress Fn: web by 1.1, flanges by 1.3, lips by 1.2.1 and 1.3."""
+def _compressed_web(section: SectionProperties, fn: float, holes: HolesInput | None) -> tuple[Values, float]:
+    """Uniformly compressed web and its effective width at each end: 1.1(a), or 1.1.1(a) with holes. Around a circular hole the total b is
+    placed half at each end, as in Figure 1.1-1; at other holes each unstiffened strip keeps its b next to the bend (Figure 1.1.1-1)."""
     t, h = section.dimensions["t"], section.elements["h"]
+    if holes is not None and holes.shape != "circular":
+        strip = _plate(a1.K_UNSTIFFENED, "1.1.1", fn, (h - holes.dh) / 2, t)
+        return {**strip, "hole": "noncircular", "dh_mm": holes.dh}, strip["b_mm"]
     web = _plate(a1.K_STIFFENED, "1.1", fn, h, t)
+    if holes is not None:
+        b = a1.effective_width_circular_hole(h, holes.dh, web["lambda"])
+        web |= {"hole": "circular", "dh_mm": holes.dh, "rho": b / h, "b_mm": b}
+    return web, web["b_mm"] / 2
+
+
+def compression_section(section: SectionProperties, fn: float, holes: HolesInput | None = None) -> Values:
+    """Ae of E3.1 at the uniform stress Fn: web by 1.1 or 1.1.1, flanges by 1.3, lips by 1.2.1 and 1.3."""
+    h = section.elements["h"]
+    web, end = _compressed_web(section, fn, holes)
     flange = _flange(section, fn)
     lip = _lip(section, fn, fn, flange["RI"])
-    gaps = [_lip_gap(LIP_TOP, lip), _flange_gap(FLANGE_TOP, flange), Gap(WEB, web["b_mm"] / 2, h - web["b_mm"] / 2),
+    gaps = [_lip_gap(LIP_TOP, lip), _flange_gap(FLANGE_TOP, flange), Gap(WEB, end, h - end),
             _flange_gap(FLANGE_BOTTOM, flange), _lip_gap(LIP_BOTTOM, lip)]
     e = _build(section, _geometry(section), gaps)
     return {"f_MPa": fn, "Ae_mm2": e.A, "Ae_Ag": e.A / section.properties["A"], "centroid_shift_mm": e.x_shift,
@@ -144,8 +161,23 @@ def _web(section: SectionProperties, f1: float, f2: float, compressed: float) ->
             "fully_effective": fully, "ineffective_mm": 0.0 if fully else compressed - b1 - b2}
 
 
-def flexure_x_section(section: SectionProperties, fn: float) -> Values:
-    """Sec and Set of F3.1 about x with the extreme compression fiber at Fn (p. 51: every effective width at Fn)."""
+def _web_strip(section: SectionProperties, f1: float, f2: float, dh: float) -> Values:
+    """1.1.3(a) for dh/h ≥ 0.38: the compressed web next to the hole is an unstiffened element, 1.2.2(a), with f1 at the bend and f2 at the
+    hole. What is not effective of it is removed together with the hole."""
+    if f2 < 0:
+        raise RuleNotImplementedError("the neutral axis of the effective section is in the compressed strip of the web, next to the hole",
+                                      details={"element": "web"})
+    width = (section.elements["h"] - dh) / 2
+    psi = f2 / f1
+    out = _plate(a1.k_unstiffened_decreasing_to_free_edge(psi), "Eq. 1.2.2-2", f1, width, section.dimensions["t"])
+    return {**out, "hole": "strip", "dh_mm": dh, "f1_MPa": f1, "f2_MPa": f2, "psi": psi, "b1_mm": out["b_mm"],
+            "ineffective_mm": width - out["b_mm"] + dh}
+
+
+def flexure_x_section(section: SectionProperties, fn: float, holes: HolesInput | None = None) -> Values:
+    """Sec and Set of F3.1 about x with the extreme compression fiber at Fn (p. 51: every effective width at Fn). A web hole with
+    dh/h < 0.38 does not change them (1.1.3(a), p. 1-6; M9-4)."""
+    strip_dh = holes.dh if holes is not None and holes.dh / section.elements["h"] >= a1.GRADIENT_DH_H_UNSTIFFENED else None
     geometry, top = _geometry(section), section.dimensions["H"] / 2
     flange = _flange(section, fn)
     tip, bend = flat_ends(geometry, LIP_TOP)
@@ -156,7 +188,8 @@ def flexure_x_section(section: SectionProperties, fn: float) -> Values:
             return fn * (y - axis) / (top - axis)
 
         lip = _lip(section, stress(bend[1]), stress(tip[1]), flange["RI"])
-        web = _web(section, stress(web_top[1]), stress(web_bottom[1]), web_top[1] - yc)
+        web = _web(section, stress(web_top[1]), stress(web_bottom[1]), web_top[1] - yc) if strip_dh is None else \
+            _web_strip(section, stress(web_top[1]), stress(strip_dh / 2), strip_dh)
         gaps = [_lip_gap(LIP_TOP, lip), _flange_gap(FLANGE_TOP, flange),
                 Gap(WEB, web["b1_mm"], web["b1_mm"] + web["ineffective_mm"])]
         e = _build(section, geometry, gaps)

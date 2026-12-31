@@ -42,8 +42,11 @@ class Sector:
 
 @dataclass(frozen=True)
 class Line:
+    """Midline segment; `void`: the thickness is zero, a hole seen in the net section (2.3.1, p. 2-5)."""
+
     p: Point
     q: Point
+    void: bool = False
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,26 @@ def z_lipped(H: float, B: float, D: float, t: float, lip_angle: float) -> list[P
     tip = (outer[0] + D * u[0] + n[0] * t / 2, outer[1] + D * u[1] + n[1] * t / 2)
     top = [tip, bend, (0.0, H / 2 - t / 2)]
     return top + [(-x, -y) for x, y in reversed(top)]
+
+
+def with_web_hole(geometry: Geometry, t: float, dh: float) -> Geometry:
+    """Net section: the web (third segment of the C and the Z) without a strip dh centred at mid-depth. Its midline keeps the strip,
+    as a void, because the sectorial coordinate goes on through it."""
+    index = [i for i, e in enumerate(geometry.midline) if isinstance(e, Line)][2]
+    web = geometry.midline[index]
+    assert isinstance(web, Line)
+    if dh >= abs(web.p[1] - web.q[1]):
+        raise ValidationError("the hole is deeper than the flat portion of the web",
+                              details={"dh_mm": dh, "h_mm": abs(web.p[1] - web.q[1])})
+    middle, half = (web.p[1] + web.q[1]) / 2, math.copysign(dh / 2, web.p[1] - web.q[1])
+    top, bottom = (web.p[0], middle + half), (web.p[0], middle - half)
+    part = geometry.parts[index]
+    assert isinstance(part, Polygon)
+    (a, b, c, d) = part.vertices                            # a, d at the start of the web; b, c at its end
+    pieces = (Polygon((a, (a[0], top[1]), (d[0], top[1]), d)), Polygon(((b[0], bottom[1]), b, c, (c[0], bottom[1]))))
+    lines = (Line(web.p, top), Line(top, bottom, void=True), Line(bottom, web.q))
+    return Geometry(geometry.vertices, (*geometry.parts[:index], *pieces, *geometry.parts[index + 1:]),
+                    (*geometry.midline[:index], *lines, *geometry.midline[index + 1:]), geometry.flats)
 
 
 def _unit(p: Point, q: Point) -> tuple[Point, float]:

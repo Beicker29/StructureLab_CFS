@@ -24,7 +24,7 @@ CHECKS = {
     "interaction_PMB": ("Axial, flexión y torsión (criterio del proyecto)", "–", ""),
 }
 SHAPES = {"C_LIPPED": "C con labio", "Z_LIPPED": "Z con labio"}
-ELEMENTS = {"lip": "Labio", "flange": "Ala", "web": "Alma"}
+ELEMENTS = {"lip": "Labio", "flange": "Ala", "web": "Alma", "web_strip": "Franja de alma junto a la perforación"}
 MODES = {"flexural_x": "flexión sobre x", "flexural_y": "flexión sobre y", "flexural_torsional": "flexotorsión",
          "torsional": "torsión", "flexural_minor_principal": "flexión sobre el eje principal menor"}
 BENDING = {"flexure_x": "flexión sobre x", "flexure_y_tips_compression": "flexión sobre y con los labios en compresión",
@@ -34,9 +34,13 @@ NO_DISTORTIONAL = ("No ocurre: los modos distorsionales puros no tienen carga cr
 Z_BIMOMENT = ("Bn = By no considera el pandeo (M8-8). En una Z, si el bimomento comprime los labios, la resistencia real puede ser menor. "
               "Un estudio preliminar del proyecto, sin contrastar, dio con las Ecs. G8.1-3 a G8.1-6 (p. 68), que la norma permite y no "
               "exige, menos que By en 21 de las 49 Z del catálogo, hasta 31 % menos (Fy = 340 MPa).")
+CAPPED_FCRD = ("Con el espesor reducido tr, Fcrd saldría mayor que sin perforaciones: tr baja la rigidez elástica del alma y también la "
+               "geométrica, que divide. Se toma el valor sin perforaciones (M9-11). El tope es del proyecto: 2.3.3.3 no lo da.")
+HOLE_SHAPES = {"circular": "circulares", "slotted": "alargadas con extremos redondos", "rectangular": "rectangulares"}
 HALF_WAVELENGTHS = {"minimum": "mínimo de la curva de pandeo", "input": "declarada en la plantilla",
                     "lower_bound": "cota inferior: sin mínimo local hasta la mayor dimensión",
-                    "constrained": "modos distorsionales puros (método restringido)"}
+                    "constrained": "modos distorsionales puros (método restringido)",
+                    "hole": "la longitud de la perforación: sin mínimo menor que ella"}
 LOAD_CASES = {"EOF": "extremo, un ala (EOF)", "IOF": "interior, un ala (IOF)", "ETF": "extremo, dos alas (ETF)",
               "ITF": "interior, dos alas (ITF)"}
 STATES = {
@@ -51,6 +55,12 @@ LIMITS = {  # rows of Table B4.1-1 and of the tables of G5
     "N_h": ("N/h", "longitud de apoyo"), "N_mm": ("N (mm)", "longitud de apoyo"), "depth_mm": ("H (mm)", "altura del perfil"),
     "D_w": ("D/w", "labio respecto al ancho plano del ala"), "theta": ("θ (°)", "ángulo del labio"),
     "end_distance_h": ("distancia al extremo / h", "apoyo interior sobre dos alas"),
+    # web holes: G3, G6, 1.1.1 and 1.1.3
+    "dh_h": ("dh/h", "perforación respecto al alma plana"), "dh_H": ("dh/wo", "perforación respecto a la altura total"),
+    "dh_mm": ("dh (mm)", "profundidad de la perforación"), "Lh_mm": ("Lh (mm)", "longitud de la perforación"),
+    "Lh_dh": ("Lh/dh", "proporción de la perforación"), "Lh_a": ("Lh/a", "longitud respecto a a"),
+    "hole_clear_mm": ("s − Lh (mm)", "separación libre entre perforaciones"), "hole_s_mm": ("s (mm)", "separación entre centros"),
+    "hole_radius_t": ("radio/t", "radio de esquina de la perforación"), "hole_end_mm": ("distancia al extremo (mm)", "primera perforación"),
 }
 SECTION_PROPERTIES = (  # (key, symbol, unit, name)
     ("A", "Ag", "mm²", "Área bruta"), ("Ix", "Ix", "mm⁴", "Inercia sobre x"), ("Iy", "Iy", "mm⁴", "Inercia sobre y"),
@@ -70,6 +80,7 @@ SECTION_PROPERTIES = (  # (key, symbol, unit, name)
 MESSAGES: tuple[tuple[str, str], ...] = (
     (r"elastic buckling is not available", "No hay cargas críticas elásticas."),
     (r"elastic (global|local|distortional) buckling is not available", r"No hay carga crítica de pandeo \1."),
+    (r"elastic web_at_hole buckling is not available", "No hay cortante crítico en la perforación."),
     (r"elastic buckling needs (.+)", r"Al pandeo elástico le falta: \1."),
     (r"Mcrd with the web in compression is outside Appendix 2\.3\.3\.2\(b\) \(D8\)",
      "El Apéndice 2.3.3.2(b) no cubre el distorsional con el alma en compresión (D8)."),
@@ -123,6 +134,29 @@ MESSAGES: tuple[tuple[str, str], ...] = (
     (r"material '(.+)' cannot be validated against A3\.1\.1", r"El acero \1 no se puede validar contra A3.1.1: faltan datos (D15)."),
     (r"material '(.+)' is outside A3\.1\.1; .+",
      r"El acero \1 no cumple A3.1.1; las restricciones de A3.1.2 y A3.1.3 no están automatizadas."),
+    # web holes
+    (r"web hole outside the limits of (.+)", r"La perforación no cumple los límites de \1 (M9-2)."),
+    (r"the corner radius of the rectangular holes is needed: .+", "Falta el radio de esquina de las perforaciones rectangulares."),
+    (r"the distance from the end of the member to the first hole is needed: .+",
+     "Falta la distancia del extremo del miembro a la primera perforación."),
+    (r"G3 needs the distance from the end of the member to the first hole, .+",
+     "G3 necesita la distancia del extremo del miembro a la primera perforación (p. 58)."),
+    (r"G3 covers the shear strength of C-section webs with holes, not of Z-sections \(M9-1\)",
+     "G3 cubre el cortante de las C con perforaciones, no el de las Z (M9-1)."),
+    (r"Appendix 1\.1\.3 covers C-section webs with holes, .+",
+     "1.1.3 cubre el alma con perforaciones de las C, no de las Z: sin flexión por ancho efectivo (M9-1). La resistencia sale por DSM."),
+    (r"G6 covers C-section webs with holes, not Z-sections \(M9-1\)", "G6 cubre las C con perforaciones, no las Z (M9-1)."),
+    (r"G6 \(p\. 65\) only covers one-flange loading: .+",
+     "G6 (p. 65) solo cubre la carga sobre un ala: no hay factor de reducción para dos alas (M9-1)."),
+    (r"G6 needs the distance from the bearing edge to the nearest hole: .+",
+     "G6 necesita la distancia del borde del apoyo a la perforación más cercana."),
+    (r"a web hole within the bearing length requires a bearing stiffener .+",
+     "Una perforación dentro de la longitud de apoyo exige un rigidizador de apoyo (G6, p. 65), que no está cubierto (M5-5)."),
+    (r"the hole is longer than the distortional half-wavelength .+",
+     "La perforación es más larga que la semionda distorsional (tr = 0, 2.3.3.3): las franjas finitas sin alma no están cubiertas; usar la "
+     "solución analítica (M9-8)."),
+    (r"the neutral axis of the effective section is in the compressed strip of the web, next to the hole",
+     "El eje neutro de la sección efectiva cae en la franja comprimida del alma, junto a la perforación: 1.1.3 no cubre el caso."),
     # warnings of etabs.py
     (r"Combinations with a Condicion that AISI S100-24 LRFD does not treat here are skipped: (.+)\.",
      r"Se omiten combinaciones con una condición que el repositorio no trata: \1."),

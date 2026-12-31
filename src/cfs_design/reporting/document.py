@@ -9,12 +9,13 @@ from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 from ..models import MemberInput
-from .development import DEVELOPMENTS, Block, View, limits, note
+from .development import DEVELOPMENTS, Block, View, average_properties, limits, note
 from .glossary import (
     BENDING,
     CHECKS,
     ELEMENTS,
     HALF_WAVELENGTHS,
+    HOLE_SHAPES,
     LOAD_CASES,
     MODES,
     NO_DISTORTIONAL,
@@ -132,9 +133,20 @@ def _declared(member: MemberInput) -> list[tuple[str, str]]:
         *([("Cortante de la torsión, comprobado aparte", {None: "no declarado", True: "sí", False: "no"}[
             member.torsion.shear_checked if member.torsion else None]),
            ("Bimomentos", etabs.bimoments if etabs and etabs.bimoments else "no declarados")] if member.can_twist else []),
-        ("Anet/Ag", text(tension.Anet_Ag if tension else None)),
+        ("Anet/Ag", text(tension.Anet_Ag if tension else None)), ("Perforaciones del alma", _holes_text(member)),
         ("M2 positivo comprime", {None: "no declarado", "lips": "los labios", "web": "el alma"}[lips]),
         ("Análisis de ETABS", {None: "no declarado", "second_order": "segundo orden, P-Δ y P-δ", "p_delta": "solo P-Δ"}[analysis])]
+
+
+def _holes_text(member: MemberInput) -> str:
+    holes = member.holes
+    if holes is None:
+        return "no declaradas: se calcula sin perforaciones"
+    size = f"dh = {num(holes.dh)} mm" + ("" if holes.shape == "circular" else f", Lh = {num(holes.length)} mm")
+    radius = "" if holes.corner_radius is None else f", radio de esquina {num(holes.corner_radius)} mm"
+    place = "una sola" if holes.s is None else f"s = {num(holes.s)} mm entre centros"
+    end = "no declarada" if holes.end_distance is None else f"{num(holes.end_distance)} mm"
+    return f"{HOLE_SHAPES[holes.shape]}, {size}{radius}, centradas en el alma; {place}; distancia al extremo {end}"
 
 
 def _bearing_blocks(member: MemberInput) -> list[Block]:
@@ -142,9 +154,27 @@ def _bearing_blocks(member: MemberInput) -> list[Block]:
         return [note("Puntos de apoyo sobre el ala: no declarados.")]
     if not member.web_crippling:
         return [note("Puntos de apoyo sobre el ala: la plantilla declara que no hay ninguno.")]
-    rows: list[list[Any]] = [[p.x, p.N, LOAD_CASES[p.load_case], p.fastened, p.end_distance] for p in member.web_crippling]
+    rows: list[list[Any]] = [[p.x, p.N, LOAD_CASES[p.load_case], p.fastened, p.end_distance, *([p.hole_distance] if member.holes else [])]
+                             for p in member.web_crippling]
     return [_h(3, "Puntos de apoyo sobre el ala"),
-            _table(["x (mm)", "N (mm)", "Caso de carga", "Ala sujeta", "Distancia al extremo (mm)"], rows)]
+            _table(["x (mm)", "N (mm)", "Caso de carga", "Ala sujeta", "Distancia al extremo (mm)",
+                    *(["Distancia a la perforación (mm)"] if member.holes else [])], rows)]
+
+
+def _net_section(result: Result, hidden: tuple[str, ...]) -> list[Block]:
+    """Net section at a web hole, and the average properties for global buckling."""
+    section, buckling = result["section"], result["buckling"]
+    if "net" not in section:
+        return []
+    net = section["net"]
+    names = {"A": ("Área neta", "Aneta")}
+    out = [_h(3, "Sección neta en la perforación, con espesor cero en su profundidad"),
+           _table(["Propiedad", "Símbolo", "Valor", "Unidad"], [[*names.get(key, (name, f"{symbol},neta")), num(net[key]), unit]
+                                                                 for key, symbol, unit, name in SECTION_PROPERTIES
+                                                                 if key in net and key not in hidden])]
+    if buckling and "holes" in buckling:
+        out += [_h(3, "Propiedades promedio para el pandeo global"), *average_properties(section, buckling)]
+    return out
 
 
 def _data(member: MemberInput, result: Result) -> list[Block]:
@@ -161,7 +191,8 @@ def _data(member: MemberInput, result: Result) -> list[Block]:
                    [[d["H"], d["B"], d["D"], d["t"], d["R"], d["lip_angle"], e["h"], e["b"], e["d"]]]),
             _h(3, f"Propiedades brutas, {origin}"),
             _table(["Propiedad", "Símbolo", "Valor", "Unidad"], [[name, symbol, num(p[key]), unit] for key, symbol, unit, name in
-                                                                  SECTION_PROPERTIES if key in p and key not in hidden])]
+                                                                  SECTION_PROPERTIES if key in p and key not in hidden]),
+            *_net_section(result, hidden)]
     out += [_h(2, "2.3 Acero"), {"kind": "kv", "items": [
         ("Norma y grado", f"{material['standard']}, {material['grade']}"), ("Fy", f"{num(material['Fy_MPa'])} MPa. {material['source']}"),
         ("Fu", "sin dato" if material["Fu_MPa"] is None else f"{num(material['Fu_MPa'])} MPa. {material['Fu_elongation_source']}")]}]
@@ -184,10 +215,32 @@ def _mode_row(case: str, mode: str, item: Mapping[str, Any]) -> list[Any]:
                   else f"Lcrd = {num(item['Lcrd_mm'])} mm, Ld = {num(item['Ld_mm'])} mm")
         return [label, name, f"{num(item['value'])} {'kN' if axial else 'kN·m'}", num(item["stress_MPa"]),
                 f"{length}; {HALF_WAVELENGTHS[item['length_source']]}"]
+    if mode == "distortional" and "tr_mm" in item:
+        detail = f"Lcrd = {num(item['Lcrd_mm'])} mm, Ld = {num(item['Ld_mm'])} mm, tr = {num(item['tr_mm'])} mm"
+        return [label, name, f"{num(item['value'])} {'kN' if axial else 'kN·m'}", num(item["stress_MPa"]), detail]
     detail = {"global": lambda: MODES[item["mode"]] if axial else f"Cb = {num(item['Cb'])}",
               "local": lambda: f"{ELEMENTS[item['governing_element']]}, k = {num(item['elements'][item['governing_element']]['k'])}",
               "distortional": lambda: f"Lcrd = {num(item['Lcrd_mm'])} mm, Ld = {num(item['Ld_mm'])} mm"}[mode]()
     return [label, name, f"{num(item['value'])} {'kN' if axial else 'kN·m'}", num(item["stress_MPa"]), detail]
+
+
+def _shear_at_hole(shear: Mapping[str, Any]) -> list[list[Any]]:
+    item = shear.get("web_at_hole")
+    if item is None:
+        return []
+    label = ["Cortante en la perforación", "Local"]
+    if "error" in item:
+        return [[*label, "–", "–", reason(item["error"])]]
+    return [[*label, f"{num(item['value'])} kN", "–", f"kv = {num(item['kv'])}, αvh = {num(item['alpha_vh'])}"]]
+
+
+def _mode_rows(case: str, mode: str, item: Mapping[str, Any]) -> list[list[Any]]:
+    """The row of a mode; the local one of a member with web holes has another for the net section."""
+    row = _mode_row(case, mode, item)
+    if "net" not in item:
+        return [row]
+    net = _mode_row(case, mode, item["net"])
+    return [[row[0], "Local, sección bruta", *row[2:]], [net[0], "Local, sección neta", *net[2:]]]
 
 
 def _buckling(result: Result) -> list[Block]:
@@ -198,9 +251,10 @@ def _buckling(result: Result) -> list[Block]:
     finite_strip = "finite_strip" in b
     if result["section"]["shape"] != "C_LIPPED" and not finite_strip:
         cases = [c for c in cases if not c.startswith("flexure_y")]      # the Z about y is outside the scope (D8)
-    rows = [_mode_row(c, mode, b[c][mode]) for c in cases for mode in ("global", "local", "distortional")]
+    rows = [row for c in cases for mode in ("global", "local", "distortional") for row in _mode_rows(c, mode, b[c][mode])]
     shear = b["shear"]
     rows += [["Cortante en el alma", "Local", f"{num(shear['web']['value'])} kN", "–", f"kv = {num(shear['web']['kv'])}"],
+             *_shear_at_hole(shear),
              ["Cortante en un ala", "Local", f"{num(shear['one_flange']['value'])} kN", "–", f"kv = {num(shear['one_flange']['kv'])}"]]
     out = [_h(1, "3. Cargas críticas elásticas (Apéndice 2)"),
            _table(["Solicitación", "Pandeo", "Carga crítica", "Fcr (MPa)", "Detalle"], rows)]
@@ -228,7 +282,7 @@ def _forces(case: Mapping[str, Any]) -> Block:
     return _table([columns[k] for k in shown], [[num(v) for v in shown.values()]])
 
 
-def _development(result: Result, worst: Mapping[Key, Worst | None]) -> list[Block]:
+def _development(member: MemberInput, result: Result, worst: Mapping[Key, Worst | None]) -> list[Block]:
     out = [_h(1, "4. Desarrollo del caso más desfavorable de cada comprobación")]
     number = 0
     for key, best in worst.items():
@@ -238,7 +292,7 @@ def _development(result: Result, worst: Mapping[Key, Worst | None]) -> list[Bloc
             out.append({"kind": "p", "text": "Ningún caso tiene resultado; los motivos están en el capítulo 6."})
             continue
         others = {c["check"]: c for c in best.case["checks"] if c["method"] in (key[1], None)}
-        view = View(best.check, others, result["section"], result["buckling"])
+        view = View(best.check, others, result["section"], result["buckling"], member.holes)
         out += [{"kind": "p", "text": f"Caso: {best.case['name']}"}, _forces(best.case), *limits(view), *DEVELOPMENTS[key[0]](view),
                 {"kind": "p", "text": f"Demanda/capacidad = {best.check['ratio']:.3f}: {STATUS_TEXT[best.check['status']]}."}]
     return out
@@ -310,13 +364,16 @@ def _without_result(result: Result) -> list[Block]:
                  ", ".join(sorted(found, key=order.index))] for (element, combination), (stations, found, n) in where.items()])]
 
 
-def _notices(result: Result) -> list[Block]:
+def _notices(member: MemberInput, result: Result) -> list[Block]:
+    holes = ("La plantilla no declara perforaciones del alma (holes): compresión, flexión, cortante, torsión y web crippling se calculan "
+             "con el alma llena.") if member.holes is None else (
+        "Perforaciones: una línea de perforaciones iguales, centradas en el alma y sin rigidizar (M9-2). La plantilla no dice dónde está "
+        "cada una, así que se supone que puede haber una en cualquier estación (M9-3).")
     return [
         _h(1, "7. Advertencias y alcance"), *(note(translate(w)) for w in result["etabs"]["warnings"]),
         *([note(Z_BIMOMENT)] if any("warning" in c["result"] for case in result["cases"] for c in case["checks"]
                                      if c["check"] == "torsion") else []),
-        note("La memoria no considera perforaciones en compresión, flexión, cortante, torsión ni web crippling (M5-5), ni la "
-              "resistencia de las conexiones."),
+        note(holes), note("La memoria no considera la resistencia de las conexiones."),
         note("El programa está pendiente de validación con un oráculo independiente (DC-10): estos resultados no reemplazan la revisión "
               "del ingeniero responsable.")]
 
@@ -325,4 +382,4 @@ def report_blocks(member: MemberInput, result: Result, source: str) -> list[Bloc
     """The report of the JSON-ready result of one template. `source`: name of the template."""
     worst = _worst(result)
     return [_title(member, result, source), *_summary(result, worst), *_data(member, result), *_buckling(result),
-            *_development(result, worst), *_combinations(result), *_without_result(result), *_notices(result)]
+            *_development(member, result, worst), *_combinations(result), *_without_result(result), *_notices(member, result)]

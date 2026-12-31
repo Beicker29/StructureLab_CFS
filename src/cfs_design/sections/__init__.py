@@ -5,19 +5,21 @@ everything the catalog does not hold (flat widths, Sy at both fibres of the C, p
 axes of the Z, Zx, Zy, ωn,max) comes from the geometry. A section given by `shape` and dimensions is
 computed entirely from the geometry with the same engine. The result names its `source`.
 Scope (DC-9): C_LIPPED and Z_LIPPED; other shapes are INCOMPLETE.
+With web holes (`holes`) the result also has the net section, whose thickness is zero at the hole: the gross properties above plus the
+difference that the hole makes in the geometry, so that a hole of zero depth gives the gross section.
 The asymmetry property j (Eq. 2.3.1-6) is reported as `j_asym` so that it does not collide
 with J for case-insensitive JSON readers.
 """
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from ..errors import IncompleteDataError, RuleNotImplementedError, SectionNotFoundError, ValidationError
-from ..models import SectionInput
+from ..models import HolesInput, SectionInput
 from . import catalog
 from .elements import element_widths
-from .geometry import Geometry, build, c_lipped, z_lipped
-from .thin_walled import gross_properties
+from .geometry import Geometry, build, c_lipped, with_web_hole, z_lipped
+from .thin_walled import gross_properties, polar_radius
 
 SHAPES = ("C_LIPPED", "Z_LIPPED")
 
@@ -30,10 +32,12 @@ class SectionProperties:
     dimensions: dict[str, float]
     properties: dict[str, float]
     elements: dict[str, float]
+    net: dict[str, float] | None = None
+    """Properties of the net section at a web hole; None in a member without holes."""
 
     def to_dict(self) -> dict[str, Any]:
         return {"name": self.name, "shape": self.shape, "source": self.source, "dimensions": self.dimensions,
-                "properties": self.properties, "elements": self.elements}
+                "properties": self.properties, "elements": self.elements} | ({} if self.net is None else {"net": self.net})
 
 
 def section_geometry(shape: str, H: float, B: float, D: float, t: float, R: float, lip_angle: float) -> Geometry:
@@ -57,17 +61,39 @@ def _geometric(shape: str, H: float, B: float, D: float, t: float, R: float, lip
     return props, element_widths(geometry, B, D, t, R)
 
 
+def principal_inertias(ix: float, iy: float, ixy: float) -> tuple[float, float]:
+    """I1 and I2, largest and smallest."""
+    mean, radius = (ix + iy) / 2, math.hypot((ix - iy) / 2, ixy)
+    return mean + radius, mean - radius
+
+
 def _derived(shape: str, B: float, p: dict[str, float]) -> dict[str, float]:
     """Sy at both fibres of the C (F2.1 Sf, Sfc, p. 49) and principal axes of the Z, from Ix, Iy, Ixy, xcent."""
     if shape == "C_LIPPED":
         return {"Sy_web": p["Iy"] / p["xcent"], "Sy_tip": p["Iy"] / (B - p["xcent"])}
-    mean, half = (p["Ix"] + p["Iy"]) / 2, (p["Ix"] - p["Iy"]) / 2
-    radius = math.hypot(half, p["Ixy"])
-    return {"I1": mean + radius, "I2": mean - radius, "theta_p_deg": math.degrees(0.5 * math.atan2(-2 * p["Ixy"], p["Ix"] - p["Iy"]))}
+    i1, i2 = principal_inertias(p["Ix"], p["Iy"], p["Ixy"])
+    return {"I1": i1, "I2": i2, "theta_p_deg": math.degrees(0.5 * math.atan2(-2 * p["Ixy"], p["Ix"] - p["Iy"]))}
 
 
-def resolve_section(section: SectionInput) -> SectionProperties:
-    """Raises SectionNotFoundError (invalid input) or a blocking error (INCOMPLETE): missing data, shape out of scope."""
+def _net(section: SectionProperties, dh: float) -> dict[str, float]:
+    """Net section with a web hole of depth dh at mid-depth, about its own centroid and shear centre."""
+    d, p, shape = section.dimensions, section.properties, section.shape
+    geometry = section_geometry(shape, d["H"], d["B"], d["D"], d["t"], d["R"], d["lip_angle"])
+    gross, net = gross_properties(geometry, d["t"]), gross_properties(with_web_hole(geometry, d["t"], dh), d["t"])
+    keys = {"A": "A", "xo": "xo", "J": "J", "Cw": "Cw", "j_asym": "j", "Ix": "Ix", "Iy": "Iy", "Ixy": "Ixy", "Zx": "Zx", "Zy": "Zy",
+            "wn_max": "wn_max"} | ({"xcent": "xc"} if shape == "C_LIPPED" else {})
+    out = {key: p[key] + net[k] - gross[k] for key, k in keys.items()}
+    return {**out, "Sx": out["Ix"] / (d["H"] / 2), **_derived(shape, d["B"], out)}
+
+
+def resolve_section(section: SectionInput, holes: HolesInput | None = None) -> SectionProperties:
+    """Raises SectionNotFoundError (invalid input) or a blocking error (INCOMPLETE): missing data, shape out of scope. With `holes`,
+    also the net section."""
+    gross = _resolve(section)
+    return gross if holes is None else replace(gross, net=_net(gross, holes.dh))
+
+
+def _resolve(section: SectionInput) -> SectionProperties:
     if section.name is not None:
         entry = catalog.find(section.name)
         if entry is None:
@@ -98,4 +124,4 @@ def resolve_section(section: SectionInput) -> SectionProperties:
     return SectionProperties(None, shape, "geometry", dims, {**props, **_derived(shape, dims["B"], props)}, elements)
 
 
-__all__ = ["SectionProperties", "resolve_section", "section_geometry"]
+__all__ = ["SectionProperties", "polar_radius", "principal_inertias", "resolve_section", "section_geometry"]

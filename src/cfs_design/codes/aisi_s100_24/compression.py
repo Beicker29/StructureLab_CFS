@@ -1,7 +1,7 @@
 """AISI S100-24 Chapter E, Members in Compression (pp. 43-47), LRFD. Units: N, mm, MPa (any consistent force unit).
 
 Transcribed from the 2024 edition; Eqs. E3.2-1 and E4-1 differ from earlier editions.
-Not here: E2.1 (closed-box), E3.3 (cylindrical tubes), members with holes.
+Not here: E2.1 (closed-box), E3.3 (cylindrical tubes). In a member with holes Pne and Py are still those of the gross section.
 """
 import math
 
@@ -42,6 +42,17 @@ def pnl_dsm(p_ne: float, lam_l: float) -> float:
     return min(1.2 * p_ne * (1 + 0.10 * lam_l**2) / (1 + 0.55 * lam_l**2), p_ne)
 
 
+def pynet(anet: float, fy: float) -> float:
+    """Eq. E3.2-4, p. 45: Pynet = Anet Fy."""
+    return anet * fy
+
+
+def pnl_dsm_net(p_ynet: float, p_ne: float, lam_l: float) -> float:
+    """Eq. E3.2-3, p. 45, members with holes: Pnℓ = 1.2 Pynet (1 + 0.10 λℓ²)/[1 + 0.55 λℓ² (Pynet/Pne)] ≤ Pynet, with λℓ from the Pcrℓ of
+    the net section. Pnℓ is the lesser of this and Eq. E3.2-1 with the lesser Pcrℓ of the gross and net sections."""
+    return min(1.2 * p_ynet * (1 + 0.10 * lam_l**2) / (1 + 0.55 * lam_l**2 * (p_ynet / p_ne)), p_ynet)
+
+
 def pnl_ewm(ae: float, fn: float, p_ne: float) -> float:
     """Eq. E3.1-1, p. 44: Pnℓ = Ae Fn ≤ Pne, Ae the effective area at stress Fn (Appendix 1)."""
     return min(ae * fn, p_ne)
@@ -60,3 +71,8 @@ def lambda_distortional(p_y: float, p_crd: float) -> float:
 def pnd_dsm(p_y: float, lam_d: float) -> float:
     """Eq. E4-1, p. 46: Pnd = 1.2 Py (1 + 0.05 λd²)/(1 + 0.67 λd²) ≤ Py, for λd ≤ 5."""
     return min(1.2 * p_y * (1 + 0.05 * lam_d**2) / (1 + 0.67 * lam_d**2), p_y)
+
+
+def pnd_dsm_net(p_ynet: float, p_y: float, lam_d: float) -> float:
+    """Eq. E4-4, p. 47, members with holes: Pnd = 1.2 Pynet (1 + 0.05 λd²)/[1 + 0.67 λd² (Pynet/Py)] ≤ Pynet."""
+    return min(1.2 * p_ynet * (1 + 0.05 * lam_d**2) / (1 + 0.67 * lam_d**2 * (p_ynet / p_y)), p_ynet)

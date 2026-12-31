@@ -8,7 +8,8 @@ Method D1 (docs/chapter-sections.md):
   (thin-walled theory, dA = t ds), integrated by Gauss-Legendre along each line and arc.
 - wn_max (G8.1, p. 68): largest |ωn| of the midline, pole at the shear centre and zero mean over the area (Commentary G8.1,
   p. 104), searched at the ends of every line and arc and where ω is stationary inside an arc (M8-12).
-- ro: Appendix 2, Eq. 2.3.1-7 (p. 2-4).
+- ro: Appendix 2, Eq. 2.3.1-7 (p. 2-4), polar_radius.
+Net section of a member with web holes (geometry.with_web_hole): the same integrals, with zero thickness at the hole.
 Axes as in geometry.py (D2); x, y, xo are measured from the centroid of the exact solid.
 """
 import math
@@ -206,7 +207,7 @@ def _midline_nodes(geometry: Geometry, t: float, pole: tuple[float, float]) -> l
             rate = (x0 - px) * (y1 - y0) - (y0 - py) * (x1 - x0)
             for g, w in _gauss():
                 f = (g + 1) / 2
-                out.append((x0 + f * (x1 - x0), y0 + f * (y1 - y0), w / 2 * length * t, omega + f * rate))
+                out.append((x0 + f * (x1 - x0), y0 + f * (y1 - y0), 0.0 if e.void else w / 2 * length * t, omega + f * rate))
             omega += rate
         else:
             for g, w in _gauss():
@@ -242,6 +243,11 @@ def _sectorial(geometry: Geometry, t: float) -> dict[str, float]:
     return {"xs": centre[0], "ys": centre[1], "Cw": cw, "wn_max": wn_max, "j": j}
 
 
+def polar_radius(rx: float, ry: float, xo: float, yo: float = 0.0) -> float:
+    """Appendix 2, Eq. 2.3.1-7 (p. 2-4): ro = √(Ix/A + Iy/A + xo² + yo²), rx² = Ix/A and ry² = Iy/A."""
+    return math.sqrt(rx**2 + ry**2 + xo**2 + yo**2)
+
+
 def gross_properties(geometry: Geometry, t: float) -> dict[str, float]:
     """A, centroid (xc, yc), Ix, Iy, Ixy, J, Cw, wn_max, xo, yo, j, rx, ry, ro, Zx, Zy and the section extents."""
     total = [sum(v) for v in zip(*(_moments(p) for p in geometry.parts), strict=True)]
@@ -255,7 +261,7 @@ def gross_properties(geometry: Geometry, t: float) -> dict[str, float]:
     return {
         "A": a, "xc": xc, "yc": yc, "Ix": ix, "Iy": iy, "Ixy": ixy_c, "J": a * t * t / 3, "Cw": sect["Cw"],
         "wn_max": sect["wn_max"],
-        "xo": xo, "yo": yo, "j": sect["j"], "rx": rx, "ry": ry, "ro": math.sqrt(rx**2 + ry**2 + xo**2 + yo**2),  # Eq. 2.3.1-7
+        "xo": xo, "yo": yo, "j": sect["j"], "rx": rx, "ry": ry, "ro": polar_radius(rx, ry, xo, yo),
         "Zx": plastic_modulus(geometry, 1), "Zy": plastic_modulus(geometry, 0),
         "x_min": min(e[0] for e in x_ext), "x_max": max(e[1] for e in x_ext),
     }

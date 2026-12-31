@@ -1,8 +1,9 @@
-"""AISI S100-24 Section G5, Web Crippling Strength of Webs Without Holes (pp. 60-63), LRFD. Units: N, MPa, mm.
+"""AISI S100-24 Sections G5, web crippling of webs without holes (pp. 60-63), and G6, C-section webs with holes (p. 65), LRFD.
+Units: N, MPa, mm.
 
 Tables G5-2 (C, p. 62) and G5-3 (Z, p. 63), rows for stiffened or partially stiffened flanges, the ones of the current
-scope (DC-9). Not here: the rows for unstiffened flanges, Tables G5-1, G5-4 and G5-5 (built-up, hat, multi-web), G6 (webs
-with holes) and G7 (bearing stiffeners).
+scope (DC-9). Not here: the rows for unstiffened flanges, Tables G5-1, G5-4 and G5-5 (built-up, hat, multi-web) and G7
+(bearing stiffeners).
 """
 import math
 from dataclasses import dataclass
@@ -62,6 +63,28 @@ END_DISTANCE_LIMIT = 1.5
 
 END_DISTANCE_MIN_FASTENED_ITF = 2.5
 """Texts of Tables G5-2 (p. 62) and G5-3 (p. 63): fastened interior two-flange loading needs at least 2.5h."""
+
+
+G6_DH_H_MAX, G6_H_T_MAX = 0.7, 200.0
+"""G6 (a) and (b), p. 65."""
+
+G6_DH_MAX, G6_LH_MAX, G6_DIAMETER_MAX = 2.5 * 25.4, 4.5 * 25.4, 6 * 25.4
+"""G6 (g) and (h), p. 65: noncircular holes dh ≤ 2.5 in. and Lh ≤ 4.5 in.; circular holes, diameter ≤ 6 in. The millimetres printed
+(114 and 152) round these inches; a limit is met if either of the two values is."""
+
+G6_DH_MIN = 9 / 16 * 25.4
+"""G6(i), p. 65: dh > 9/16 in. (14.3 mm)."""
+
+G6_N_MIN = {"EOF": 25.4, "IOF": 76.2}
+"""Eqs. G6-1 and G6-2, p. 65: N ≥ 1 in. and N ≥ 3 in. G6 only covers one-flange loading."""
+
+
+def rc_hole(load_case: str, dh: float, h: float, x: float) -> float:
+    """Eqs. G6-1 (EOF) and G6-2 (IOF), p. 65: Rc = 1.01 − 0.325 dh/h + 0.083 x/h ≤ 1 and Rc = 0.90 − 0.047 dh/h + 0.053 x/h ≤ 1; x is
+    the nearest distance between the hole and the edge of bearing. Rc multiplies the strength of G5."""
+    if load_case == "EOF":
+        return min(1.01 - 0.325 * dh / h + 0.083 * x / h, 1.0)
+    return min(0.90 - 0.047 * dh / h + 0.053 * x / h, 1.0)
 
 
 def pn(c: Coefficients, t: float, fy: float, r: float, n: float, h: float) -> float:

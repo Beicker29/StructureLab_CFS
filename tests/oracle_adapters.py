@@ -66,7 +66,8 @@ def _g5(i: Values) -> Values:
     t = i["t_mm"]
     section = SimpleNamespace(shape=SHAPES[i["shape"]], dimensions={"t": t, "R": i["R_mm"], "H": i["d_mm"]},
                               elements={"h": i["h_mm"], "h_t": i["h_mm"] / t, "R_t": i["R_mm"] / t})
-    ctx: Any = SimpleNamespace(member=SimpleNamespace(web_crippling=[point]), material=SimpleNamespace(Fy=i["Fy_MPa"]), section=section,
+    ctx: Any = SimpleNamespace(member=SimpleNamespace(web_crippling=[point], holes=None),
+                               material=SimpleNamespace(Fy=i["Fy_MPa"]), section=section,
                                bearing=BearingDemand(point=point, Pw=1.0, source="oracle"))
     check = web_crippling.web_crippling_check(ctx, 1.0)
     assert check.capacity is not None
@@ -220,7 +221,7 @@ def _g8_1(i: Values) -> Values:
     within = {"h_t": 0, "b_t": 0, "d_t": 0, "R_t": 0, "do_bo": 0}
     ctx: Any = SimpleNamespace(Bu=1.0, member=SimpleNamespace(torsion=SimpleNamespace(shear_checked=True)),
                                material=SimpleNamespace(Fy=i["Fy_MPa"]),
-                               section=SimpleNamespace(shape="C_LIPPED", elements=within,
+                               section=SimpleNamespace(shape="C_LIPPED", elements=within, net=None,
                                                        properties={"Cw": i["Cw_mm6"], "wn_max": i["wn_max_mm2"]}))
     check = torsion_check(ctx, 1.0)
     assert check.capacity is not None

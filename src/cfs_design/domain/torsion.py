@@ -7,6 +7,8 @@
 - M8-16: G8.2, torsion shear strength, is reserved (p. 68) and A1.2.6 (p. 2) asks to establish what the Specification does not
   give. The template states in `torsion.shear_checked` that this shear was checked elsewhere; otherwise the check is INCOMPLETE.
 
+With web holes Cw and ωn,max are those of the net section, with zero thickness at the hole (G8.1, p. 68; M9).
+
 A member that can twist has this check in every case, also where B = 0: the shear of
 the torsion can be largest there, as at a pinned end.
 """
@@ -34,7 +36,7 @@ def torsion_check(ctx: DesignContext, demand: float) -> Check:
         raise IncompleteDataError("G8.2 (torsion shear strength) is reserved: state in torsion.shear_checked that the shear stresses of "
                                   "the torsion were checked separately (A1.2.6, p. 2)",
                                   details={"missing": ["torsion.shear_checked"], "decision": "M8-16"})
-    p, fy = ctx.section.properties, ctx.material.Fy
+    p, fy = ctx.section.net or ctx.section.properties, ctx.material.Fy
     b_y = g.by(fy, p["Cw"], p["wn_max"]) / 1e9
     b_n = g.bn(b_y)
     result: dict[str, Any] = {"Fy_MPa": fy, "B4_1": limits, "Cw_mm6": p["Cw"], "wn_max_mm2": p["wn_max"], "By_kNm2": b_y, "Bn_kNm2": b_n,

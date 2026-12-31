@@ -26,7 +26,7 @@ def test_yielding_governs_without_holes(member_payload, validated_material):
 def test_rupture_governs_with_holes(member_payload, validated_material):
     result, check = _check(member_payload, tension={"Anet_Ag": 0.8})
     area = result["section"]["properties"]["A"]
-    assert check["result"]["governing"] == "D3" and "M5-5" in check["result"]["holes"]
+    assert check["result"]["governing"] == "D3" and "M9-7" in check["result"]["holes"]
     assert check["capacity"] == pytest.approx(0.75 * 0.8 * area * 1.3 * 340 / 1000, rel=1e-12)
 
 

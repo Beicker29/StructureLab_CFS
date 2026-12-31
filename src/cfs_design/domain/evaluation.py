@@ -18,6 +18,12 @@ def critical(ctx: DesignContext, case: str, mode: str) -> dict[str, Any]:
     return item
 
 
+def lesser_local(elastic: dict[str, Any]) -> float:
+    """Pcrℓ or Mcrℓ of Eqs. E3.2-2 and F3.2-2: of the gross section and, in members with holes, the lesser of it and that of the net
+    section (E3.2, p. 45; F3.2, p. 53)."""
+    return min(elastic["value"], elastic["net"]["value"]) if "net" in elastic else elastic["value"]
+
+
 def require_slenderness(symbol: str, key: str, lam: float, limit: float, equation: str, alternative: str | None = None) -> None:
     """The DSM equations are not extrapolated beyond their slenderness limit (D13)."""
     if lam > limit:

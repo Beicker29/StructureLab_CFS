@@ -12,6 +12,13 @@ Decisions M8-1 to M8-6 (docs/chapter-appendix-2.md):
 - Without a distortional minimum, the half-wavelength comes from the pure distortional modes on the sharp-cornered midline
   (constrained method) and the load is read on the complete curve (Commentary, pp. 2-12 to 2-14).
 
+Web holes (M9-8; Commentary 2.2.7, pp. 2-17 to 2-20):
+- Local, item `net`: finite strips of the net section, without the strip of the hole, only for half-wavelengths up to the length of the
+  hole. Its stress is that of the same load on the net section. The Commentary also restrains the deformations to local buckling, without
+  saying how; no restraint is added, which can only give a lower load, and is what the Manual 2013 (Example II-14) and Yu (4.11) do.
+- Distortional: the gross section with the reduced web thickness tr (2.3.3.3), only at the half-wavelength of the gross section, and
+  not more than without holes (M9-11).
+
 Units: N, mm, MPa. Load factors are the largest compression stress on the midline.
 """
 import math
@@ -20,13 +27,14 @@ from functools import lru_cache, partial
 from typing import Any
 
 from ..codes.aisi_s100_24 import appendix_2 as a2
-from ..errors import IncompleteDataError
+from ..errors import IncompleteDataError, RuleNotImplementedError
 from ..models import MemberInput
 from ..sections import SectionProperties, section_geometry
-from ..sections.geometry import Arc, Geometry, Line
+from ..sections.geometry import Arc, Geometry, Line, with_web_hole
 from .analytical import _blocked, _Member, elastic_buckling
 
 STRIPS = (4, 6, 12, 6, 4)              # strips per flat: lip, flange, web, flange, lip
+NET_STRIPS = (4, 6, 6, 1, 6, 6, 4)      # with a web hole: lip, flange, web, hole, web, flange, lip
 CORNER_STRIPS = 4
 LENGTHS = 45                           # half-wavelengths of the sweep, before refining each minimum
 SHORTEST, LONGEST = 0.25, 15.0         # range of the sweep: times the flange width, times the largest dimension
@@ -38,15 +46,16 @@ Shape = tuple[str, float, float, float, float, float, float]          # shape, H
 Curve = Callable[[float], float]
 
 
-def _mesh(geometry: Geometry) -> tuple[Points, tuple[int, int]]:
-    """Nodes along the midline and the node of each flange/web junction (middle of the corner, or the vertex if R = 0)."""
+def _mesh(geometry: Geometry) -> tuple[Points, tuple[int, ...]]:
+    """Nodes along the midline and the node of each fold (middle of the corner, or the vertex if R = 0): lip/flange, flange/web,
+    web/flange, flange/lip."""
     points: list[tuple[float, float]] = []
-    corners: list[int] = []                                      # lip/flange, flange/web, web/flange, flange/lip
-    strips = iter(STRIPS)
+    corners: list[int] = []
+    strips = iter(NET_STRIPS if any(isinstance(e, Line) and e.void for e in geometry.midline) else STRIPS)
     previous: Line | Arc | None = None
     for item in geometry.midline:
         if isinstance(item, Line):
-            if isinstance(previous, Line):
+            if isinstance(previous, Line) and not (previous.void or item.void):
                 corners.append(len(points))
             n = next(strips)
             (x0, y0), (x1, y1) = item.p, item.q
@@ -57,15 +66,15 @@ def _mesh(geometry: Geometry) -> tuple[Points, tuple[int, int]]:
             angles = [item.phi0 + item.sweep * i / CORNER_STRIPS for i in range(CORNER_STRIPS)]
             points += [(item.cx + item.r * math.cos(a), item.cy + item.r * math.sin(a)) for a in angles]
         previous = item
-    return (*points, end), (corners[1], corners[2])
+    return (*points, end), tuple(corners)
 
 
-def _reference(points: Points, t: float, case: str) -> tuple[tuple[float, ...], float]:
+def _reference(points: Points, t: float, case: str, void: int | None = None) -> tuple[tuple[float, ...], float]:
     """Stress at each node, 1 at the most compressed one, and its resultant: force (N/MPa) or moment (N·mm/MPa).
 
     Bending about the geometric axes, linear on the distance to the centroid: the Z is restrained against the other axis,
-    as in the analytical solutions (D-F2)."""
-    strips = [(math.dist(p, q) * t, p, q) for p, q in zip(points, points[1:], strict=False)]
+    as in the analytical solutions (D-F2). `void`: the strip of a hole, which has no area."""
+    strips = [(0.0 if i == void else math.dist(p, q) * t, p, q) for i, (p, q) in enumerate(zip(points, points[1:], strict=False))]
     area = sum(a for a, _, _ in strips)
     if case == "compression":
         return (1.0,) * len(points), area
@@ -79,10 +88,12 @@ def _reference(points: Points, t: float, case: str) -> tuple[tuple[float, ...], 
 
 
 class _Model:
-    """Strips along `points`, with the stress of each node, and rotational springs k (N·mm/mm/rad) at the nodes of `springs`."""
+    """Strips along `points`, with the stress of each node, and rotational springs k (N·mm/mm/rad) at the nodes of `springs`. `void`: a
+    strip that does not exist (a hole); `thinner`: strips with another thickness."""
 
     def __init__(self, points: Points, stress: tuple[float, ...], t: float, k_phi: float = 0.0, springs: tuple[int, ...] = (),
-                 moduli: tuple[float, float, float] = (a2.E, a2.MU, a2.G)):
+                 moduli: tuple[float, float, float] = (a2.E, a2.MU, a2.G), void: int | None = None,
+                 thinner: tuple[range, float] | None = None):
         import numpy as np
         from pycufsm.solve.analysis import analysis
 
@@ -90,7 +101,9 @@ class _Model:
         e, mu, g = moduli
         n = self.n = len(points)
         self.nodes = np.array([[i, x, y, 1, 1, 1, 1, s] for i, ((x, y), s) in enumerate(zip(points, stress, strict=True))])
-        self.elements = np.array([[i, i, i + 1, t, 0] for i in range(n - 1)], dtype=float)
+        strips = [i for i in range(n - 1) if i != void]
+        web, tr = thinner or (range(0), t)
+        self.elements = np.array([[j, i, i + 1, tr if i in web else t, 0] for j, i in enumerate(strips)], dtype=float)
         self.props = np.array([[0, e, e, mu, mu, g]])
         self.el_props = analysis.elem_prop(nodes=self.nodes, elements=self.elements)
 
@@ -123,8 +136,8 @@ class _Distortional(_Model):
     """
 
     def __init__(self, geometry: Geometry, t: float, case: str, k_phi: float):
-        points, junctions = _mesh(geometry)
-        super().__init__(points, _reference(points, t, case)[0], t, k_phi, junctions)
+        points, folds = _mesh(geometry)
+        super().__init__(points, _reference(points, t, case)[0], t, k_phi, folds[1:3])
         self.warping, self.plane = self._base(t)
         self.distortional = self._distortional(t)
 
@@ -199,12 +212,13 @@ def _sweep(h: float, b: float) -> list[float]:
     return [first * (last / first) ** (i / (LENGTHS - 1)) for i in range(LENGTHS)]
 
 
-def _section_model(shape: Shape, case: str, k_phi: float) -> tuple[_Model, float]:
-    """Model of the section with its rounded corners, and the resultant of a unit stress."""
+def _section_model(shape: Shape, case: str, k_phi: float, tr: float | None = None) -> tuple[_Model, float]:
+    """Model of the section with its rounded corners, and the resultant of a unit stress. `tr`: reduced thickness of the web, between the
+    middles of its corners; the stresses and the resultant are still those of the gross section."""
     name, h, b, d, t, r, angle = shape
-    points, junctions = _mesh(section_geometry(name, h, b, d, t, r, angle))
+    points, folds = _mesh(section_geometry(name, h, b, d, t, r, angle))
     stress, resultant = _reference(points, t, case)
-    return _Model(points, stress, t, k_phi, junctions), resultant
+    return _Model(points, stress, t, k_phi, folds[1:3], thinner=None if tr is None else (range(folds[1], folds[2]), tr)), resultant
 
 
 @lru_cache(maxsize=512)
@@ -219,9 +233,25 @@ def signature(shape: Shape, case: str, k_phi: float) -> dict[str, Any]:
 
 
 @lru_cache(maxsize=2048)
-def load_factor(shape: Shape, case: str, k_phi: float, length: float) -> float:
+def load_factor(shape: Shape, case: str, k_phi: float, length: float, tr: float | None = None) -> float:
     """Ordinate of the complete signature curve at a half-wavelength (MPa)."""
-    return _section_model(shape, case, k_phi)[0].load_factor(length)
+    return _section_model(shape, case, k_phi, tr)[0].load_factor(length)
+
+
+@lru_cache(maxsize=512)
+def net_local(shape: Shape, case: str, dh: float, lh: float) -> tuple[float, float, float]:
+    """Half-wavelength, load factor and resultant of a unit stress of the net section: the lowest ordinate up to the length of the
+    hole."""
+    name, h, b, d, t, r, angle = shape
+    geometry = with_web_hole(section_geometry(name, h, b, d, t, r, angle), t, dh)
+    points = _mesh(geometry)[0]
+    void = points.index(next(e.p for e in geometry.midline if isinstance(e, Line) and e.void))
+    stress, resultant = _reference(points, t, case, void)
+    model = _Model(points, stress, t, void=void)
+    first = SHORTEST * min(b, lh)
+    lengths = [first * (lh / first) ** (i / (LENGTHS // 2)) for i in range(LENGTHS // 2 + 1)]
+    length, factor = min([*_minima(model.load_factor, lengths), (lh, model.load_factor(lh))], key=lambda m: m[1])
+    return length, factor, resultant
 
 
 @lru_cache(maxsize=512)
@@ -279,7 +309,13 @@ def _local(m: _Member, case: str) -> dict[str, Any]:
     else:                                                        # the curve only descends: its lowest ordinate up to the limit
         length = s["limit"]
         factor, source = load_factor(shape, case, 0.0, length), "lower_bound"
-    return {**_item(m, case, factor, s["resultant"]), "Lcrl_mm": length, "length_source": source}
+    out = {**_item(m, case, factor, s["resultant"]), "Lcrl_mm": length, "length_source": source}
+    if m.holes is not None:
+        lh = m.holes.length
+        length, factor, resultant = net_local(shape, case, m.holes.dh, lh)
+        out["net"] = {**_item(m, case, factor, resultant), "Lcrl_mm": length, "length_source": "hole" if length == lh else "minimum",
+                      "equation": "Commentary 2.2.7 (finite strip of the net section)"}
+    return out
 
 
 def _distortional(m: _Member, case: str) -> dict[str, Any]:
@@ -300,8 +336,18 @@ def _distortional(m: _Member, case: str) -> dict[str, Any]:
             raise IncompleteDataError("the finite strip analysis finds no distortional mode",
                                       details={"missing": ["distortional_half_wavelength"], "decision": "M8-3"})
     ld, lm, lm_source = m.ld(lcrd)
-    return {**_item(m, case, load_factor(shape, case, m.k_phi, ld), s["resultant"]), "Lcrd_mm": lcrd, "length_source": source,
-            "Lm_mm": lm, "Lm_source": lm_source, "Ld_mm": ld}
+    tr, reduced = m.web_thickness(ld)
+    if tr == 0:
+        raise RuleNotImplementedError("the hole is longer than the distortional half-wavelength (tr = 0, 2.3.3.3): finite strips without a "
+                                      "web are not covered; use the analytical solution", details={"decision": "M9-8", **reduced})
+    factor = load_factor(shape, case, m.k_phi, ld, tr if reduced else None)
+    if reduced:                                                  # not larger than without holes (M9-11)
+        full = load_factor(shape, case, m.k_phi, ld)
+        reduced |= {f"{name}_MPa": _item(m, case, x, s["resultant"])["stress_MPa"] for name, x in (("reduced_web", factor),
+                                                                                                  ("without_holes", full))}
+        factor = min(factor, full)
+    return {**_item(m, case, factor, s["resultant"]), "Lcrd_mm": lcrd, "length_source": source,
+            "Lm_mm": lm, "Lm_source": lm_source, "Ld_mm": ld, **reduced}
 
 
 def _available() -> None:

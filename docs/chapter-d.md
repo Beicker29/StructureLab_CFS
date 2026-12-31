@@ -28,5 +28,5 @@ B4 (p. 25) aplica a los Capítulos E a H, así que la tracción no tiene filas d
 **Fuera de alcance:** la resistencia de la conexión (J). El resultado lo dice en `connection_strength`: un `PASS` cubre
 solo D2 y D3.
 
-**Si `Anet_Ag` < 1,** el miembro tiene perforaciones, y las demás comprobaciones (compresión, flexión, cortante y web
-crippling) no las consideran (M5-5). El resultado lo advierte en `holes`.
+**Perforaciones del alma:** se declaran en `holes`, y D3 toma la menor de las dos áreas netas (M9-7, [chapter-holes.md](chapter-holes.md)).
+Si `Anet_Ag` < 1 y no hay bloque `holes`, las demás comprobaciones se hacen sin perforaciones y el resultado lo advierte en `holes`.

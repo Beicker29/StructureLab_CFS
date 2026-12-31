@@ -2,7 +2,8 @@
 
 D1 (p. 42): φtTn is the lesser of D2 (yielding of the gross section) and D3 (rupture of the net section). D1 also limits
 Tn by the connection strength (Chapter J), outside the scope of the repository: every result says so.
-Decisions in docs/chapter-d.md: the net area is declared as `tension.Anet_Ag`; without it D3, and the check, are INCOMPLETE.
+Decisions in docs/chapter-d.md: the net area is declared as `tension.Anet_Ag`; without it D3, and the check, are INCOMPLETE. In a member
+with web holes D3 takes the lesser of that area and the net section at the hole (M9-7).
 """
 from typing import Any
 
@@ -32,11 +33,16 @@ def tension_check(ctx: DesignContext, demand: float) -> Check:
         result["missing_obligations"] = coverage.missing_obligations("tension", {"D2"})
         return Check(check="tension", chapter=CHAPTER, demand=demand, status=Status.INCOMPLETE, result=result,
                      errors=[error.to_dict()])
-    t_rupture = d.tn_rupture(ratio_net * ag, fu) / 1e3
-    result["D3"] = {"Anet_Ag": ratio_net, "Anet_mm2": ratio_net * ag, "Tn_kN": t_rupture, "phi_t": d.PHI_T_RUPTURE,
+    a_net = ratio_net * ag
+    if ctx.section.net is not None:
+        a_net = min(a_net, ctx.section.net["A"])
+    t_rupture = d.tn_rupture(a_net, fu) / 1e3
+    result["D3"] = {"Anet_Ag": ratio_net, "Anet_mm2": a_net, "Tn_kN": t_rupture, "phi_t": d.PHI_T_RUPTURE,
                     "phi_Tn_kN": d.PHI_T_RUPTURE * t_rupture, "equation": "Eq. D3-1"}
-    if ratio_net < 1:
-        result["holes"] = "Anet < Ag: the checks of Chapters E, F and G do not consider holes (M5-5)"
+    if ctx.section.net is not None:
+        result["D3"]["Anet_hole_mm2"] = ctx.section.net["A"]
+    elif ratio_net < 1:
+        result["holes"] = "Anet < Ag: Chapters E, F and G only consider the web holes declared in `holes`, and there are none (M9-7)"
     available = {k: result[k]["phi_Tn_kN"] for k in coverage.OBLIGATIONS["tension"]}
     governing = min(available, key=lambda k: available[k])
     result["governing"] = governing

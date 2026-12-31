@@ -16,6 +16,8 @@ from cfs_design.codes.aisi_s100_24 import interaction as hh
 from cfs_design.codes.aisi_s100_24 import shear as g2
 from cfs_design.codes.aisi_s100_24 import stability as c1
 from cfs_design.codes.aisi_s100_24 import web_crippling as wc
+from cfs_design.domain import effective_width as ew
+from cfs_design.models import HolesInput
 from tests.contrast import aisi_2013_gross as gross
 from tests.contrast import aisi_2013_tables as tables
 from tests.contrast import report
@@ -182,6 +184,38 @@ def example_iii_1() -> Example:
             "va dentro de la ecuación (αx); en 2024, en el momento (B1), y con la rigidez reducida de C1.1.1.3.", rows)
 
 
+def example_iii_2() -> Example:
+    """550S162-33 with 1.5 x 4.5 in punchouts at 24 in, Fy = 33 ksi: compression by E3.1 with holes (pp. III-36 to III-40)."""
+    payload = {"lengths": {"Lx": 96 * IN, "Ly": 48 * IN, "Lz": 48 * IN},
+               "holes": {"shape": "slotted", "dh": 1.5 * IN, "Lh": 4.5 * IN, "s": 24 * IN, "end_distance": 10 * IN}}
+    r = report.member(5.5, 1.625, 0.5, 0.0346, 0.0765, **payload)
+    s = report.section("C_LIPPED", 5.5, 1.625, 0.5, 0.0346, 0.0765)
+    holes = HolesInput(**payload["holes"])
+    p, net = r["section"]["properties"], r["section"]["net"]
+    fcre = r["buckling"]["compression"]["global"]["stress_MPa"] / KSI
+    fn_2012, fn = (e2.fn_global(33.0, e2.lambda_c(33.0, f)) for f in (fcre, fcre * p["A"] / net["A"]))
+    e, e_fn = (ew.compression_section(s, f * KSI, holes) for f in (23.85, fn))
+    web = e["elements"]["web"]
+    rows: list[Row] = [
+        ("A", 0.327, p["A"] / IN2, "in²", SAME),
+        ("w de la franja de alma", 1.889, web["w_mm"] / IN, "in", SAME),
+        ("Fcrℓ de la franja, k = 0,43 (Ec. 1.1-4)", 3.846, web["Fcrl_MPa"] / KSI, "ksi", F_CONST),
+        ("λ de la franja (Ec. 1.1-3)", 2.49, web["lambda"], "-", F_CONST),
+        ("ρ de la franja (Ec. 1.1-2)", 0.366, web["rho"], "-", F_CONST),
+        ("b de la franja (Ec. 1.1-1)", 0.691, web["b_mm"] / IN, "in", F_CONST),
+        ("Ae a 23,85 ksi (E3.1, 1.1.1)", 0.192, e["Ae_mm2"] / IN2, "in²", F_CONST),
+        ("Pn = Ae·Fn con el Fn del Manual (Ec. E3.1-1)", 4.58, e["Ae_mm2"] * 23.85 * KSI / KIP, "kip", F_CONST),
+        ("Fcre, flexotorsión, propiedades promedio y β de 2024", 42.52, fcre, "ksi", F_EDITION),
+        ("Fn con ese Fcre", 23.85, fn_2012, "ksi", F_EDITION),
+        ("Fn con Fcre·Ag/Anet (E3.1, p. 45)", 23.85, fn, "ksi", F_EDITION),
+        ("Pn de 2024 = Ae·Fn (Ec. E3.1-1)", 4.58, e_fn["Ae_mm2"] * fn * KSI / KIP, "kip", F_EDITION),
+    ]
+    return ("Ejemplo III-2, pp. III-36 a III-40", "C 550S162-33 (5,5 × 1,625 × 0,5 × 0,0346 in, R = 0,0765 in) con perforaciones de "
+            "1,5 × 4,5 in cada 24 in, Fy = 33 ksi, Lx = 96 in, Ly = Lt = 48 in. Único ejemplo analítico del Manual con perforaciones. En "
+            "2012 el pandeo global usaba la sección bruta; en 2024, las propiedades promedio (2.3.1, p. 2-4), y Fn sale de Fcre·Ag/Anet.",
+            rows)
+
+
 def example_iii_3() -> Example:
     """362S162-54, Fy = 50 ksi, Lx = 120 in, Ly = Lt = 60 in: compression (pp. III-42 to III-48)."""
     r = report.member(3.625, 1.625, 0.500, 0.0566, 0.0849, lengths={"Lx": 120 * IN, "Ly": 60 * IN, "Lz": 60 * IN}, buckling={"Lm": 60 * IN})
@@ -232,7 +266,7 @@ def table_z() -> Example:
 
 
 EXAMPLES = (gross.table_i_1, gross.table_i_4, example_i_8, example_i_10, tables_c, table_z, example_ii_1, example_ii_5, example_ii_15,
-            example_iii_1, example_iii_3)
+            example_iii_1, example_iii_2, example_iii_3)
 
 
 def render(verdicts: dict[tuple[str, str], str] | None = None) -> str:

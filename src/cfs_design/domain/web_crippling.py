@@ -3,7 +3,7 @@
 ETABS does not say how the member is connected, so the template declares in `web_crippling` the points where a load or
 reaction bears on the flange (M5-1); etabs.py reads Pw there from V2. Without that declaration a case with shear in the
 web is INCOMPLETE; an empty list states that nothing bears on the unstiffened web (M5-2).
-Webs with holes (G6) and bearing stiffeners (G7) are outside the scope (M5-5).
+With web holes the strength of G5 is multiplied by Rc (G6, M9). Bearing stiffeners (G7) are outside the scope (M5-5).
 """
 from typing import Any
 
@@ -12,6 +12,7 @@ from ..errors import IncompleteDataError, OutOfMethodScopeError, ValidationError
 from ..models import Check, WebCripplingInput
 from . import DesignContext
 from .evaluation import verdict
+from .holes import check_g6
 
 CHAPTER = "G5"
 TABLES = {"C_LIPPED": (wc.TABLE_G5_2_C, "Table G5-2 (p. 62)"), "Z_LIPPED": (wc.TABLE_G5_3_Z, "Table G5-3 (p. 63)")}
@@ -63,7 +64,7 @@ def web_crippling_check(ctx: DesignContext, demand: float) -> Check:
     limits = _check_limits(ctx, point, row, table_name)
     p_n = wc.pn(row, t, fy, r, point.N, h) / 1e3
     result: dict[str, Any] = {
-        "point": point.model_dump(), "Pw_source": ctx.bearing.source, "Fy_MPa": fy, "phi_w": row.phi_w, "limits": limits,
+        "point": point.model_dump(exclude_none=True), "Pw_source": ctx.bearing.source, "Fy_MPa": fy, "phi_w": row.phi_w, "limits": limits,
         "coefficients": {"C": row.C, "CR": row.CR, "CN": row.CN, "Ch": row.Ch, "R_t_max": row.R_t_max, "source": table_name},
         "h_mm": h, "Pn_kN": p_n, "equation": "Eq. G5-1, θ = 90°",
     }
@@ -71,6 +72,13 @@ def web_crippling_check(ctx: DesignContext, demand: float) -> Check:
         nominal, result["overhang"] = _overhang(p_n, table[(point.fastened, "IOF")], point, t, fy, r, h)
     else:
         nominal = p_n
+    if ctx.member.holes is not None:
+        hole_limits, dh = check_g6(ctx, point), ctx.member.holes.dh
+        assert point.hole_distance is not None, "check_g6 requires it"
+        rc = wc.rc_hole(point.load_case, dh, h, point.hole_distance)
+        result["hole"] = {"limits": hole_limits, "dh_mm": dh, "Rc": rc, "Pn_kN": rc * nominal,
+                          "equation": "Eq. G6-1" if point.load_case == "EOF" else "Eq. G6-2"}
+        nominal = rc * nominal
     return verdict("web_crippling", CHAPTER, demand, row.phi_w * nominal, result)
 
 

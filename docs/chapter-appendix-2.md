@@ -234,7 +234,7 @@ Es una interpretación apoyada en el Commentary, no un artículo de la Specifica
 
 ### Límites
 
-- Solo C y Z con labio, sin perforaciones. Sin gradiente de momento: β no se aplica a la carga por franjas finitas (conservador, D7).
+- Solo C y Z con labio; las perforaciones, en [chapter-holes.md](chapter-holes.md) (M9-8). Sin gradiente de momento: β no se aplica a la carga por franjas finitas (conservador, D7).
 - No predice el pandeo por cortante (Commentary 2.2.6, p. 2-15).
 
 ## Pendiente

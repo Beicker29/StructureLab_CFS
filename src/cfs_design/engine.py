@@ -191,7 +191,7 @@ def run_member(member: MemberInput, cases: list[CaseDemand], etabs: dict[str, An
     blocked: list[dict[str, Any]] = []
     ctx: DesignContext | None = None
     try:
-        resolved = resolve_section(member.section)
+        resolved = resolve_section(member.section, member.holes)
         section = resolved.to_dict()
         buckling = member_buckling(member, resolved)
         try:

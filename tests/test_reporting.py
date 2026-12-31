@@ -93,6 +93,35 @@ SCENARIOS |= {
 }
 
 
+SLOTTED = {"shape": "slotted", "dh": 38.1, "Lh": 101.6, "s": 609.6, "end_distance": 254}
+CIRCULAR = {"shape": "circular", "dh": 63.5, "single": True, "end_distance": 300}
+HOLED_POINT = {**POINT, "hole_distance": 100}
+SECOND_ORDER = {"analysis": "second_order"}
+STOCKY = {"section": {"shape": "C_LIPPED", "H": 100, "B": 50, "D": 18, "t": 3.2, "R": 3}, "lengths": {"Lx": 500, "Ly": 500, "Lz": 500}}
+SCENARIOS |= {
+    "holes": ([{"x": 0.0, "P": -9.0, "V2": 1.0, "M2": 0.1, "M3": 1.0}], {
+        "analysis": "p_delta", "holes": SLOTTED, "method": "both", "web_crippling": [HOLED_POINT]}),
+    "holes_tension": ([{"x": 0.0, "P": 9.0, "V2": 1.0, "M3": 1.0}], {"holes": CIRCULAR, "web_crippling": [
+        {**HOLED_POINT, "N": 80, "load_case": "IOF", "end_distance": 400}]}),
+    "holes_circular_ewm": ([{"x": 0.0, "P": -9.0, "M3": 1.0}], {
+        **SECOND_ORDER, **STOCKY, "holes": {**CIRCULAR, "dh": 30}, "method": "EWM"}),
+    "holes_circular_slender_ewm": ([{"x": 0.0, "P": -5.0}], {
+        **SECOND_ORDER, "section": {"shape": "C_LIPPED", "H": 100, "B": 50, "D": 15, "t": 1.4, "R": 3}, "holes": {**CIRCULAR, "dh": 40},
+        "method": "EWM"}),
+    "holes_strip_ewm": ([{"x": 0.0, "V2": 1.0, "M3": 0.5}], {
+        "section": {"shape": "C_LIPPED", "H": 150, "B": 50, "D": 15, "t": 1.2, "R": 3}, "holes": {**SLOTTED, "dh": 60},
+        "method": "EWM"}),
+    "holes_rectangular": ([{"x": 0.0, "P": -9.0, "V2": 1.0, "M3": 1.0}], {**SECOND_ORDER, "holes": {
+        "shape": "rectangular", "dh": 60, "Lh": 100, "corner_radius": 5, "s": 700, "end_distance": 260}}),
+    "holes_z": (SCENARIOS["z"][0], {**SCENARIOS["z"][1], "holes": SLOTTED}),
+    "holes_longer_than_the_half_wave": ([{"x": 0.0, "P": -5.0, "M3": 0.5}], {
+        **SECOND_ORDER, "holes": SLOTTED, "buckling": {"Lm": 100}}),
+    "holes_finite_strip": ([{"x": 0.0, "P": -5.0, "M2": 0.1, "M3": 0.5}], {
+        **SECOND_ORDER, "holes": SLOTTED, "buckling": {"source": "fsm"}}),
+    "holes_torsion": ([{"x": 0.0, "M3": 1.0, "B": 0.02}], {**TWIST, "holes": SLOTTED}),
+}
+
+
 def _scenario(name, member_payload, folder):
     rows, changes = SCENARIOS[name]
     changes = dict(changes)
@@ -121,7 +150,13 @@ def test_the_scenarios_cover_every_branch(member_payload, tmp_path, validated_ma
                      "Fcre ≥ 2.78·Fy", "0.56·Fy < Fcre", "Fcre ≤ 0.56·Fy", "b = w, w/t ≤ 0.328·S", "D/w ≤ 0.25", "D/w > 0.25", "ho/bo > 4",
                      "ψ > 0.236", "λ ≤ 0.673", "λ > 0.673", "k = 0.578/(ψ + 0.34)", "k = 0.43",
                      "By = Fy·Cw/ωn,máx", "Mx/Max + My/May + B/Ba", "P/Pa + Mx/Max + B/Ba", "T/Ta + Mx/Max + B/Ba",
-                     "Mx/Mxat + T/Ta + B/Ba"):
+                     "Mx/Mxat + T/Ta + B/Ba",
+                     "Ix,prom = [Ix·(s − Lh)", "Ixy,prom", "Cw,neta", "Pcrℓ,neta = Ag", "Mcrℓ,neta = Sfc", "·Aneta/Ag", "·Sfc,neta/Sfc",
+                     "tr = 0, Lh > Ldh",
+                     "Fcrd = mín(Fcrd,tr, Fcrd,t)", "tr = t·(1 − Lh/Ldh)", "Pnℓ,neta = 1.2", "Mnℓ,neta = Mp,neta", "ks·My)] ≤ My3,neta",
+                     "Pnd = 1.2·Py,neta", "Mnd = Mp,neta", "Fcre·Ag/Aneta", "Fcre·Sfc/Sfc,neta", "b = w − dh, λ ≤ 0.673",
+                     "b = w·[1 − 0.22/λ − 0.8·dh/w", "w = (h − dh)/2", "dh,eq =", "kv = mín(kv,1", "αvh =", "Rc = 1.01", "Rc = 0.90",
+                     "Anet = mín((Anet/Ag)·Ag, Aneta)"):
         assert expected in text, expected
 
 

@@ -239,6 +239,25 @@ C 9CS2.5×059, Fy = 55 ksi, L = 240 in, Pu = 3,80 kip, Mux = 55,2 kip·in. Pn, P
 | H1.2-1 con B1 reducido y las resistencias del Manual | 0.869 | 0.8746 | - | +0.6 % | distinta: S100-12 vs S100-24 | formulación distinta (primera instancia) |  |
 | Segunda ecuación de 2012 (Pno, sin amplificar) | 0.774 | 0.7737 | - | -0.0 % | igual | coincide (redondeo o constantes) |  |
 
+## Ejemplo III-2, pp. III-36 a III-40
+
+C 550S162-33 (5,5 × 1,625 × 0,5 × 0,0346 in, R = 0,0765 in) con perforaciones de 1,5 × 4,5 in cada 24 in, Fy = 33 ksi, Lx = 96 in, Ly = Lt = 48 in. Único ejemplo analítico del Manual con perforaciones. En 2012 el pandeo global usaba la sección bruta; en 2024, las propiedades promedio (2.3.1, p. 2-4), y Fn sale de Fcre·Ag/Anet.
+
+| Magnitud | Manual | Repo | Unidad | Dif. | Formulación | Atribución preliminar | Dictamen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 0.327 | 0.327 | in² | -0.0 % | igual | coincide (redondeo o constantes) |  |
+| w de la franja de alma | 1.889 | 1.889 | in | -0.0 % | igual | coincide (redondeo o constantes) |  |
+| Fcrℓ de la franja, k = 0,43 (Ec. 1.1-4) | 3.846 | 3.839 | ksi | -0.2 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| λ de la franja (Ec. 1.1-3) | 2.49 | 2.492 | - | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| ρ de la franja (Ec. 1.1-2) | 0.366 | 0.3658 | - | -0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| b de la franja (Ec. 1.1-1) | 0.691 | 0.691 | in | -0.0 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Ae a 23,85 ksi (E3.1, 1.1.1) | 0.192 | 0.1922 | in² | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Pn = Ae·Fn con el Fn del Manual (Ec. E3.1-1) | 4.58 | 4.584 | kip | +0.1 % | igual salvo E, G (29 500 / 11 300 ksi vs 203 000 / 78 000 MPa) | coincide (redondeo o constantes) |  |
+| Fcre, flexotorsión, propiedades promedio y β de 2024 | 42.52 | 41.96 | ksi | -1.3 % | distinta: S100-12 vs S100-24 | formulación distinta (primera instancia) |  |
+| Fn con ese Fcre | 23.85 | 23.74 | ksi | -0.4 % | distinta: S100-12 vs S100-24 | coincide (redondeo o constantes) |  |
+| Fn con Fcre·Ag/Anet (E3.1, p. 45) | 23.85 | 25.02 | ksi | +4.9 % | distinta: S100-12 vs S100-24 | formulación distinta (primera instancia) |  |
+| Pn de 2024 = Ae·Fn (Ec. E3.1-1) | 4.58 | 4.782 | kip | +4.4 % | distinta: S100-12 vs S100-24 | formulación distinta (primera instancia) |  |
+
 ## Ejemplo III-3, pp. III-42 a III-48
 
 C 362S162-54 (3,625 × 1,625 × 0,5 × 0,0566 in), Fy = 50 ksi, Lx = 120 in, Ly = Lt = 60 in. En 2024 β lleva el factor (KtLt/KxLx)² (Ec. 2.3.1-4, p. 2-3), que en 2012 no existía: con Lt/Lx = 0,5 sube Fcre. El Manual calcula Cw con esquinas rectas; el repo da 0,457 in⁶ con R = 0. En σex, el Manual redondea rx a 1,44 in.
@@ -272,6 +291,6 @@ C 362S162-54 (3,625 × 1,625 × 0,5 × 0,0566 in), Fy = 50 ksi, Lx = 120 in, Ly 
 
 | Atribución preliminar | Filas |
 | --- | --- |
-| coincide (redondeo o constantes) | 149 |
-| formulación distinta (primera instancia) | 29 |
+| coincide (redondeo o constantes) | 158 |
+| formulación distinta (primera instancia) | 32 |
 | sin explicar por E, G; revisar | 5 |

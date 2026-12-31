@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Method = Literal["DSM", "EWM", "both"]
 BucklingSource = Literal["analytical", "fsm"]
+HoleShape = Literal["circular", "slotted", "rectangular"]
 ShapeKind = Literal["C_LIPPED", "C_UNLIPPED", "Z_LIPPED", "HAT", "ANGLE", "ANGLE_LIPPED", "SIGMA"]
 
 
@@ -97,6 +98,46 @@ class FlexureInput(_Strict):
     twisting_prevented: bool | None = None
 
 
+class HolesInput(_Strict):
+    """Web holes of the member (M9-2): one line of equal, flat-punched holes centred at mid-depth of the web, without edge stiffeners.
+    Without this block the member has no holes. Dimensions as in Commentary Figure C-G3-1 (mm).
+
+    dh: depth of the hole; Lh: its length along the member (a circular hole takes only dh). corner_radius: of a rectangular or square
+        hole; a slotted one has dh/2.
+    s: centre-to-centre spacing; single: there is only one hole. One of the two is required.
+    end_distance: from the end of the member to the nearest edge of the first hole, at the end where it is smaller.
+    """
+
+    shape: HoleShape
+    dh: float = Field(gt=0)
+    Lh: float | None = Field(default=None, gt=0)
+    corner_radius: float | None = Field(default=None, ge=0)
+    s: float | None = Field(default=None, gt=0)
+    single: bool = False
+    end_distance: float | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "HolesInput":
+        if self.shape == "circular":
+            if self.Lh not in (None, self.dh):
+                raise ValueError("a circular hole takes only its diameter dh")
+        elif self.Lh is None:
+            raise ValueError("a slotted or rectangular hole needs its length Lh")
+        if self.shape == "slotted" and self.length < self.dh:
+            raise ValueError("a slotted hole runs along the member: Lh must not be smaller than dh")
+        if self.shape != "rectangular" and self.corner_radius is not None:
+            raise ValueError("corner_radius is only for rectangular holes")
+        if self.single == (self.s is not None):
+            raise ValueError("holes need exactly one of `s` (spacing) or `single: true`")
+        if self.s is not None and self.s <= self.length:
+            raise ValueError("the spacing s of the holes must be larger than their length Lh")
+        return self
+
+    @property
+    def length(self) -> float:
+        return self.dh if self.Lh is None else self.Lh
+
+
 class TorsionInput(_Strict):
     """shear_checked: the shear stresses of the torsion were checked separately, by tests or rational analysis: G8.2 is reserved
     (p. 68; A1.2.6, p. 2). Anything but true leaves the torsion check INCOMPLETE (M8-16)."""
@@ -105,7 +146,8 @@ class TorsionInput(_Strict):
 
 
 class TensionInput(_Strict):
-    """Anet_Ag: net area over gross area for D3 (p. 42), 1.0 without holes. Missing -> INCOMPLETE (M5-3)."""
+    """Anet_Ag: net area over gross area for D3 (p. 42), 1.0 without holes. Missing -> INCOMPLETE (M5-3). It also covers the bolt
+    holes of the connections; D3 takes the smaller of this area and the one that `holes` leaves (M9-7)."""
 
     Anet_Ag: float | None = Field(default=None, gt=0, le=1)
 
@@ -115,7 +157,8 @@ class WebCripplingInput(_Strict):
 
     x: ETABS station (mm). N: bearing length (mm). load_case: end or interior, one-flange or two-flange loading (G5, p. 61).
     fastened: flange fastened to the support. end_distance: from the edge of the bearing to the end of the member (mm); it
-    checks end against interior and is the overhang Lo of Eq. G5-3.
+    checks end against interior and is the overhang Lo of Eq. G5-3. hole_distance: from the edge of the bearing to the nearest web
+    hole (mm), required if the member has `holes`; negative if a hole reaches within the bearing length (G6, p. 65).
     """
 
     x: float = Field(ge=0)
@@ -123,6 +166,7 @@ class WebCripplingInput(_Strict):
     load_case: Literal["EOF", "IOF", "ETF", "ITF"]
     fastened: bool
     end_distance: float = Field(ge=0)
+    hole_distance: float | None = None
 
 
 class BearingDemand(_Strict):
@@ -217,6 +261,7 @@ class MemberInput(_Strict):
     tension: TensionInput | None = None
     torsion: TorsionInput | None = None
     web_crippling: list[WebCripplingInput] | None = None
+    holes: HolesInput | None = None
     etabs: EtabsInput | None = None
 
     @model_validator(mode="after")
@@ -224,6 +269,8 @@ class MemberInput(_Strict):
         stations = [p.x for p in self.web_crippling or []]
         if len(set(stations)) != len(stations):
             raise ValueError("web_crippling must not repeat a station x")
+        if self.holes is None and any(p.hole_distance is not None for p in self.web_crippling or []):
+            raise ValueError("web_crippling.hole_distance needs the block `holes`")
         return self
 
     @model_validator(mode="after")

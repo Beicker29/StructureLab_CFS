@@ -9,8 +9,8 @@ delgada; el resultado indica el origen. Las cargas críticas elásticas salen de
 opcional, de franjas finitas.
 
 > **Estado: M1 (secciones), M2 (pandeo elástico), M3 (compresión DSM), M4 (flexión DSM), M5 (tracción,
-> cortante y web crippling), M6 (interacción H1 a H3 y memoria), M7 (compresión y flexión por EWM), M8a (franjas finitas) y M8b (torsión: G8.1 y H4), pendientes de validación.**
-> No consideran perforaciones ni calculan el cortante de la torsión (G8.2 está reservado en la norma). Ver la [hoja de ruta](docs/ROADMAP.md).
+> cortante y web crippling), M6 (interacción H1 a H3 y memoria), M7 (compresión y flexión por EWM), M8a (franjas finitas), M8b (torsión: G8.1 y H4) y M9 (perforaciones del alma), pendientes de validación.**
+> No calculan el cortante de la torsión (G8.2 está reservado en la norma). Ver la [hoja de ruta](docs/ROADMAP.md).
 
 > No es una certificación AISI. `PASS` significará que se evaluaron todos los estados límite
 > exigidos para cada demanda dentro del alcance declarado. El análisis de segundo orden
@@ -66,8 +66,9 @@ Una plantilla por miembro: los datos del miembro y el bloque `etabs`. **Las carg
 | `buckling` | `source`: `analytical` (por defecto) o `fsm` (franjas finitas para local y distorsional, extra `[fsm]`); `local_half_wavelength` y `distortional_half_wavelength`: semiondas (mm) que `fsm` usa solo donde la curva no tiene mínimo; `Lm`: distancia entre restricciones discretas del pandeo distorsional (mm; si falta, Lm = Lcrd, conservador, DC-12); `k_phi`: rigidez rotacional continua en la unión ala/alma (N·mm/mm/rad; si falta, 0 conservador según 2.3.3). Con `k_phi` > 0, la norma fija Lm = Lcrd y el `Lm` declarado no se usa; la memoria lo avisa (A2-1) |
 | `flexure` | `Cb` (opcional: si falta, cada caso lleva el de la Ec. 2.3.1-8 de su tramo, desde el diagrama de ETABS; declararlo = 1 en voladizos con el extremo libre sin arriostrar) y `twisting_prevented` (obligatorio: `true` si la carga pasa por el centro de corte o el miembro está restringido contra el giro, condición del capítulo F; `false` si puede girar: necesita `etabs.bimoments`, y la torsión se comprueba por G8.1 y H4). La reserva inelástica está incluida en las ecuaciones DSM de 2024, sin interruptor |
 | `torsion` | `shear_checked`: `true` declara que los cortantes de la torsión se comprobaron aparte (G8.2 está reservado). Obligatorio si `twisting_prevented` es `false`; si no, `INCOMPLETE` (M8-16) |
-| `tension` | `Anet_Ag`: área neta entre área bruta (1,0 sin perforaciones). Si falta y hay tracción, `INCOMPLETE` |
+| `tension` | `Anet_Ag`: área neta entre área bruta (1,0 sin perforaciones), también por los tornillos de las conexiones. Si falta y hay tracción, `INCOMPLETE` |
 | `web_crippling` | Lista de los puntos donde una carga o reacción se apoya sobre el ala: `x` (estación de ETABS, mm), `N` (longitud de apoyo, mm), `load_case` (`EOF`, `IOF`, `ETF`, `ITF`), `fastened` (ala fijada al apoyo) y `end_distance` (del borde del apoyo al final del miembro, mm). Pw se lee de V2. `[]`: nada se apoya sobre el alma (p. ej. conexiones con clip). Si falta el campo y V2 ≠ 0, `INCOMPLETE` ([capítulo G](docs/chapter-g.md)) |
+| `holes` | Perforaciones del alma: `shape` (`circular`, `slotted`, `rectangular`), `dh` y `Lh` (mm), `corner_radius` (rectangulares), `s` entre centros o `single: true`, y `end_distance` del extremo a la primera. Una línea de perforaciones iguales, centradas y sin rigidizar. Con ellas, cada punto de `web_crippling` lleva `hole_distance` ([perforaciones](docs/chapter-holes.md)) |
 | `etabs` | `forces` y `combinations` (Excel de ETABS, rutas relativas a la plantilla), `unique_names`, `positive_M2_compresses` (`lips` o `web`: qué lado de la C comprime un M2 positivo) y `analysis` (`second_order` o `p_delta`; obligatorio con compresión y flexión). Pu = −P, Mux = M3, Muy = ±M2, Vuy = V2, Vux = V3 |
 
 ### Salida

@@ -22,9 +22,10 @@ def _amplifier(ctx: DesignContext, axis: str, pu: float) -> dict[str, Any]:
         raise IncompleteDataError(f"B1 needs the unbraced length in the plane of bending, L{axis}",
                                   details={"missing": [f"lengths.L{axis}"], "decision": "M6-1"})
     p = ctx.section.properties
+    stiffness = ctx.buckling["holes"]["average"] if "holes" in ctx.buckling else p      # M9-10: average inertia with web holes
     p_y = ctx.material.Fy * p["A"] / 1e3
     tau = c1.tau_b(pu, p_y)
-    p_e1 = c1.pe1(c1.flexural_stiffness(E, p[f"I{axis}"], tau), length) / 1e3
+    p_e1 = c1.pe1(c1.flexural_stiffness(E, stiffness[f"I{axis}"], tau), length) / 1e3
     item: dict[str, Any] = {"L_mm": length, "K1": 1.0, "Cm": c1.CM_CONSERVATIVE, "tau_b": tau, "Pe1_kN": p_e1,
                             "equation": "Eqs. C1.2.1.1-3, C1.2.1.1-5, C1.1.1.3-1, C1.1.1.3-2"}
     if pu >= p_y or pu >= p_e1:                    # τb, and with it Pe1, vanishes at Py
