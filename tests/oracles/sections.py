@@ -18,6 +18,10 @@ La norma no da fórmulas de A, I, J, Cw ni Z: las siguientes son definiciones de
 - El centroide de la línea media y el del sólido son el mismo punto en estas secciones: sus momentos estáticos difieren en
   -(t³/12)(T_final - T_inicial), con T la tangente en cada punta, y en la C con labios a 90° ambas tangentes son iguales.
   Por eso xo_solid = xo y ro_solid = ro; j_solid sí difiere de j, por las integrales y por Iy.
+- wn_max_mm2 es ωn,max de la Ec. G8.1-2 (p. 68): el mayor |ωn| en toda la línea media con esquinas en arco, la misma de
+  Cw. ωn = ωo - (1/A) ∫ωo t ds (Commentary, Ec. C-G8.1-2, p. 104), con ωo = ∫Ro ds y polo en el centro de cortante
+  (Commentary, Ec. C-2.3.1.1.4-6, p. 2-34); Cw = ∫ωn² t ds (Ec. C-G8.1-1). El script lo comprueba con ese Cw y, con
+  esquinas agudas, con las fórmulas cerradas C-G8.1-5 (C) y C-G8.1-9 (Z), p. 104.
 - «sharp_midline_model»: lo mismo con la línea media de esquinas agudas de la Tabla 2.3.3-1. Es otra convención usual.
 - Zx y Zy: eje plástico paralelo a x o a y que divide el área en dos partes iguales.
 - Ejes principales de la Z: I1 ≥ I2; angle_deg va del eje +x al eje de I1 (positivo de +x hacia +y).
@@ -195,6 +199,60 @@ def shear_center(points):
     return ax - xc, ay - yc, sum((w - mean) ** 2 * da for w, da in sectorial)
 
 
+def warping_extreme(parts, radius, t, thin):
+    """ωn,max: mayor |ωn| en la línea media, con polo en el centro de cortante S (Commentary, Ecs. C-G8.1-1 y -2, p. 104).
+
+    La línea media se traslada para que S sea el origen y ω se integra de nuevo, sin la transferencia de polo de
+    shear_center. dω/ds = Ro, la distancia de S a la tangente: es constante en los tramos rectos (extremos en sus puntas)
+    y en un arco se anula donde la tangente pasa por S. Con v = S - c y ρ = |v|, esos puntos de tangencia son
+    c + (radio²/ρ²) v ± (radio √(ρ² - radio²)/ρ²) (-vy, vx).
+    """
+    a, xc, yc = area_properties(midline_points(parts, radius, t))[:3]
+    xs, ys = xc + thin["xo_mm"], yc + thin["yo_mm"]
+    parts = [(x - xs, y - ys, *rest) for x, y, *rest in parts]
+    points = midline_points(parts, radius, t)
+    mean = sum(w * da for _, _, da, w in points) / a
+    residual = abs(sum((w - mean) ** 2 * da for _, _, da, w in points) / thin["Cw_mm6"] - 1)
+    if residual > D("1e-30"):
+        raise ValueError("∫ωn² t ds no da Cw")
+
+    omega, candidates = D(0), [-mean]
+    for part in parts:
+        x0, y0, heading, _, turn = part
+        if turn:
+            side = 1 if turn > 0 else -1
+            sin, cos = sin_cos(heading)
+            ex, ey = side * sin, -side * cos  # del centro al inicio del arco
+            vx, vy = radius * ex - x0, radius * ey - y0  # del centro a S, que es el origen
+            rho2 = vx**2 + vy**2
+            if rho2 > radius**2:
+                root = (rho2 - radius**2).sqrt()
+                for sign in (1, -1):
+                    qx, qy = (radius * vx - sign * root * vy) / rho2, (radius * vy + sign * root * vx) / rho2
+                    ahead, along = side * (ex * qy - ey * qx), ex * qx + ey * qy  # seno y coseno del giro desde el inicio
+                    if ahead <= 0:
+                        continue
+                    u = angle(ahead, along) * 180 / PI / abs(turn)
+                    if u < 1:
+                        candidates.append(omega + position(part, radius, u)[4] - mean)
+        omega += position(part, radius, D(1))[4]
+        candidates.append(omega - mean)
+    return max(map(abs, candidates))
+
+
+def closed_form_warping(shape, sharp, thin, t, theta):
+    """ωn,max con esquinas agudas: Commentary, Ecs. C-G8.1-5 (C) y C-G8.1-9 (Z), p. 104.
+
+    h, b y d son dimensiones de la línea media y m la distancia de la línea media del alma al centro de cortante.
+    """
+    h, b, d = sharp.values()
+    if shape == "C":
+        m = -(thin["xo_mm"] + thin["x_centroid_from_web_mm"] - t / 2)
+        return h / 2 * (b - m) + d * (b + m)
+    sin, cos = sin_cos(theta)
+    return (h * b * (h + b) + d * (h + 2 * b + d) * (2 * b * sin + h * cos)) / (2 * h + 4 * b + 4 * d)
+
+
 def polar_radius(a, ix, iy, xo, yo):
     """Ec. 2.3.1-7, p. 2-4: ro = sqrt(Ix/A + Iy/A + xo² + yo²)."""
     return (ix / a + iy / a + xo**2 + yo**2).sqrt()
@@ -286,6 +344,11 @@ def section(shape, h_out, b_out, d_out, t, r, theta):
     sharp_parts = centerline(shape, *sharp.values(), D(0), theta, start)
     sharp_thin = thin_walled(midline_points(sharp_parts, D(0), t), web_face)
 
+    wn_max = warping_extreme(parts, radius, t, thin)
+    closed = closed_form_warping(shape, sharp, sharp_thin, t, theta)
+    if abs(warping_extreme(sharp_parts, D(0), t, sharp_thin) / closed - 1) > D("1e-30"):
+        raise ValueError("ωn,max de esquinas agudas no coincide con la fórmula cerrada de la p. 104 del Commentary")
+
     upper = solid[: len(solid) // 2]
     if min(y for _, y, _ in upper) <= 0:
         raise ValueError("el labio cruza el eje plástico y = 0")
@@ -330,6 +393,7 @@ def section(shape, h_out, b_out, d_out, t, r, theta):
         "Zy_mm3": zy,
         "J_mm4": a * t**2 / 3,
         "Cw_mm6": thin["Cw_mm6"],
+        "wn_max_mm2": wn_max,
         "xo_mm": thin["xo_mm"],
         "xo_solid_mm": xo_solid,
         "yo_mm": thin["yo_mm"],
@@ -381,4 +445,5 @@ def build():
 if __name__ == "__main__":
     scope = "B5 (p. 28) con las variables de la Tabla B4.1-1 (p. 26), Sfc (p. 48), Sf (p. 49), Zf (p. 50)"
     scope += ", Ecs. 2.3.1-6 y 2.3.1-7 (pp. 2-3 y 2-4) y Tabla 2.3.3-1, nota 1 (p. 2-12)"
+    scope += "; ωn,max de G8.1 (p. 68) según Commentary C-G8.1-1 y C-G8.1-2 (Commentary, p. 104)"
     write_reference("sections", scope, build())

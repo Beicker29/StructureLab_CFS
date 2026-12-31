@@ -7,7 +7,7 @@
 - Se implementan los dos métodos de la norma: Método de Resistencia Directa (DSM: E3.2, E4,
   F3.2, F4) y Método del Ancho Efectivo (EWM: E3.1, F3.1 y Apéndice 1). Ninguno sustituye al otro.
 - Estado actual: M1 (secciones), M2 (pandeo elástico analítico), M3 (compresión DSM),
-  M4 (flexión DSM), M5 (tracción, cortante y web crippling, sin perforaciones), M6 (interacción H1 a H3 y memoria), M7 (EWM: compresión y flexión sobre x) y M8a (franjas finitas, extra `[fsm]`) implementados. Falta M8b (torsión). Con oráculo: M1 a M7 (DC-10); sus diferencias con el código, en `DIFFERENCES` de `tests/test_oracles.py`. `Materiales.xlsx` ya tiene Fu y
+  M4 (flexión DSM), M5 (tracción, cortante y web crippling, sin perforaciones), M6 (interacción H1 a H3 y memoria), M7 (EWM: compresión y flexión sobre x), M8a (franjas finitas, extra `[fsm]`) y M8b (torsión: G8.1 y H4 con bimomentos de una tabla del usuario) implementados. Con oráculo: M1 a M7 y M8b (DC-10); sus diferencias con el código, en `DIFFERENCES` de `tests/test_oracles.py`. `Materiales.xlsx` ya tiene Fu y
   elongación (DC-8), de fuentes secundarias por confirmar contra las normas ASTM. Los capítulos entran en el orden de la [hoja de ruta](docs/ROADMAP.md), uno por vez.
 - Fuente normativa: el PDF de S100-24 en `references/` (ignorada por Git; no versionar PDF).
   El AISI Cold-Formed Steel Design Manual y CUFSM sirven para contrastar, no son norma.
@@ -26,7 +26,7 @@
   `data/Sections.xlsx` (DC-7). `sections/` calcula desde la geometría lo que el Excel no trae y,
   para secciones fuera del catálogo, todas las propiedades; el resultado reporta su origen
   (`catalog` o `geometry`). Por ahora el alcance son perfiles C y Z con labio.
-- Las cargas salen solo de las tablas de ETABS (`etabs.py`, DC-13); la plantilla no lleva `cases`.
+- Las cargas salen solo de las tablas de ETABS (`etabs.py`, DC-13), salvo el bimomento, de una tabla del usuario (M8-7); la plantilla no lleva `cases`.
 - Las interfaces (CLI, web) llaman a `engine`/`execution`; nunca calculan capacidades.
 - No fusionar ecuaciones por parecido algebraico; exigir equivalencia de norma, dominio,
   unidades y estado límite.

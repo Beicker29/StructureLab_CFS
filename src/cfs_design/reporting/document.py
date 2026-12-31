@@ -21,6 +21,7 @@ from .glossary import (
     SECTION_PROPERTIES,
     SHAPES,
     STATUS_TEXT,
+    Z_BIMOMENT,
     num,
     reason,
     translate,
@@ -133,6 +134,9 @@ def _declared(member: MemberInput) -> list[tuple[str, str]]:
         ("kφ del revestimiento", text(member.buckling.k_phi, " N·mm/mm/rad") if member.buckling.k_phi is not None else "no declarado: 0"),
         ("Cb", text(flexure.Cb) if flexure and flexure.Cb else "por tramo, con el diagrama de ETABS (Ec. 2.3.1-8)"),
         ("Torsión impedida", {None: "no declarado", True: "sí", False: "no"}[twisting]),
+        *([("Cortante de la torsión, comprobado aparte", {None: "no declarado", True: "sí", False: "no"}[
+            member.torsion.shear_checked if member.torsion else None]),
+           ("Bimomentos", etabs.bimoments if etabs and etabs.bimoments else "no declarados")] if member.can_twist else []),
         ("Anet/Ag", text(tension.Anet_Ag if tension else None)),
         ("M2 positivo comprime", {None: "no declarado", "lips": "los labios", "web": "el alma"}[lips]),
         ("Análisis de ETABS", {None: "no declarado", "second_order": "segundo orden, P-Δ y P-δ", "p_delta": "solo P-Δ"}[analysis])]
@@ -223,9 +227,10 @@ def _buckling(result: Result) -> list[Block]:
 # --- development ---------------------------------------------------------------------------------------------------------------
 
 def _forces(case: Mapping[str, Any]) -> Block:
-    f = case["forces"]
-    return _table(["P (kN, + compresión)", "Mx = M3 (kN·m)", "My = M2 (kN·m)", "Vy = V2 (kN)", "Vx = V3 (kN)"],
-                  [[num(f[k]) for k in ("Pu", "Mux", "Muy", "Vuy", "Vux")]])
+    columns = {"Pu": "P (kN, + compresión)", "Mux": "Mx = M3 (kN·m)", "Muy": "My = M2 (kN·m)", "Vuy": "Vy = V2 (kN)", "Vux": "Vx = V3 (kN)",
+               "Bu": "B (kN·m²)"}
+    shown = {k: v for k in columns if (v := case["forces"][k]) is not None}
+    return _table([columns[k] for k in shown], [[num(v) for v in shown.values()]])
 
 
 def _development(result: Result, worst: Mapping[Key, Worst | None]) -> list[Block]:
@@ -313,8 +318,10 @@ def _without_result(result: Result) -> list[Block]:
 def _notices(result: Result) -> list[Block]:
     return [
         _h(1, "7. Advertencias y alcance"), *(_note(translate(w)) for w in result["etabs"]["warnings"]),
-        _note("La memoria no considera perforaciones en compresión, flexión, cortante ni web crippling (M5-5), ni la resistencia de las "
-              "conexiones."),
+        *([_note(Z_BIMOMENT)] if any("warning" in c["result"] for case in result["cases"] for c in case["checks"]
+                                     if c["check"] == "torsion") else []),
+        _note("La memoria no considera perforaciones en compresión, flexión, cortante, torsión ni web crippling (M5-5), ni la "
+              "resistencia de las conexiones."),
         _note("El programa está pendiente de validación con un oráculo independiente (DC-10): estos resultados no reemplazan la revisión "
               "del ingeniero responsable.")]
 

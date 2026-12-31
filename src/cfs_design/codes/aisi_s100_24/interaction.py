@@ -1,7 +1,8 @@
-"""AISI S100-24 Chapter H, Members Under Combined Forces (pp. 69-73), LRFD: H1, H2 and H3.
+"""AISI S100-24 Chapter H, Members Under Combined Forces (pp. 69-74), LRFD: H1 to H4.
 
 Every function returns the left-hand side of its equation. Moments and forces enter as magnitudes, in consistent units.
-Not here: H2-2 (shear stiffeners, p. 71), H3-2 (multiple webs) and H3-3 (nested Z) (p. 72), H4 (milestone M8).
+Not here: H2-2 (shear stiffeners, p. 71), H3-2 (multiple webs) and H3-3 (nested Z) (p. 72). The limit of 1.25 that H4 permits
+(p. 74) is not used (M8-9).
 """
 import math
 
@@ -13,6 +14,7 @@ LIMIT_H1 = 1.0
 LIMIT_H2 = 1.0
 LIMIT_H3 = 1.33 * PHI_H3
 """Right-hand side of Eq. H3-1b, p. 71: 1.33φ."""
+LIMIT_H4 = 1.0
 
 
 def maxt(s_ft: float, fy: float) -> float:
@@ -43,3 +45,8 @@ def h2_1(m_ratio: float, v_ratio: float) -> float:
 def h3_1(p_over_pn: float, m_over_mnlo: float) -> float:
     """Eq. H3-1b, p. 71: 0.91(P/Pn) + (M/Mnℓo) ≤ 1.33φ, shapes with a single unreinforced web; Pn and Mnℓo are nominal."""
     return 0.91 * p_over_pn + m_over_mnlo
+
+
+def h4_1(mx_ratio: float, my_ratio: float, b_ratio: float) -> float:
+    """Eq. H4-1, p. 73: Mx/Max + My/May + B/Ba ≤ 1.0. With this limit each ratio is also below unity, as H4 requires."""
+    return mx_ratio + my_ratio + b_ratio

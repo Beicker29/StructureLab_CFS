@@ -1,7 +1,8 @@
 """Oráculo del Capítulo H de AISI S100-24: H1.1 (tracción axial y flexión), H1.2 (compresión y flexión, con la
-amplificación de C1.2.1.1 que H1.2 pide a través de C1), H2 (flexión y cortante) y H3 (flexión y web crippling), LRFD.
+amplificación de C1.2.1.1 que H1.2 pide a través de C1), H2 (flexión y cortante), H3 (flexión y web crippling) y
+H4 (flexión y torsión de alabeo), LRFD.
 
-Ta, Pa, Max, May, Va, Pn, Mnlo… son datos (resistencias de los Capítulos D a G).
+Ta, Pa, Max, May, Va, Pn, Mnlo, Ba… son datos (resistencias de los Capítulos D a G).
 Los momentos requeridos se dan como magnitudes no negativas.
 """
 
@@ -10,7 +11,7 @@ from decimal import Decimal as D
 from _common import case, pi, write_reference
 
 PHI_B = D("0.90")  # H1.1, p. 69: φb = 0.90 (LRFD and LSD)
-LIMIT = D("1.0")  # Ecs. H1.1-1 y H1.1-2, p. 69
+LIMIT = D("1.0")  # Ecs. H1.1-1 y H1.1-2, p. 69; H4-1, p. 73
 E = D(203000)  # MPa, p. 2-3: "29,500 ksi (203,000 MPa, or 2,070,000 kg/cm²)"
 PI = pi()
 PHI_H3 = D("0.90")  # H3(a), p. 71: φ = 0.90 (LRFD)
@@ -120,6 +121,18 @@ def h3(pu, mu, pn, phi_w, mnlo):
         "limit": LIMIT,
         "satisfied": max(checks.values()) <= LIMIT,
     }
+
+
+def h4(mux, muy, bu, max_, may, ba):
+    """Sección H4, Ec. H4-1, pp. 73-74: Mx/Max + My/May + B/Ba ≤ 1.0, y cada razón individual no mayor que la unidad.
+
+    Mx, My y B, según C1, «taken as positive»; Max y May del Capítulo F y Ba = φb Bn de G8.1. El límite 1.25 que p. 74
+    permite para ciertos signos del bimomento no se usa: con 1.0 y razones no negativas, la condición individual va
+    implícita en la suma, pero se comprueba porque la norma la exige aparte.
+    """
+    ratios = (mux / max_, muy / may, bu / ba)
+    interaction = sum(ratios)
+    return {"interaction": interaction, "limit": LIMIT, "passes": interaction <= LIMIT and max(ratios) <= 1}
 
 
 KEYS = ("Tu_N", "Mux_Nmm", "Muy_Nmm", "Ta_N", "Max_Nmm", "May_Nmm", "Sftx_mm3", "Sfty_mm3", "Fy_MPa")
@@ -234,6 +247,20 @@ H3_CASES = [
     ("07", "7350", "5120000", "12794", "0.80", "9126000", "valores no exactos"),
 ]
 
+# (id, Mx, My, B, Max, May, Ba, nota)
+H4_CASES = [
+    ("01", "3000000", "300000", "20000000", "8000000", "1500000", "100000000", "flexión biaxial con bimomento"),
+    ("02", "4000000", "375000", "25000000", "8000000", "1500000", "100000000", "0.5 + 0.25 + 0.25: límite exacto, cumple"),
+    ("03", "4000000", "375000", "25000001", "8000000", "1500000", "100000000", "apenas mayor que 1.0: no cumple"),
+    ("04", "4000000", "0", "35000000", "8000000", "1500000", "100000000", "solo Mx con bimomento"),
+    ("05", "0", "600000", "35000000", "8000000", "1500000", "100000000", "solo My con bimomento"),
+    ("06", "0", "0", "100000000", "8000000", "1500000", "100000000", "bimomento solo, en el límite: cumple"),
+    ("07", "400000", "0", "110000000", "8000000", "1500000", "100000000", "B/Ba > 1: falla la suma y la razón individual"),
+    ("08", "4800000", "300000", "40000000", "8000000", "1500000", "100000000", "suma 1.2: no cumple con 1.0 (el 1.25 no se usa)"),
+    ("09", "2120000", "403000", "27654321", "7385000", "1106000", "91357000", "valores no exactos: cumple"),
+    ("10", "3710000", "415000", "22222222", "7385000", "1106000", "91357000", "valores no exactos: no cumple"),
+]
+
 
 def optional(value):
     return value if value is None else D(value)
@@ -260,8 +287,13 @@ def build():
     for number, *data, note in H3_CASES:
         inputs = dict(zip(("Pu_N", "Mu_Nmm", "Pn_N", "phi_w", "Mnlo_Nmm"), map(D, data), strict=True))
         cases.append(case(f"H3-{number}", "H3", ["H3-1b"], [51, 71, 73], inputs, h3(*inputs.values()), note))
+    for number, *data, note in H4_CASES:
+        keys = ("Mux_Nmm", "Muy_Nmm", "Bu_Nmm2", "Max_Nmm", "May_Nmm", "Ba_Nmm2")
+        inputs = dict(zip(keys, map(D, data), strict=True))
+        cases.append(case(f"H4-{number}", "H4", ["H4-1"], [73, 74], inputs, h4(*inputs.values()), note))
     return cases
 
 
 if __name__ == "__main__":
-    write_reference("chapter_h", "Secciones H1.1 y H1.2 (pp. 69-70), C1.2.1.1 (pp. 32-36), H2 (pp. 70-71) y H3(a) (pp. 71 y 73)", build())
+    sections = "Secciones H1.1 y H1.2 (pp. 69-70), C1.2.1.1 (pp. 32-36), H2 (pp. 70-71), H3(a) (pp. 71 y 73) y H4 (pp. 73-74)"
+    write_reference("chapter_h", sections, build())

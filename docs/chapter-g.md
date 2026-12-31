@@ -1,14 +1,14 @@
-# Capítulo G: cortante (G2) y web crippling (G5) (M5)
+# Capítulo G: cortante (G2) y web crippling (G5) (M5); torsión (G8) (M8b)
 
 | Qué | Dónde |
 | --- | --- |
-| Fórmulas | `codes/aisi_s100_24/shear.py`, `web_crippling.py` y `appendix_2.py` (2.3.4) |
+| Fórmulas | `codes/aisi_s100_24/shear.py`, `web_crippling.py`, `torsion.py` y `appendix_2.py` (2.3.4) |
 | Vcr | `buckling/analytical.py` (bloque `buckling.shear`) |
-| Comprobaciones | `domain/shear.py`, `domain/web_crippling.py` |
+| Comprobaciones | `domain/shear.py`, `domain/web_crippling.py`, `domain/torsion.py` |
 | Límites | `domain/applicability.py` (cortante), `domain/web_crippling.py` (tablas de G5) |
 | Pw desde ETABS | `etabs.py` ([etabs.md](etabs.md)) |
 
-**Estado:** implementado (2026-12-30). **Oráculo:** G2.1, G2.3 y G5, 83 casos (`tests/oracles/chapter_g.py`), y 2.3.4, 12 casos (DC-10).
+**Estado:** implementado (2026-12-30). **Oráculo:** G2.1, G2.3 y G5, 83 casos, y G8.1, 6 casos (`tests/oracles/chapter_g.py`); 2.3.4, 12 casos (DC-10).
 
 ## Base normativa (transcrita de las imágenes de las páginas)
 
@@ -76,3 +76,48 @@ Coinciden (10⁻¹²) Vn, Vcr, kv y los coeficientes, φw y límites de las Tabl
 repo toma α = 1 si no lo cumple, que es conservador. Ninguna C del catálogo tiene 5 < R/t ≤ 9.
 
 **Casos sin código:** rigidizadores transversales (2.3.4-11) y almas inclinadas (G5-45).
+
+## Torsión (G8, M8b)
+
+**Estado:** implementado (2026-12-31). La interacción con flexión (H4) está en [chapter-h.md](chapter-h.md) y la tabla de bimomentos, en
+[etabs.md](etabs.md#tabla-de-bimomentos-m8-7).
+
+| Disposición | Contenido | Página |
+| --- | --- | --- |
+| G8.1 | C, Z y otras secciones con esfuerzos longitudinales de alabeo. Bn = By (G8.1-1); By = Fy·Cw/ωn,máx (G8.1-2); φb = 0,90 | 67, 68 |
+| G8.1, alternativa | «Is permitted»: Bn con reserva inelástica y pandeo (G8.1-3 a G8.1-6). No se usa (M8-8) | 68 |
+| G8.2 | Resistencia a cortante por torsión: «(Reserved)» | 68 |
+| A1.2.6 | Lo que la norma no da se establece por ensayos o análisis racional | 2 |
+| Commentary G8.1 | ωn = ωo − (1/A)·∫ωo·t·ds, con el polo en el centro de corte; fórmulas cerradas de ωn,máx con esquinas rectas | 104 |
+
+### Decisiones (usuario, 2026-12-31)
+
+| Id | Decisión |
+| --- | --- |
+| M8-7 | **Bu sale de una tabla del usuario** (`etabs.bimoments`), por elemento, combinación, paso y estación, sin cruzar. ETABS no da el bimomento |
+| M8-8 | **Bn = By**, la ecuación literal. En la Z, el resultado y la memoria llevan una advertencia |
+| M8-12 | **ωn,máx con esquinas redondeadas**, el mismo modelo de línea media que Cw (D1) |
+| M8-13 | **Una fila sin B queda `INCOMPLETE`.** Un bimomento nulo se escribe como 0; una celda vacía no es cero |
+| M8-15 | **`twisting_prevented: false`** habilita la torsión. Con la tabla, la flexión se calcula por el capítulo F y se completa con H4; sin ella, `INCOMPLETE`. La tabla con `true` se rechaza |
+| M8-16 | **El cortante de la torsión se declara comprobado aparte** (`torsion.shear_checked: true`). Si no, `INCOMPLETE` |
+
+**Advertencia de M8-8.** By no considera el pandeo. En un estudio preliminar, **no verificado con un oráculo** (Fy = 340 MPa), la alternativa de
+G8.1-3 a G8.1-6 dio menos que By en 21 de las 49 Z del catálogo cuando el bimomento comprime los labios, hasta 31 % menos. En las C, y en las Z
+con los labios traccionados, By fue el menor. El usuario eligió la ecuación literal con esos datos a la vista.
+
+**Detalles:**
+- Un miembro que puede girar lleva la comprobación `torsion` en **todos** sus casos, también con B = 0: el cortante de la torsión puede ser
+  máximo donde B se anula, como en un extremo articulado.
+- Es una sola comprobación para DSM y EWM, con `method` nulo (M5-8).
+- Tabla B4.1-1: filas h/t, b/t, d/t, R/t, do/bo y Fy de la columna DSM, según los elementos que el alabeo comprime (D12).
+- Sin perforaciones (M5-5): con agujeros, Cw y ωn,máx serían de la sección neta (p. 68).
+
+### Verificación
+
+- **Oráculo:** los 6 casos de G8.1 y la ωn,máx de las 10 secciones de `sections.py` coinciden (10⁻¹²), sin diferencias nuevas.
+- **Commentary:** C-G8.1-5 (C) y C-G8.1-9 (Z) se reproducen con esquinas rectas (10⁻¹²).
+- **Yu (2019), Ejemplo B.1:** coinciden ωn = 3,550 in² y Cw = 1,817 in⁶. Sus cortantes de torsión no se comparan: el repo no los calcula.
+- **MATLAB CUFSM (`cutwp_prop2.m`):** su algoritmo, reescrito en Python y aplicado a los 125 perfiles del catálogo, da la misma ωn,máx con
+  diferencia ≤ 1,3·10⁻⁵ (40 segmentos por esquina; 2,0·10⁻⁴ con 10).
+- **pyCUFSM 0.2.0 no sirve para este contraste:** su `cutwp.prop2` da siempre alabeo cero, por un índice de nudo repetido. El repo no lo usa.
+- **Cw del catálogo y ωn,máx calculada** son del mismo modelo: el Cw del Excel y el propio difieren ≤ 2,1·10⁻⁵.

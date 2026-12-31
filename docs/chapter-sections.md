@@ -46,13 +46,17 @@ Se determinó contra `Sections.xlsx`, porque no está definida en otro lado.
 | --- | --- | --- |
 | A, xcent, xo, J, Cw, j_asym, Ix, Iy, Ixy, Sx, Sy, rx, ry, ro | Excel | Motor geométrico |
 | Sy_web, Sy_tip (C); I1, I2, θp (Z) | Derivadas de Ix, Iy, Ixy y xcent del Excel | Derivadas de las calculadas |
-| Zx, Zy, anchos planos y relaciones de B4.1-1 | Motor geométrico con `t_design_mm` | Motor geométrico |
+| Zx, Zy, ωn,máx (M8-12), anchos planos y relaciones de B4.1-1 | Motor geométrico con `t_design_mm` | Motor geométrico |
 
 La propiedad de asimetría j (Ec. 2.3.1-6) se reporta como `j_asym`, para que no choque con
 `J` en lectores de JSON que no distinguen mayúsculas (p. ej. `ConvertFrom-Json` de PowerShell).
 El resultado trae `section.source` = `catalog` o `geometry`. Un perfil de catálogo sin
 `t_design_mm` o una forma fuera de DC-9 dejan el miembro `INCOMPLETE`. Un nombre que no está
 en el catálogo es una entrada inválida y sale con código 2.
+
+**ωn,máx** (G8.1, p. 68) es el mayor |ωn| de la línea media de D1, con el polo en el centro de corte y media nula sobre el área. Se busca en los
+extremos de cada tramo y arco y donde ω es estacionaria dentro de un arco. En los 125 perfiles gobierna la punta del labio. Contrastes en
+[chapter-g.md](chapter-g.md#verificación).
 
 ## Verificación
 

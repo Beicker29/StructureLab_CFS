@@ -34,6 +34,7 @@ el mismo de StructureLab_HFS.
 | `unique_names` | Los Unique Name de ETABS de los elementos que forman el miembro, sin repetir. El analista garantiza que se unifican en un mismo miembro con características iguales. Si las longitudes difieren más de 1 %, se advierte |
 | `positive_M2_compresses` | `lips` o `web`: qué lado de la C comprime un M2 positivo de ETABS (ET-2). ETABS no exporta la orientación del perfil. Si falta en una C con M2 ≠ 0, su `flexure_y` queda `INCOMPLETE`. En la Z no se usa (la Z sobre y está fuera de alcance, D8) |
 | `analysis` | `second_order` (ETABS incluyó P-Δ y P-δ) o `p_delta` (solo P-Δ: el repo amplifica los momentos por B1). Obligatorio donde hay compresión con flexión; si falta, `interaction_H1` queda `INCOMPLETE` (M6-1, [chapter-h.md](chapter-h.md)) |
+| `bimoments` | Excel con los bimomentos (hoja `Bimomentos`), para un miembro que puede girar. Solo con `flexure.twisting_prevented: false` (M8-7, [más abajo](#tabla-de-bimomentos-m8-7)) |
 
 Sin bloque `etabs`, la plantilla se rechaza con `ETABS_TEMPLATE_REQUIRED`. Con `cases`, se rechaza con `VALIDATION_ERROR`.
 
@@ -56,7 +57,7 @@ Sin bloque `etabs`, la plantilla se rechaza con `ETABS_TEMPLATE_REQUIRED`. Con `
 | M2 | Muy = ±M2 | + si `positive_M2_compresses` = `lips`; − si es `web` (D-F2: Muy > 0 comprime los labios) |
 | V2 | Vuy | Cortante en el plano del alma |
 | V3 | Vux | Cortante en el plano de las alas |
-| T | No se usa | Advertencia con el número de filas y el máximo; la torsión es M8 |
+| T | No se usa | Advertencia con el número de filas y el máximo; G8.1 y H4 usan el bimomento, que ETABS no da |
 
 ## Cb por tramo (ET-3)
 
@@ -88,6 +89,34 @@ una carga o reacción se apoya sobre el ala, y Pw se lee de V2 en esa estación:
 - Las fuerzas concentradas de más de 0,001 kN sin declarar salen en `etabs.warnings`, con su estación y su máximo.
 
 Reglas de cálculo en [chapter-g.md](chapter-g.md).
+
+## Tabla de bimomentos (M8-7)
+
+Es la única carga que no sale de ETABS (excepción a DC-13). El miembro debe poder girar y declarar el cortante de la torsión:
+
+```json
+"flexure": {"twisting_prevented": false},
+"torsion": {"shear_checked": true},
+"etabs": {"bimoments": "Bimomentos.xlsx", "...": "..."}
+```
+
+Hoja `Bimomentos`, con los encabezados en la primera fila:
+
+| Unique Name | Output Case | Step Type | Station (m) | B (kN·m²) |
+| --- | --- | --- | --- | --- |
+| 351 | COMB1 | Max | 0 | 0 |
+| 351 | COMB1 | Max | 1.29 | 0.045 |
+
+- **De dónde sale B:** de un análisis con alabeo, B = E·Cw·θ″ (Commentary, p. 113), con los efectos de segundo orden (C1). El signo no se usa.
+- **Sin cruzar ni interpolar.** Cada B entra solo en las filas de ETABS con el mismo elemento, combinación, paso y estación (± 1 mm). Las dos
+  filas de una estación compartida por dos subelementos llevan el mismo B.
+- **Falta un valor:** ese caso queda `INCOMPLETE`. Un bimomento nulo se escribe como 0; una celda vacía no es cero (M8-13).
+- **Errores:** filas repetidas, o B o estación que no son números (`BIMOMENT_TABLE_INVALID`); un B de un elemento y combinación evaluados que no
+  corresponde a ninguna fila de ETABS (`BIMOMENT_ROW_UNMATCHED`).
+- Las filas de otros elementos se ignoran; las de combinaciones no evaluadas salen en una advertencia.
+- `torsion.shear_checked: true` declara que los cortantes de la torsión se comprobaron aparte: G8.2 está reservado (M8-16).
+
+Decisiones en [chapter-g.md](chapter-g.md#torsión-g8-m8b) y [chapter-h.md](chapter-h.md#flexión-y-torsión-h4-m8b).
 
 ## Excel de combinaciones (ET-4)
 
@@ -121,5 +150,4 @@ El bloque `etabs` del resultado trae las rutas, los elementos, la orientación, 
 
 ## Pendiente
 
-- `Bu` (bimomento, M8) no sale de las tablas de fuerzas de los elementos; su origen se decide en ese hito.
 - La tabla de servicio no se usa.

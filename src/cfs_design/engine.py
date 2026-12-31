@@ -3,9 +3,10 @@
 The section is resolved first (sections/, M1) and its elastic critical loads computed (buckling/,
 M2); the material is validated against A3.1.1 (D15). A blocked section or material makes every
 check INCOMPLETE with that reason. With `method: both` each demand gets a DSM and an EWM check
-(DC-1), except tension, shear and web crippling, whose provisions do not depend on the method: one check with
-`method` null (M5-8). Implemented: E and F by DSM (M3, M4) and EWM (M7), D, G2 and G5 (M5), H1 to H3 (M6); the rest yield
-INCOMPLETE naming their milestone. The interaction checks of a case run after its component checks and reuse them; with
+(DC-1), except tension, shear, web crippling and torsion, whose provisions do not depend on the method: one check with
+`method` null (M5-8). Implemented: E and F by DSM (M3, M4) and EWM (M7), D, G2 and G5 (M5), H1 to H3 (M6), G8.1 and H4 (M8b).
+A member that can twist has the torsion check in every case, with the bimoment of etabs.bimoments (M8-7).
+The interaction checks of a case run after its component checks and reuse them; with
 compression and bending the required moments are those of C1 (domain/stability.py, M6-1).
 The cases come from ETABS (etabs.py, ET-1). A flexure check whose case carries a segment Cb (ET-3) gets the
 member's elastic buckling recomputed with that Cb, cached by value.
@@ -22,47 +23,51 @@ from .buckling import member_buckling
 from .domain import DesignContext
 from .domain.compression import compression_check
 from .domain.flexure import flexure_check
-from .domain.interaction import h1_check, h2_flanges_check, h2_web_check, h3_check
+from .domain.interaction import h1_check, h2_flanges_check, h2_web_check, h3_check, h4_check, pmb_check
 from .domain.shear import shear_x_check, shear_y_check
 from .domain.stability import required_moments
 from .domain.tension import tension_check
+from .domain.torsion import torsion_check
 from .domain.web_crippling import web_crippling_check
-from .errors import BLOCKING_ERRORS, CfsDesignError, OutOfMethodScopeError, RuleNotImplementedError
+from .errors import BLOCKING_ERRORS, CfsDesignError, OutOfMethodScopeError
 from .materials import get_material, validate_a3_1_1
 from .models import CaseDemand, CaseResult, Check, DesignResult, FlexureInput, MemberInput, SegmentCb, Status
 from .sections import resolve_section
 
-# check name -> (S100-24 chapter/sections, milestone)
-DEMAND_CHAPTERS: dict[str, tuple[str, str]] = {
-    "compression": ("E", "M3"),
-    "tension": ("D", "M5"),
-    "flexure_x": ("F", "M4"),
-    "flexure_y": ("F", "M4"),
-    "shear_x": ("G2", "M5"),
-    "shear_y": ("G2", "M5"),
-    "web_crippling": ("G5", "M5"),
-    "torsion": ("G8", "M8"),
-    "interaction_H1": ("H1", "M6"),
-    "interaction_H2_web": ("H2", "M6"),
-    "interaction_H2_flanges": ("H2", "M6"),
-    "interaction_H3": ("H3", "M6"),
-    "interaction_H4": ("H4", "M8"),
+# check name -> S100-24 chapter or section; interaction_PMB is a criterion of the project, not of the Specification (M8-11)
+DEMAND_CHAPTERS: dict[str, str] = {
+    "compression": "E",
+    "tension": "D",
+    "flexure_x": "F",
+    "flexure_y": "F",
+    "shear_x": "G2",
+    "shear_y": "G2",
+    "web_crippling": "G5",
+    "torsion": "G8",
+    "interaction_H1": "H1",
+    "interaction_H2_web": "H2",
+    "interaction_H2_flanges": "H2",
+    "interaction_H3": "H3",
+    "interaction_H4": "H4",
+    "interaction_PMB": "M8-11",
 }
 
 PRECEDENCE = (Status.INCOMPLETE, Status.OUT_OF_METHOD_SCOPE, Status.FAIL, Status.PASS)
 
 # demands whose provisions are the same for DSM and EWM (M5-8): one check, method None
-METHOD_INDEPENDENT = ("tension", "shear_x", "shear_y", "web_crippling")
+METHOD_INDEPENDENT = ("tension", "shear_x", "shear_y", "web_crippling", "torsion")
 
 Calculator = Callable[[DesignContext, float, str], Check]
 Interaction = Callable[[DesignContext, CaseDemand, Mapping[str, Check], str], Check]
 
 
-def demanded_checks(case: CaseDemand, bearings_declared: bool = True) -> list[tuple[str, float]]:
+def demanded_checks(case: CaseDemand, bearings_declared: bool = True, can_twist: bool = False) -> list[tuple[str, float]]:
     """Checks the case requires, with their demand: magnitudes, except Muy, whose sign names the compressed side (D-F2).
     Web crippling at the declared bearing points; if the template declares none (bearings_declared False), in every case
     with shear in the web, where it stays INCOMPLETE (M5-2). Interactions after their components: H1 with axial force and
-    bending or biaxial bending, H2 with bending and shear in the same plane (M6-3), H3 at a bearing point, H4 with Bu."""
+    bending or biaxial bending, H2 with bending and shear in the same plane (M6-3), H3 at a bearing point, H4 with bending and
+    Bu, and P + M + B with axial force and Bu (M8-11). A member that can twist has the torsion check in every case and, without
+    its bimoment (Bu None), these two as well, which stay INCOMPLETE (M8-15)."""
     checks: list[tuple[str, float]] = []
     if case.Pu > 0:
         checks.append(("compression", case.Pu))
@@ -74,48 +79,46 @@ def demanded_checks(case: CaseDemand, bearings_declared: bool = True) -> list[tu
     crippling = case.bearing.Pw != 0 if case.bearing is not None else not bearings_declared and case.Vuy != 0
     if crippling:
         checks.append(("web_crippling", (case.bearing.Pw or 0.0) if case.bearing is not None else 0.0))
-    if case.Bu != 0:
-        checks.append(("torsion", abs(case.Bu)))
+    warping = can_twist if case.Bu is None else case.Bu != 0
+    if warping or can_twist:
+        checks.append(("torsion", abs(case.Bu or 0.0)))
     flexures = sum(1 for v in (case.Mux, case.Muy) if v != 0)
     interactions = {
         "interaction_H1": flexures == 2 or (case.Pu != 0 and flexures == 1),
         "interaction_H2_web": case.Mux != 0 and case.Vuy != 0,
         "interaction_H2_flanges": case.Muy != 0 and case.Vux != 0,
         "interaction_H3": case.Mux != 0 and case.bearing is not None and case.bearing.Pw != 0,
-        "interaction_H4": case.Bu != 0 and flexures > 0,
+        "interaction_H4": warping and flexures > 0,
+        "interaction_PMB": warping and case.Pu != 0,
     }
     return checks + [(name, 0.0) for name, acts in interactions.items() if acts]
 
 
-def _not_implemented(check: str) -> Calculator:
-    def calculator(ctx: DesignContext, demand: float, method: str) -> Check:
-        chapter, milestone = DEMAND_CHAPTERS[check]
-        raise RuleNotImplementedError(f"AISI S100-24 chapter {chapter} is not implemented yet (milestone {milestone})",
-                                      details={"chapter": chapter, "milestone": milestone})
-    return calculator
-
-
-CALCULATORS: dict[str, Calculator] = {name: _not_implemented(name) for name in DEMAND_CHAPTERS}
-CALCULATORS["compression"] = compression_check
-CALCULATORS["tension"] = lambda ctx, demand, method: tension_check(ctx, demand)
-CALCULATORS["shear_x"] = lambda ctx, demand, method: shear_x_check(ctx, demand)
-CALCULATORS["shear_y"] = lambda ctx, demand, method: shear_y_check(ctx, demand)
-CALCULATORS["web_crippling"] = lambda ctx, demand, method: web_crippling_check(ctx, demand)
-CALCULATORS["flexure_x"] = lambda ctx, demand, method: flexure_check(ctx, "flexure_x", demand, method)
-CALCULATORS["flexure_y"] = lambda ctx, demand, method: flexure_check(ctx, "flexure_y", demand, method)
+CALCULATORS: dict[str, Calculator] = {
+    "compression": compression_check,
+    "tension": lambda ctx, demand, method: tension_check(ctx, demand),
+    "flexure_x": lambda ctx, demand, method: flexure_check(ctx, "flexure_x", demand, method),
+    "flexure_y": lambda ctx, demand, method: flexure_check(ctx, "flexure_y", demand, method),
+    "shear_x": lambda ctx, demand, method: shear_x_check(ctx, demand),
+    "shear_y": lambda ctx, demand, method: shear_y_check(ctx, demand),
+    "web_crippling": lambda ctx, demand, method: web_crippling_check(ctx, demand),
+    "torsion": lambda ctx, demand, method: torsion_check(ctx, demand),
+}
 
 INTERACTIONS: dict[str, Interaction] = {
     "interaction_H1": h1_check,
     "interaction_H2_web": h2_web_check,
     "interaction_H2_flanges": h2_flanges_check,
     "interaction_H3": h3_check,
+    "interaction_H4": h4_check,
+    "interaction_PMB": pmb_check,
 }
 
 
 def _run_check(ctx: DesignContext | None, check: str, demand: float, calculation: str, blocked: list[dict[str, Any]],
                case: CaseDemand, done: Mapping[str, Check]) -> Check:
     """The calculator receives the signed demand (D-F2); every check reports its magnitude."""
-    chapter, magnitude = DEMAND_CHAPTERS[check][0], abs(demand)
+    chapter, magnitude = DEMAND_CHAPTERS[check], abs(demand)
     method = None if check in METHOD_INDEPENDENT else calculation
     if ctx is None:
         return Check(check=check, chapter=chapter, demand=magnitude, status=Status.INCOMPLETE, method=method, errors=blocked)
@@ -162,11 +165,11 @@ def _run_case(ctx: DesignContext | None, member: MemberInput, case: CaseDemand, 
     forces = {k: getattr(case, k) for k in ("Pu", "Mux", "Muy", "Vux", "Vuy", "Bu")}
     if ctx is not None:
         case, stability = required_moments(ctx, case)
-        ctx = dataclasses.replace(ctx, bearing=case.bearing, stability=stability)
+        ctx = dataclasses.replace(ctx, bearing=case.bearing, stability=stability, Bu=case.Bu)
     methods = ("DSM", "EWM") if member.method == "both" else (member.method,)
     done: dict[str, dict[str, Check]] = {m: {} for m in methods}
     checks: list[Check] = []
-    for name, demand in demanded_checks(case, member.web_crippling is not None):
+    for name, demand in demanded_checks(case, member.web_crippling is not None, member.can_twist):
         cb = case.Cb_x if name == "flexure_x" else case.Cb_y if name == "flexure_y" else None
         check_ctx = _with_cb(ctx, cb, cache)
         for method in methods[:1] if name in METHOD_INDEPENDENT else methods:

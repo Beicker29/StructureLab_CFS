@@ -15,12 +15,13 @@ CHECKS = {
     "shear_y": ("Cortante en el alma (V2)", "kN", "Vuy"),
     "shear_x": ("Cortante en las alas (V3)", "kN", "Vux"),
     "web_crippling": ("Web crippling (carga concentrada en el alma)", "kN", "Pw"),
-    "torsion": ("Torsión", "kN·m²", "Bu"),
+    "torsion": ("Torsión: bimomento", "kN·m²", "Bu"),
     "interaction_H1": ("Interacción H1: axial y flexión", "–", ""),
     "interaction_H2_web": ("Interacción H2: M3 y V2", "–", ""),
     "interaction_H2_flanges": ("Interacción H2: M2 y V3", "–", ""),
     "interaction_H3": ("Interacción H3: flexión y web crippling", "–", ""),
     "interaction_H4": ("Interacción H4: flexión y torsión", "–", ""),
+    "interaction_PMB": ("Axial, flexión y torsión (criterio del proyecto)", "–", ""),
 }
 SHAPES = {"C_LIPPED": "C con labio", "Z_LIPPED": "Z con labio"}
 ELEMENTS = {"lip": "Labio", "flange": "Ala", "web": "Alma"}
@@ -30,6 +31,9 @@ BENDING = {"flexure_x": "flexión sobre x", "flexure_y_tips_compression": "flexi
            "flexure_y_web_compression": "flexión sobre y con el alma en compresión"}
 NO_DISTORTIONAL = ("No ocurre: los modos distorsionales puros no tienen carga crítica positiva en ninguna semionda (franjas finitas). "
                    "No limita la resistencia (M8-10; Commentary del Apéndice 2, p. 2-2).")
+Z_BIMOMENT = ("Bn = By no considera el pandeo (M8-8). En una Z, si el bimomento comprime los labios, la resistencia real puede ser menor. "
+              "Un estudio preliminar del proyecto, sin contrastar, dio con las Ecs. G8.1-3 a G8.1-6 (p. 68), que la norma permite y no "
+              "exige, menos que By en 21 de las 49 Z del catálogo, hasta 31 % menos (Fy = 340 MPa).")
 HALF_WAVELENGTHS = {"minimum": "mínimo de la curva de pandeo", "input": "declarada en la plantilla",
                     "lower_bound": "cota inferior: sin mínimo local hasta la mayor dimensión",
                     "constrained": "modos distorsionales puros (método restringido)"}
@@ -59,6 +63,7 @@ SECTION_PROPERTIES = (  # (key, symbol, unit, name)
     ("xcent", "xc", "mm", "Centroide desde el alma (en la Z, a la fibra extrema)"),
     ("xo", "xo", "mm", "Centro de cortante desde el centroide"), ("j_asym", "j", "mm", "Propiedad de asimetría"),
     ("J", "J", "mm⁴", "Constante de torsión"), ("Cw", "Cw", "mm⁶", "Constante de alabeo"),
+    ("wn_max", "ωn,máx", "mm²", "Coordenada sectorial normalizada máxima"),
 )
 
 # message of the engine or of the importer (regular expression) -> Spanish; the groups keep their numbers and names
@@ -88,7 +93,12 @@ MESSAGES: tuple[tuple[str, str], ...] = (
      "Falta declarar qué lado de la C comprime un M2 positivo de ETABS (ET-2)."),
     (r"Chapter F needs the member loaded through the shear center .+",
      "Falta declarar que el miembro se carga por el centro de cortante o tiene la torsión impedida (capítulo F, p. 48)."),
-    (r"bending with torsion needs Section H4 \(milestone M8\)", "La flexión con torsión necesita H4: sin implementar (hito M8)."),
+    (r"the member is not restrained against twisting: bending needs the bimoment of the case .+",
+     "El miembro puede girar: la flexión necesita el bimomento del caso (H4, p. 73; M8-15)."),
+    (r"the member can twist and the case has no bimoment: .+",
+     "El miembro puede girar y la tabla de bimomentos no tiene este caso (M8-7). Un bimomento nulo se escribe como 0."),
+    (r"G8\.2 \(torsion shear strength\) is reserved: .+",
+     "G8.2 está reservado: falta declarar que los cortantes de la torsión se comprobaron por separado (A1.2.6, p. 2; M8-16)."),
     (r"([EF]3\.[12]) needs (Pne|Mne|Fn) from ([EF]2(?:\.[12])?)", r"\1 necesita \2 de \3."),
     (r"(λ[ℓd]) > 5: Eq\. (\S+) does not apply .+", r"\1 > 5: la Ec. \2 no aplica y no se extrapola (D13)."),
     (r"member outside Table B4\.1-1 for the Direct Strength Method; .+",
@@ -126,8 +136,16 @@ MESSAGES: tuple[tuple[str, str], ...] = (
      r"Los elementos no tienen la misma longitud en ETABS (última estación: \1). El analista garantiza que forman un mismo miembro."),
     (r"ETABS shows concentrated loads or reactions along the web that web_crippling does not declare: (.+)\. Declare them .+",
      r"ETABS muestra cargas concentradas o reacciones que la plantilla no declara: \1. Declararlas si se apoyan sobre el ala (G1, p. 56)."),
-    (r"(\d+) ETABS rows carry torsion T \(max \|T\| = (\S+) kN·m\): .+",
-     r"\1 filas de ETABS traen torsión T (máx. |T| = \2 kN·m), que no se evalúa: torsión y H4 son del hito M8."),
+    (r"(\d+) ETABS rows carry torsion T \(max \|T\| = (\S+) kN·m\), which no check uses: torsion enters .+",
+     r"\1 filas de ETABS traen torsión T (máx. |T| = \2 kN·m), que ninguna comprobación usa: la torsión entra con el bimomento, y su "
+     "cortante es el que la plantilla declara comprobado por separado (M8-16)."),
+    (r"(\d+) ETABS rows carry torsion T \(max \|T\| = (\S+) kN·m\), which no check uses: the template .+",
+     r"\1 filas de ETABS traen torsión T (máx. |T| = \2 kN·m), que ninguna comprobación usa: la plantilla no declara que el miembro puede "
+     "girar (flexure.twisting_prevented: false; M8-15)."),
+    (r"The bimoment table has combinations that are not evaluated: (.+)\.",
+     r"La tabla de bimomentos trae combinaciones que no se evalúan: \1."),
+    (r"(\d+) of (\d+) ETABS rows have no bimoment in the table: .+",
+     r"\1 de \2 filas de ETABS no tienen bimomento en la tabla: su torsión queda INCOMPLETA. Un bimomento nulo se escribe como 0 (M8-13)."),
     (r"(\d+) combinations come as Max and Min envelopes: .+",
      r"\1 combinaciones vienen como envolventes Max y Min. Cada fila se comprueba con sus propios P, M y V, sin cruzarlas (M6-2). ETABS "
      "envuelve cada fuerza por separado, así que los valores de una misma fila pueden no ser simultáneos."),

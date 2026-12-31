@@ -1,4 +1,5 @@
-"""The code as the oracles of group 3 and M1 see it (DC-10): G2, G5, C1.2.1.1, H1.2, H2, H3, Appendix 1, E3.1, F2.1, F3.1 and sections.
+"""The code as the oracles of group 3 and M1 see it (DC-10): G2, G5, G8.1, C1.2.1.1, H1.2, H2, H3, H4, Appendix 1,
+E3.1, F2.1, F3.1 and sections.
 
 Each adapter takes the inputs of a case and returns what the code computes, with the keys of the oracle. They go through domain/ where
 it has the limits and the selection, and through codes/ elsewhere. `NOT_IN_CODE`: values of a case that the code does not compute.
@@ -15,8 +16,10 @@ from cfs_design.codes.aisi_s100_24 import interaction as h
 from cfs_design.codes.aisi_s100_24 import shear as g
 from cfs_design.codes.aisi_s100_24 import stability as c1
 from cfs_design.domain import applicability, effective_width, web_crippling
+from cfs_design.domain.interaction import h4_check
+from cfs_design.domain.torsion import torsion_check
 from cfs_design.errors import ValidationError
-from cfs_design.models import BearingDemand, SectionInput, WebCripplingInput
+from cfs_design.models import BearingDemand, CaseDemand, SectionInput, WebCripplingInput
 from cfs_design.sections import resolve_section
 
 Values = dict[str, Any]
@@ -198,7 +201,7 @@ _PROPERTIES = {
     "A_mm2": "A", "x_centroid_from_web_mm": "xcent", "x_extreme_from_centroid_mm": "xcent",
     "Ix_mm4": "Ix", "Iy_mm4": "Iy", "Ixy_mm4": "Ixy", "I1_mm4": "I1", "I2_mm4": "I2", "angle_deg": "theta_p_deg",
     "Sx_mm3": "Sx", "Sy_mm3": "Sy", "Sy_web_mm3": "Sy_web", "Sy_tips_mm3": "Sy_tip", "Zx_mm3": "Zx", "Zy_mm3": "Zy",
-    "rx_mm": "rx", "ry_mm": "ry", "ro_mm": "ro", "xo_mm": "xo", "J_mm4": "J", "Cw_mm6": "Cw", "j_mm": "j_asym",
+    "rx_mm": "rx", "ry_mm": "ry", "ro_mm": "ro", "xo_mm": "xo", "J_mm4": "J", "Cw_mm6": "Cw", "wn_max_mm2": "wn_max", "j_mm": "j_asym",
 }
 _WIDTHS = {"h_flat_mm": "h", "b_flat_mm": "b", "d_flat_mm": "d", "h_over_t": "h_t", "b_over_t": "b_t", "d_over_t": "d_t", "R_over_t": "R_t",
            "do_over_bo": "do_bo", "h_sharp_mm": "h_mid", "b_sharp_mm": "b_mid", "d_sharp_mm": "d_mid"}
@@ -209,6 +212,27 @@ def _section(i: Values) -> Values:
     section = _resolve(i)
     return {**{k: section.properties[v] for k, v in _PROPERTIES.items() if v in section.properties},
             **{k: section.elements[v] for k, v in _WIDTHS.items()}}
+
+
+# --- torsion ---------------------------------------------------------------------------------------------------------
+
+def _g8_1(i: Values) -> Values:
+    within = {"h_t": 0, "b_t": 0, "d_t": 0, "R_t": 0, "do_bo": 0}
+    ctx: Any = SimpleNamespace(Bu=1.0, member=SimpleNamespace(torsion=SimpleNamespace(shear_checked=True)),
+                               material=SimpleNamespace(Fy=i["Fy_MPa"]),
+                               section=SimpleNamespace(shape="C_LIPPED", elements=within,
+                                                       properties={"Cw": i["Cw_mm6"], "wn_max": i["wn_max_mm2"]}))
+    check = torsion_check(ctx, 1.0)
+    assert check.capacity is not None
+    r = check.result
+    return {"By_Nmm2": r["By_kNm2"] * 1e9, "Bn_Nmm2": r["Bn_kNm2"] * 1e9, "phi_b": r["phi_b"], "phi_Bn_Nmm2": check.capacity * 1e9}
+
+
+def _h4(i: Values) -> Values:
+    ratios = {"flexure_x": i["Mux_Nmm"] / i["Max_Nmm"], "flexure_y": i["Muy_Nmm"] / i["May_Nmm"], "torsion": i["Bu_Nmm2"] / i["Ba_Nmm2"]}
+    checks: Any = {k: SimpleNamespace(ratio=v) for k, v in ratios.items()}
+    check = h4_check(None, CaseDemand(name="c", Mux=i["Mux_Nmm"], Muy=i["Muy_Nmm"], Bu=i["Bu_Nmm2"]), checks, "DSM")   # type: ignore[arg-type]
+    return {"interaction": check.demand, "limit": check.capacity, "passes": check.status.value == "PASS"}
 
 
 # --- strengths of the Effective Width Method --------------------------------------------------------------------------
@@ -232,7 +256,8 @@ def _f3_1(i: Values) -> Values:
 
 ADAPTERS: dict[str, Callable[[Values], Values]] = {
     "G2.1": _g2_1, "G2.3": _g2_3, "G2": _g2, "G5 (load case)": _load_case, "G5": _g5, "C1.2.1.1": _c1_2_1_1, "H1.2": _h1_2, "H2": _h2,
-    "H3": _h3, "Appendix 1 (rho)": _rho, "1.1": _uniform(a1.K_STIFFENED), "1.2.1": _uniform(a1.K_UNSTIFFENED), "1.1.2": _1_1_2,
+    "H3": _h3, "H4": _h4, "G8.1": _g8_1,
+    "Appendix 1 (rho)": _rho, "1.1": _uniform(a1.K_STIFFENED), "1.2.1": _uniform(a1.K_UNSTIFFENED), "1.1.2": _1_1_2,
     "1.2.2": _1_2_2, "1.3": _1_3, "E3.1 (section)": _e3_1_section, "F3.1 (section)": _f3_1_section, "E3.1": _e3_1,
     "F2.1 (Mne)": _f2_1, "F3.1": _f3_1, "B5 (section)": _section,
 }

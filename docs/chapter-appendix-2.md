@@ -151,7 +151,7 @@ El global y el cortante siguen siendo analíticos: 2.1 (p. 2-1) permite combinar
 | M8-5 | El usuario elige `analytical` o `fsm` por miembro; el motor nunca toma el más favorable |
 | M8-6 | kφ, como resorte en la unión ala/alma. Con Lm < Lcrd, la carga se lee en Lm. A2-1 vale igual |
 
-M8-10 está [más abajo](#la-c-con-el-alma-comprimida). M8-7 a M8-9 (bimomento Bu, G8.1 y H4) son de la etapa M8b.
+M8-10 está [más abajo](#la-c-con-el-alma-comprimida). M8-7 a M8-9 (bimomento Bu, G8.1 y H4) son de la torsión ([chapter-g.md](chapter-g.md#torsión-g8-m8b)).
 
 ### Cómo se calcula
 

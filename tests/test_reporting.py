@@ -9,7 +9,7 @@ from cfs_design.execution import execute_template, parse_member
 from cfs_design.reporting import pdf_bytes, render_text, report_blocks
 from cfs_design.reporting.glossary import num, reason, translate
 
-from .conftest import ROOT, write_combinations, write_forces
+from .conftest import ROOT, write_bimoments, write_combinations, write_forces
 
 LENGTHS = {"Lx": 3000, "Ly": 1000, "Lz": 1000}
 Z = {"shape": "Z_LIPPED", "H": 203, "B": 67, "D": 19, "t": 2.0, "R": 4, "lip_angle": 50}
@@ -23,14 +23,16 @@ def _report(member_payload, folder, rows, combinations=("U1",), **changes):
     write_forces(folder / "forces.xlsx", [{"case": "U1", **r} for r in rows])
     template = {**member_payload, "lengths": LENGTHS, "flexure": {"twisting_prevented": True}, "tension": {"Anet_Ag": 0.9},
                 "web_crippling": [], **changes}
+    if template["etabs"].get("bimoments"):
+        write_bimoments(folder / "bimoments.xlsx", [("9001", "U1", None, r["x"], r["B"]) for r in rows if "B" in r])
     result = execute_template(template, folder)
     return report_blocks(parse_member(template), result, "m.json"), result
 
 
 def _value(text: str) -> float:
     """The number a substitution gives when somebody types it in a calculator."""
-    for symbol, code in (("mín", "min"), ("máx", "max"), ("√", "sqrt"), ("π", "pi"), ("²", "**2"), ("⁶", "**6"), ("^", "**"), ("·", "*"),
-                         ("−", "-"), ("sen", "sin"), ("°", "*pi/180")):
+    for symbol, code in (("mín", "min"), ("máx", "max"), ("√", "sqrt"), ("π", "pi"), ("²", "**2"), ("⁶", "**6"), ("⁹", "**9"), ("^", "**"),
+                         ("·", "*"), ("−", "-"), ("sen", "sin"), ("°", "*pi/180")):
         text = text.replace(symbol, code)
     assert re.fullmatch(r"[\d\s.,()*/+\-e]*(?:(?:min|max|sqrt|sin|pi)[\d\s.,()*/+\-e]*)*", text), text
     return eval(text, {"__builtins__": {}}, {"min": min, "max": max, "sqrt": math.sqrt, "sin": math.sin, "pi": math.pi})
@@ -83,12 +85,20 @@ SCENARIOS |= {
         "section": {"shape": "C_LIPPED", "H": 203.2, "B": 63.5, "D": 25, "t": 1.519, "R": 3.2}}),
 }
 
+TWIST = {"flexure": {"twisting_prevented": False}, "torsion": {"shear_checked": True}, "bimoments": "bimoments.xlsx"}
+SCENARIOS |= {
+    "torsion": ([{"x": 0.0, "M2": 0.1, "M3": 1.0, "B": 0.02, "T": 0.01}], TWIST),
+    "torsion_compression": ([{"x": 0.0, "P": -9.0, "V2": 1.0, "M3": 1.0, "B": -0.02}], {**TWIST, "analysis": "p_delta", "method": "both"}),
+    "torsion_tension_z": ([{"x": 0.0, "P": 9.0, "M3": 1.0, "B": 0.02}], {**TWIST, "section": Z}),
+}
+
 
 def _scenario(name, member_payload, folder):
     rows, changes = SCENARIOS[name]
     changes = dict(changes)
     folder.mkdir(exist_ok=True)
-    return _report(member_payload, folder, rows, etabs=_etabs(member_payload, analysis=changes.pop("analysis", None)), **changes)
+    etabs = {k: changes.pop(k) for k in ("analysis", "bimoments") if k in changes}
+    return _report(member_payload, folder, rows, etabs=_etabs(member_payload, **etabs), **changes)
 
 
 @pytest.mark.parametrize("name", SCENARIOS)
@@ -109,7 +119,9 @@ def test_the_scenarios_cover_every_branch(member_payload, tmp_path, validated_ma
     for expected in ("λc ≤ 1.5", "λc > 1.5", "Mcre > 0.5·Mp", "Mcre ≤ 0.5·Mp", "B1 = Cm", "α·Pn ≤ Pn,IOF", "(Cb·ro/2)", "Cs·|j|", "Pex·Pt",
                      "E·I2", "0.91·P/Pn", "P/Pa + Mx/Max", "− T/Ta", "Vn,ala", "Pnℓ = Ae·Fn", "Mnℓ = Sec·Fn", "Mnℓo = Sec·Fn",
                      "Fcre ≥ 2.78·Fy", "0.56·Fy < Fcre", "Fcre ≤ 0.56·Fy", "b = w, w/t ≤ 0.328·S", "D/w ≤ 0.25", "D/w > 0.25", "ho/bo > 4",
-                     "ψ > 0.236", "λ ≤ 0.673", "λ > 0.673", "k = 0.578/(ψ + 0.34)", "k = 0.43"):
+                     "ψ > 0.236", "λ ≤ 0.673", "λ > 0.673", "k = 0.578/(ψ + 0.34)", "k = 0.43",
+                     "By = Fy·Cw/ωn,máx", "Mx/Max + My/May + B/Ba", "P/Pa + Mx/Max + B/Ba", "T/Ta + Mx/Max + B/Ba",
+                     "Mx/Mxat + T/Ta + B/Ba"):
         assert expected in text, expected
 
 
@@ -220,3 +232,23 @@ def test_pdf_has_the_same_content(member_payload, tmp_path, validated_material, 
     assert pdf_bytes(blocks).startswith(b"%PDF")
     monkeypatch.setattr("cfs_design.reporting.pdf._FONTS", ())
     assert pdf_bytes(blocks).startswith(b"%PDF")
+
+
+def test_the_report_says_what_torsion_does_not_cover(member_payload, tmp_path, validated_material):
+    """M8-8, M8-11, M8-16."""
+    text = " ".join(_text(_scenario("torsion_tension_z", member_payload, tmp_path)[0]).split())
+    for expected in ("Bn = By no considera el pandeo", "Criterio del proyecto, no de AISI S100-24",
+                     "Esta memoria no los verifica", "B (kN·m²)"):
+        assert expected in text, expected
+    assert "Bn = By no considera el pandeo" not in _text(_scenario("torsion", member_payload, tmp_path / "c")[0])
+
+
+def test_missing_torsion_data_are_explained_in_spanish(member_payload, tmp_path, validated_material):
+    """A row without its bimoment and the undeclared shear, with their warnings."""
+    rows = [{"x": 0.0, "M3": 1.0, "B": 0.0, "T": 0.01}, {"x": 1.0, "M3": 1.0}]
+    changes = {"flexure": {"twisting_prevented": False}, "etabs": _etabs(member_payload, bimoments="bimoments.xlsx")}
+    blocks, result = _report(member_payload, tmp_path, rows, **changes)
+    messages = [e["message"] for c in result["cases"] for k in c["checks"] for e in k["errors"]] + result["etabs"]["warnings"]
+    assert len(set(messages)) >= 5
+    assert not [m for m in messages if translate(m) == m]
+    assert "Un bimomento nulo se escribe como 0" in _text(blocks)

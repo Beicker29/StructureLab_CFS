@@ -1,4 +1,4 @@
-# Capítulo H: esfuerzos combinados (H1, H2, H3) (M6)
+# Capítulo H: esfuerzos combinados (H1, H2, H3) (M6) y H4 (M8b)
 
 Interacción de miembros C y Z con labio, AISI S100-24, LRFD.
 
@@ -10,8 +10,8 @@ Interacción de miembros C y Z con labio, AISI S100-24, LRFD.
 | Comprobaciones | `domain/interaction.py`; Maℓo en `domain/flexure.py` (`globally_braced_strength`) |
 | Memoria (M6-5) | `reporting/`: `document.py` (contenido), `development.py` (desarrollo de cada comprobación), `text.py`, `pdf.py`, `glossary.py` |
 
-**Estado:** interacción y memoria implementadas (2026-12-30).
-**Oráculo:** H1.1, H1.2, H2, H3 y B1 (C1.2.1.1), 46 casos (`tests/oracles/chapter_h.py`, DC-10).
+**Estado:** H1 a H3 y memoria implementadas (2026-12-30); H4 (2026-12-31).
+**Oráculo:** H1.1, H1.2, H2, H3 y B1 (C1.2.1.1), 46 casos, y H4, 10 casos (`tests/oracles/chapter_h.py`, DC-10).
 
 ## Base normativa (transcrita de las imágenes de las páginas)
 
@@ -24,9 +24,10 @@ Interacción de miembros C y Z con labio, AISI S100-24, LRFD.
 | H1.2 | Compresión y flexión: P/Pa + Mx/Max + My/May ≤ 1 (H1.2-1) | 70 |
 | H2 | √[(M/Maℓo)² + (V/Va)²] ≤ 1 (H2-1), sin rigidizadores de cortante; Maℓo por F3 con Mne = My | 70, 71 |
 | H3 | M ≤ Maℓo, P ≤ Pa y, con una sola alma, 0,91(P/Pn) + M/Mnℓo ≤ 1,33φ (H3-1b), φ = 0,90 | 71, 73 |
+| H4 | Mx/Max + My/May + B/Ba ≤ 1,0 (H4-1), y ninguna razón mayor que 1; Max y May por el capítulo F, Ba por G8.1; M y B según C1, en valor absoluto | 73, 74 |
 
 **No aplican:** H2-2 (rigidizadores de cortante), H3-2 (almas múltiples), H3-3 (dos Z anidadas) y el momento adicional de los
-ángulos de H1.2. **H4** (flexión y torsión) llega con M8. El Apéndice 3, alternativa permitida a H1, no se usa.
+ángulos de H1.2. H4 no aplica si se usan I6.2.1 o I6.2.2 (p. 74), que están fuera del alcance. El Apéndice 3, alternativa permitida a H1, no se usa.
 
 ## Decisiones (usuario, 2026-12-30)
 
@@ -54,7 +55,8 @@ extremos del elemento no hay salto y Pw es el |V2| de la fila.
 | `interaction_H2_web` | M3 y V2 | H2-1 |
 | `interaction_H2_flanges` | M2 y V3 | H2-1 (M6-3) |
 | `interaction_H3` | M3 en un punto de apoyo declarado | El mayor de H3-1b y M/Maℓo |
-| `interaction_H4` | Bu y flexión | `INCOMPLETE` (M8) |
+| `interaction_H4` | Bu y flexión | H4-1, con límite 1,0 |
+| `interaction_PMB` | Bu y fuerza axial | P/Pa + Mx/Max + My/May + B/Ba ≤ 1,0 y, con tracción y flexión, H1.1-1 + B/Ba: **criterio del proyecto, no de la norma** (M8-11, M8-17) |
 
 - `demand` es el lado izquierdo de la ecuación que gobierna y `capacity` su límite. `result.expressions` trae todas.
 - H1 usa las razones de las comprobaciones de compresión, tracción y flexión del mismo caso y método. Si una no tiene
@@ -63,6 +65,21 @@ extremos del elemento no hay salto y Pw es el |V2| de la fila.
 - B1 también amplifica el momento de la comprobación del capítulo F, de H2 y de H3 (C1.1.1.1).
 - Si Pu alcanza Pe1 o Py, B1 no existe: H1 da `FAIL` con la razón Pu/Pe1 (o Pu/Py).
 - Sft de H1.1-3b es el módulo de la fibra traccionada: Sx; en la C sobre y, el lado del alma si se comprimen los labios, y al revés.
+
+## Flexión y torsión (H4, M8b)
+
+| Id | Decisión (usuario, 2026-12-31) |
+| --- | --- |
+| M8-9 | **Límite de H4 siempre 1,0.** La p. 74 permite 1,25 cuando el bimomento tracciona los bordes libres; no se usa. Con 1,0, la condición de que ninguna razón supere la unidad queda incluida en la suma |
+| M8-11 | **Axial, flexión y bimomento a la vez.** H1 no incluye B y H4 no incluye P: con razones 0,50, 0,45 y 0,45, H1 da 0,95 y H4 da 0,90, pero la suma es 1,40. Además de H1 y H4 se exige que la suma de todas las razones no pase de 1,0. Se reporta como criterio del proyecto |
+| M8-14 | **Max y May incluyen siempre el pandeo lateral-torsional.** La p. 73 permite no considerarlo en un arriostramiento discreto; el repo no sabe dónde están |
+| M8-17 | **Con tracción y flexión, B/Ba también se suma a H1.1-1**: Mx/Mxat + My/Myat + T/Ta + B/Ba ≤ 1,0. H1.1-1 revisa la fluencia de la fibra traccionada sin el bimomento, y con reserva inelástica Ma puede superar Mat. Criterio del proyecto, dentro de `interaction_PMB`; decide la mayor de las dos sumas |
+
+M8-7, M8-8, M8-12, M8-13, M8-15 y M8-16 están en [chapter-g.md](chapter-g.md#torsión-g8-m8b).
+
+- `interaction_PMB` también sale con P y B sin flexión: es la misma suma con M = 0.
+- B debe incluir los efectos de segundo orden (C1). Con `analysis: p_delta`, B1 amplifica M y no B.
+- La Z con M2 ≠ 0 sigue `INCOMPLETE` en H4 (D8).
 
 **Responsabilidad del analista:** reducción de rigidez e imperfecciones (o cargas nocionales) en el modelo de ETABS (C1.1.1.2 y C1.1.1.3).
 
@@ -87,7 +104,7 @@ extremos del elemento no hay salto y Pw es el |V2| de la fila.
 
 ## Comparación con el oráculo (2026-12-30)
 
-H1.1, H1.2, H2 y H3 coinciden (10⁻¹²). En B1 coinciden τb, la rigidez y Pe1. Diferencias, declaradas en `DIFFERENCES` de `tests/test_oracles.py`:
+H1.1, H1.2, H2, H3 y H4 (2026-12-31) coinciden (10⁻¹²). En B1 coinciden τb, la rigidez y Pe1. Diferencias, declaradas en `DIFFERENCES` de `tests/test_oracles.py`:
 
 | Caso | Oráculo | Repo |
 | --- | --- | --- |

@@ -103,7 +103,7 @@ def test_z_about_y_is_incomplete(beam):
 
 @pytest.mark.parametrize("flexure, code, detail", [
     ({"Cb": 1.0}, "INCOMPLETE_DATA", "D-F1"),
-    ({"Cb": 1.0, "twisting_prevented": False}, "RULE_NOT_IMPLEMENTED", "D-F1"),
+    ({"Cb": 1.0, "twisting_prevented": False}, "INCOMPLETE_DATA", "M8-15"),
 ])
 def test_chapter_f_condition_must_be_stated(beam, flexure, code, detail):
     check = _check({**beam, "flexure": flexure})

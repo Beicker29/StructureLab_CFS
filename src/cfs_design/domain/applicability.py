@@ -44,6 +44,9 @@ ROWS_BY_DEMAND = {
     "shear_y": ("h_t_shear", "b_t", "d_t", "R_t", "do_bo", "Fy"),
     # flanges as webs by rational analysis (M5-6): the flange row and those without stress state
     "shear_x": ("b_t", "R_t", "do_bo", "Fy"),
+    # G8.1: warping stresses compress part of the flanges and a lip (b/t, d/t) and vary along the web of the C (h/t); the web of
+    # the Z has them uniform, and its w/t ≤ 500 is met with h/t ≤ 300
+    "torsion": ("h_t", "b_t", "d_t", "R_t", "do_bo", "Fy"),
 }
 
 

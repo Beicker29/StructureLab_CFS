@@ -3,7 +3,7 @@
 A step shows an equation, the same equation with the values of the result, and the value the engine obtained. Nothing is
 recalculated: `value` always comes from the result, and tests/test_reporting.py evaluates every substitution and compares it
 with that value. An equation too long for a line shows only its value and where it is.
-Forces in kN, moments in kN·m, stresses in MPa, lengths in mm.
+Forces in kN, moments in kN·m, bimoments in kN·m², stresses in MPa, lengths in mm.
 """
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -11,7 +11,7 @@ from typing import Any, NamedTuple
 
 from ..codes.aisi_s100_24 import web_crippling as wc
 from ..domain.applicability import DSM_LIMITS, ewm_limits
-from .glossary import BENDING, CHECKS, ELEMENTS, HALF_WAVELENGTHS, LIMITS, LOAD_CASES, MODES, NO_DISTORTIONAL, STATES, num
+from .glossary import BENDING, CHECKS, ELEMENTS, HALF_WAVELENGTHS, LIMITS, LOAD_CASES, MODES, NO_DISTORTIONAL, STATES, Z_BIMOMENT, num
 
 Block = dict[str, Any]
 HEADERS = ["Paso", "Ecuación", "Sustitución", "Valor", "Unidad", "S100-24"]
@@ -583,32 +583,36 @@ def _verdict(v: View, labels: Mapping[str, tuple[str, str, str]]) -> list[Block]
                                 v.check["ratio"], "–", labels[r["governing"]][2])])]
 
 
+def _tension_fiber(v: View, bending: list[str]) -> list[Step]:
+    """The bending terms of Eq. H1.1-1."""
+    steps = []
+    for n in bending:
+        y, axis = v.r["tension_yielding"][n], n[-1]
+        steps += [
+            Step(f"Fluencia de la fibra traccionada, {axis}", f"M{axis}at = φb·Sft·Fy",
+                 f"0.90·{num(y['Sft_mm3'])}·{num(v.others[n]['result']['Fy_MPa'])}/10⁶", y["Mat_kNm"], "kN·m", "Ec. H1.1-3b (p. 69)"),
+            Step(f"Razón, {axis}", f"M{axis}/M{axis}at", f"{num(v.others[n]['demand'])}/{num(y['Mat_kNm'])}", y["ratio"], "–", "")]
+    return steps
+
+
 def h1(v: View) -> list[Block]:
     r = v.r
     if "component_ratios" not in r:                          # unstable member: B1 has no value (domain/interaction.py)
         return [{"kind": "alert", "text": f"Pu = {num(v.check['demand'])} kN alcanza Py o Pe1 = {num(v.check['capacity'])} kN: B1 no "
                                           "existe y el miembro es inestable (C1.2.1.1, p. 34)."}]
     ratios = r["component_ratios"]
-    names = {"tension": "T/Ta", "compression": "P/Pa", "flexure_x": "Mx/Max", "flexure_y": "My/May"}
     axial = next((n for n in ("tension", "compression") if n in ratios), None)
     bending = [n for n in ("flexure_x", "flexure_y") if n in ratios]
-    steps = [_component(v, n, names[n]) for n in ratios]
+    steps = [_component(v, n, RATIOS[n]) for n in ratios]
     moments = " + ".join(num(ratios[n]) for n in bending)
-    symbols = " + ".join(names[n] for n in bending)
+    symbols = " + ".join(RATIOS[n] for n in bending)
     if axial != "tension":
         prefix, value = ("P/Pa + ", f"{num(ratios['compression'])} + ") if axial else ("", "")
         return [*_second_order(v), _title("Razones de cada componente"), table(steps), _title("H1.2"), *_verdict(v, {
             "Eq. H1.2-1": (f"{prefix}{symbols} ≤ 1", value + moments, "Ec. H1.2-1 (p. 70)")})]
-    tension_steps = []
-    for n in bending:
-        y, axis = r["tension_yielding"][n], n[-1]
-        tension_steps += [
-            Step(f"Fluencia de la fibra traccionada, {axis}", f"M{axis}at = φb·Sft·Fy",
-                 f"0.90·{num(y['Sft_mm3'])}·{num(v.others[n]['result']['Fy_MPa'])}/10⁶", y["Mat_kNm"], "kN·m", "Ec. H1.1-3b (p. 69)"),
-            Step(f"Razón, {axis}", f"M{axis}/M{axis}at", f"{num(v.others[n]['demand'])}/{num(y['Mat_kNm'])}", y["ratio"], "–", "")]
     first = " + ".join(num(r["tension_yielding"][n]["ratio"]) for n in bending)
     t = num(ratios["tension"])
-    return [_title("Razones de cada componente"), table(steps + tension_steps), _title("H1.1"), *_verdict(v, {
+    return [_title("Razones de cada componente"), table(steps + _tension_fiber(v, bending)), _title("H1.1"), *_verdict(v, {
         "Eq. H1.1-1": (" + ".join(f"M{n[-1]}/M{n[-1]}at" for n in bending) + " + T/Ta ≤ 1", f"{first} + {t}", "Ec. H1.1-1 (p. 69)"),
         "Eq. H1.1-2": (f"{symbols} − T/Ta ≤ 1", f"{moments} − {t}", "Ec. H1.1-2 (p. 69)")})]
 
@@ -654,9 +658,55 @@ def h3(v: View) -> list[Block]:
         "M ≤ Maℓo (H3, p. 71)": ("M ≤ Maℓo, en kN·m", num(r["M_kNm"]), "H3(a) (p. 71)")})]
 
 
+def torsion(v: View) -> list[Block]:
+    r = v.r
+    second_order = ("B viene de la tabla de la plantilla: debe salir de un análisis con alabeo (B = E·Cw·θ″) e incluir los efectos de "
+                    "segundo orden (H4, p. 73; M8-7).")
+    out = [_note(second_order), _note("La plantilla declara que los esfuerzos cortantes de la torsión se comprobaron por separado: G8.2 "
+                                      "está reservado (p. 68; M8-16). Esta memoria no los verifica.")]
+    if "warning" in r:
+        out.append({"kind": "alert", "text": Z_BIMOMENT})
+    return [*out, _title("G8.1, bimomento de primera fluencia"), table([
+        Step("Bimomento de fluencia", "By = Fy·Cw/ωn,máx", f"{num(r['Fy_MPa'])}·{num(r['Cw_mm6'])}/{num(r['wn_max_mm2'])}/10⁹",
+             r["By_kNm2"], "kN·m²", "Ec. G8.1-2 (p. 67)"),
+        Step("Bimomento nominal", "Bn = By", num(r["By_kNm2"]), r["Bn_kNm2"], "kN·m²", "Ec. G8.1-1 (p. 67)")]),
+        *_capacity(v, "Bn", r["phi_b"], r["Bn_kNm2"], "G8.1 (p. 67)")]
+
+
+RATIOS = {"compression": "P/Pa", "tension": "T/Ta", "flexure_x": "Mx/Max", "flexure_y": "My/May", "torsion": "B/Ba"}
+
+
+def _sum(v: View, title: str, equation: str, reference: str) -> list[Block]:
+    """An interaction that adds the ratios of its components; with tension, also the yielding of the tension fiber (M8-17)."""
+    ratios = v.r["component_ratios"]
+    steps, labels = [_component(v, n, RATIOS[n]) for n in ratios], {}
+    if "tension_yielding" in v.r:
+        bending = [n for n in ("flexure_x", "flexure_y") if n in ratios]
+        steps += _tension_fiber(v, bending)
+        labels["H1.1-1 + B (M8-17)"] = (
+            " + ".join(f"M{n[-1]}/M{n[-1]}at" for n in bending) + " + T/Ta + B/Ba ≤ 1",
+            " + ".join(num(x) for x in (*(v.r["tension_yielding"][n]["ratio"] for n in bending), ratios["tension"], ratios["torsion"])),
+            "Criterio M8-17")
+    return [_title("Razones de cada componente"), table(steps), _title(title), *_verdict(v, labels | {
+        equation: (" + ".join(RATIOS[n] for n in ratios) + " ≤ 1", " + ".join(num(x) for x in ratios.values()), reference)})]
+
+
+def h4(v: View) -> list[Block]:
+    return [*_second_order(v), *_sum(v, "H4, flexión y torsión", "Eq. H4-1", "Ec. H4-1 (p. 73)"),
+            _note("Límite 1.0: no se usa el aumento a 1.25 que la p. 74 permite (M8-9). Max y May incluyen el pandeo "
+                  "lateral-torsional (M8-14).")]
+
+
+def pmb(v: View) -> list[Block]:
+    return [_note("Criterio del proyecto, no de AISI S100-24 (M8-11): H1 no incluye el bimomento ni H4 la fuerza axial, así que ninguna "
+                  "suma todos los esfuerzos longitudinales."),
+            *_second_order(v), *_sum(v, "Axial, flexión y torsión", "P + M + B (M8-11)", "Criterio M8-11")]
+
+
 DEVELOPMENTS = {
     "compression": compression, "tension": tension, "flexure_x": flexure, "flexure_y": flexure, "shear_y": shear_y, "shear_x": shear_x,
     "web_crippling": web_crippling, "interaction_H1": h1, "interaction_H2_web": h2, "interaction_H2_flanges": h2, "interaction_H3": h3,
+    "torsion": torsion, "interaction_H4": h4, "interaction_PMB": pmb,
 }
 
 

@@ -5,6 +5,7 @@ import openpyxl
 import pytest
 
 from cfs_design import engine
+from cfs_design.etabs import BIMOMENT_COLUMNS
 from cfs_design.execution import parse_member
 from cfs_design.models import CaseDemand
 
@@ -49,6 +50,18 @@ def write_combinations(path: Path, rows: list[tuple]) -> Path:
     ws = book.active
     ws.title = "Combinaciones"
     ws.append(("Combinacion", "Tipo", "Usar", "Condicion"))
+    for r in rows:
+        ws.append(r)
+    book.save(path)
+    return path
+
+
+def write_bimoments(path: Path, rows: list[tuple], *, sheet: str = "Bimomentos", headers: tuple = BIMOMENT_COLUMNS) -> Path:
+    """Sheet Bimomentos: (Unique Name, Output Case, Step Type, Station, B) per row (M8-7)."""
+    book = openpyxl.Workbook()
+    ws = book.active
+    ws.title = sheet
+    ws.append(headers)
     for r in rows:
         ws.append(r)
     book.save(path)

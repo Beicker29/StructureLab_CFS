@@ -21,3 +21,5 @@ class DesignContext:
     """Bearing point of the case and its Pw, for the web crippling check (M5-1)."""
     stability: dict[str, Any] | None = None
     """How the required moments of a case with compression and bending were obtained (domain/stability.py, M6-1)."""
+    Bu: float | None = None
+    """Bimoment of the case (kN·m²), for a member that can twist; None when the case has none (M8-7)."""

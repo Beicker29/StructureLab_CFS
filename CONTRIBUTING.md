@@ -26,6 +26,7 @@ instalada fuera del repositorio.
 | `tests/test_oracles.py` | El código coincide (10⁻¹²) con los valores congelados de los oráculos independientes: capítulos D a H, B1 de C1.2.1.1, Apéndices 1 y 2 y propiedades de sección. Las diferencias van, valor por valor, declaradas con su motivo en `DIFFERENCES` (fallo esperado, estricto) y lo que el código no cubre, en `NOT_IMPLEMENTED`; nunca se cambia el valor de referencia |
 | `tests/test_tension.py` | Capítulo D: D2 y D3 a mano, área neta declarada o `INCOMPLETE`, una sola comprobación para DSM y EWM |
 | `tests/test_shear.py` | G2.1 y G2.3 a mano, φ de 2.3.4 como mínimo de kv, V2 y V3 (análisis racional, φ = 0,80), h/t ≤ 200 |
+| `tests/test_torsion.py` | ωn,máx contra Yu (2019), el Commentary y un muestreo de la línea media; G8.1, H4 y el criterio P + M + B; tabla de bimomentos, bloqueos y advertencias |
 | `tests/test_web_crippling.py` | Tablas G5-2 y G5-3 contra una segunda transcripción, Pn a mano en las 16 filas, voladizo y tope de IOF, límites y declaración de los puntos |
 | `tests/test_buckling.py` | Apéndice 2.3: identidades de la transcripción (Tabla 2.3.3-1 Z(90°) = C, ecuaciones no fusionadas), casos límite, selección del modo y bloqueos |
 | `tests/test_fsm.py` | Franjas finitas: 11 curvas congeladas de MATLAB CUFSM y pyCUFSM, valores de la Guía DSM, del Commentary, del Manual y de Yu, base restringida contra la solución clásica, semiondas, kφ, Lm y bloqueos |

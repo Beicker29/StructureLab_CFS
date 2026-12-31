@@ -5,7 +5,9 @@ DSM, F2.1 by EWM) and F3 (F3.2, F3.1); F4 is the same. Elastic critical moments 
 section from effective_width.py. By EWM there is no inelastic reserve (F2.1.1, F3.1.1; M7-2) and no bending about y (M7-1).
 Decisions D-F1 to D-F6 in docs/chapter-f.md:
 - D-F1: Chapter F applies to a member loaded through the shear center or restrained against twisting
-  (p. 48); the user states it in `flexure.twisting_prevented`. Missing → INCOMPLETE; false → H4 (M8).
+  (p. 48); the user states it in `flexure.twisting_prevented`. Missing → INCOMPLETE. When false, the strength is
+  that of Chapter F (H4, p. 73) and the case needs its bimoment, which enters in H4 (M8-15);
+  lateral-torsional buckling is always considered (M8-14).
 - D-F2: Muy > 0 puts the lip tips of the C in compression, Muy < 0 its web; the Z about y is out of
   the analytical scope (D8).
 - D-F4: αs per the User Notes of pp. 53 and 55 (ALPHA_S below).
@@ -66,16 +68,17 @@ def _critical(ctx: DesignContext, case: str, mode: str) -> dict[str, Any]:
 
 
 def _twisting_condition(ctx: DesignContext) -> dict[str, Any] | None:
-    """D-F1: the error that keeps the check INCOMPLETE, or None when the user states the condition of Chapter F."""
+    """D-F1: the error that keeps the check INCOMPLETE; None when the user states the condition of Chapter F or the case has the
+    bimoment with which H4 completes the check (M8-15)."""
     flexure = ctx.member.flexure
     stated = None if flexure is None else flexure.twisting_prevented
     if stated is None:
         return IncompleteDataError("Chapter F needs the member loaded through the shear center or restrained against "
                                    "twisting (p. 48): state it in flexure.twisting_prevented",
                                    details={"missing": ["flexure.twisting_prevented"], "decision": "D-F1"}).to_dict()
-    if not stated:
-        return RuleNotImplementedError("bending with torsion needs Section H4 (milestone M8)",
-                                       details={"milestone": "M8", "decision": "D-F1"}).to_dict()
+    if not stated and ctx.Bu is None:
+        return IncompleteDataError("the member is not restrained against twisting: bending needs the bimoment of the case (H4, p. 73)",
+                                   details={"missing": ["etabs.bimoments"], "decision": "M8-15"}).to_dict()
     return None
 
 
@@ -173,7 +176,7 @@ def flexure_check(ctx: DesignContext, check: str, demand: float, method: str) ->
     errors: list[dict[str, Any]] = []
     out_of_scope: list[str] = []
     condition = _twisting_condition(ctx)
-    result["twisting_prevented"] = condition is None
+    result["twisting_prevented"] = None if ctx.member.flexure is None else ctx.member.flexure.twisting_prevented
     if condition is not None:
         errors.append(condition)
 

@@ -1,4 +1,4 @@
-"""Input (MemberInput, CaseDemand) and result (DesignResult) models. Units: mm, MPa, kN, kN·m.
+"""Input (MemberInput, CaseDemand) and result (DesignResult) models. Units: mm, MPa, kN, kN·m, kN·m² (bimoment).
 
 Input policy: unknown keys are rejected; a section is given by catalog name or by geometry,
 never by loose properties; a material is a catalog name, never loose Fy/Fu numbers; the loads come
@@ -88,12 +88,20 @@ class FlexureInput(_Strict):
     """Cb: moment gradient factor for Mcre (required, no default).
 
     twisting_prevented: the member is loaded in a plane through the shear center or restrained against
-    twisting, the condition of Chapter F (p. 48; D-F1). Missing -> INCOMPLETE; false -> Section H4 (M8).
+    twisting, the condition of Chapter F (p. 48; D-F1). Missing -> INCOMPLETE; false -> the cases
+    need their bimoments (etabs.bimoments) and Section H4 (M8-15).
     The inelastic reserve is part of the 2024 DSM equations (F2.2, F3.2, F4) and has no switch (D-F3).
     """
 
     Cb: float | None = Field(default=None, gt=0)
     twisting_prevented: bool | None = None
+
+
+class TorsionInput(_Strict):
+    """shear_checked: the shear stresses of the torsion were checked separately, by tests or rational analysis: G8.2 is reserved
+    (p. 68; A1.2.6, p. 2). Anything but true leaves the torsion check INCOMPLETE (M8-16)."""
+
+    shear_checked: bool | None = None
 
 
 class TensionInput(_Strict):
@@ -144,6 +152,7 @@ class CaseDemand(_Strict):
     Pu > 0 compression, < 0 tension (kN); M in kN·m; V in kN; Bu in kN·m². Muy > 0 puts the lip tips of a C in
     compression, Muy < 0 its web (D-F2); the sign of Mux does not matter. Cb_x and Cb_y: Cb of the segment of the
     station for bending about x and y (ET-3); None when the template declares flexure.Cb or Cb cannot be computed.
+    Bu: bimoment of the row in the table etabs.bimoments; None when it has none (M8-7).
     bearing: the declared bearing point at the station, if any (M5-1). element, combination (with its Max or Min) and
     station_m identify the ETABS row; they do not enter the calculation.
     """
@@ -157,7 +166,7 @@ class CaseDemand(_Strict):
     Muy: float = 0.0
     Vux: float = 0.0
     Vuy: float = 0.0
-    Bu: float = 0.0
+    Bu: float | None = None
     Cb_x: SegmentCb | None = None
     Cb_y: SegmentCb | None = None
     bearing: BearingDemand | None = None
@@ -171,6 +180,7 @@ class EtabsInput(_Strict):
     export the orientation of the section. Required for a C with M2 ≠ 0; otherwise its flexure_y check is INCOMPLETE.
     analysis: what the ETABS analysis includes, `second_order` (P-Δ and P-δ) or `p_delta` (only P-Δ: moments with
     compression are amplified by B1). Required where compression acts with bending; otherwise H1 is INCOMPLETE (M6-1).
+    bimoments: workbook with the bimoment of each element, combination, step and station, for a member that can twist (M8-7).
     """
 
     forces: str
@@ -178,6 +188,7 @@ class EtabsInput(_Strict):
     unique_names: list[str] = Field(min_length=1)
     positive_M2_compresses: Literal["lips", "web"] | None = None
     analysis: Literal["second_order", "p_delta"] | None = None
+    bimoments: str | None = None
 
     @model_validator(mode="after")
     def _unique(self) -> "EtabsInput":
@@ -204,6 +215,7 @@ class MemberInput(_Strict):
     buckling: BucklingInput = BucklingInput()
     flexure: FlexureInput | None = None
     tension: TensionInput | None = None
+    torsion: TorsionInput | None = None
     web_crippling: list[WebCripplingInput] | None = None
     etabs: EtabsInput | None = None
 
@@ -213,6 +225,18 @@ class MemberInput(_Strict):
         if len(set(stations)) != len(stations):
             raise ValueError("web_crippling must not repeat a station x")
         return self
+
+    @model_validator(mode="after")
+    def _bimoments_only_if_it_can_twist(self) -> "MemberInput":
+        prevented = self.flexure is not None and self.flexure.twisting_prevented is True
+        if self.etabs is not None and self.etabs.bimoments is not None and prevented:
+            raise ValueError("etabs.bimoments contradicts flexure.twisting_prevented: true; a member with bimoments can twist (M8-15)")
+        return self
+
+    @property
+    def can_twist(self) -> bool:
+        """The template states that the member is not restrained against twisting: torsion is checked in every case (M8-15)."""
+        return self.flexure is not None and self.flexure.twisting_prevented is False
 
 
 class Check(BaseModel):
@@ -233,7 +257,8 @@ class Check(BaseModel):
 
 
 class CaseResult(BaseModel):
-    """`forces`: the ETABS row as it came (Pu, Mux, Muy, Vux, Vuy, Bu), before any B1 amplification."""
+    """`forces`: the ETABS row as it came (Pu, Mux, Muy, Vux, Vuy), before any B1 amplification, and its Bu
+    (None when the case has no bimoment)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -241,7 +266,7 @@ class CaseResult(BaseModel):
     element: str | None = None
     combination: str | None = None
     station_m: float | None = None
-    forces: dict[str, float] = Field(default_factory=dict)
+    forces: dict[str, float | None] = Field(default_factory=dict)
     status: Status
     ratio: float | None
     checks: list[Check]

@@ -1,7 +1,8 @@
-"""Oráculo del Capítulo G de AISI S100-24: G2.1 y G2.3 (cortante) y G5 (web crippling), LRFD.
+"""Oráculo del Capítulo G de AISI S100-24: G2.1 y G2.3 (cortante), G5 (web crippling) y G8.1 (bimomento), LRFD.
 
 C y Z con labio de un alma, sin agujeros y sin rigidizadores transversales. De las Tablas G5-2 y G5-3 se transcriben
 las filas de alas «Stiffened or Partially Stiffened»; las de alas no rigidizadas no aplican a perfiles con labio.
+De G8.1 solo la primera fluencia (Ecs. G8.1-1 y G8.1-2); la alternativa con reserva inelástica (G8.1-3 a -6) no se usa.
 """
 
 from decimal import Decimal as D
@@ -11,6 +12,7 @@ from _common import case, pi, write_reference
 E = D(203000)  # MPa, p. 2-3: "29,500 ksi (203,000 MPa, or 2,070,000 kg/cm²)"
 MU = D("0.30")  # Símbolos, p. xxxii: "Poisson's ratio of steel = 0.30"
 PI = pi()
+PHI_B_TORSION = D("0.90")  # G8.1, p. 67: φb = 0.90 (LRFD), para el bimomento
 PHI_V = D("0.90")  # G2, p. 56: φv = 0.90 (LRFD), para miembros dentro de B4
 KV_UNREINFORCED = D("5.34")  # G2.3(a), p. 57: "For unreinforced webs, kv = 5.34"
 WEB_LIMIT = D(200)  # B4.1(a), p. 25: "For unreinforced webs: h/t ≤ 200"; G5, pp. 61 a 63: h/t ≤ 200
@@ -151,6 +153,20 @@ def g5(shape, support, load_case, h, t, fy, r, n, theta, d, edge_to_end, overhan
     }
 
 
+# --- G8 Torsión ------------------------------------------------------------------------------------------------------
+
+
+def g8_1(fy, cw, wn_max):
+    """Sección G8.1, Ecs. G8.1-1 y G8.1-2, pp. 67-68: Bn = By; By = Fy Cw/ωn,max; φb = 0.90 (LRFD), p. 67.
+
+    ωn,max: «Maximum magnitude of normalized unit warping property of cross-section, taken as positive» (p. 68).
+    MPa · mm⁶/mm² = N·mm². Con agujeros, Cw y ωn,max son los de la sección neta (p. 68).
+    """
+    by = fy * cw / wn_max
+    bn = by
+    return {"By_Nmm2": by, "Bn_Nmm2": bn, "phi_b": PHI_B_TORSION, "phi_Bn_Nmm2": PHI_B_TORSION * bn}
+
+
 # --- Casos -----------------------------------------------------------------------------------------------------------
 
 # Vy = 0.6·190·2·345 = 78660 N; el tope termina en λv² = 0.2/0.57 = 20/57, Vcr = 2.85 Vy = 224181 N.
@@ -251,6 +267,16 @@ G5_EXTRA = [
     ("64", "Z", "unfastened", "EOF", "231.3", "1.5", "345", "2.5", "75", "90", "239.3", "300", "300", "h/t > 154: α = 1"),
 ]
 
+# (id, Fy, Cw, ωn,max, nota)
+G8_1_CASES = [
+    ("01", "345", "2400000000", "6000", "valores exactos: By = 1.38e8 N·mm² = 138 N·m²"),
+    ("02", "230", "2400000000", "6000", "igual que G8.1-01 con Fy bajo: By es proporcional a Fy"),
+    ("03", "345", "2400000000", "7500", "igual que G8.1-01 con ωn,max mayor: By baja en la misma proporción"),
+    ("04", "550", "91234567.8", "1873.25", "valores no exactos, sección pequeña de acero de alta resistencia"),
+    ("05", "380", "18765432100", "13579.8", "valores no exactos, sección peraltada"),
+    ("06", "300", "1000000000", "7000", "cociente periódico: Cw/ωn,max = 10⁶/7"),
+]
+
 
 def build():
     cases = []
@@ -303,9 +329,13 @@ def build():
                 add_g5(f"{number:02}", shape, support, load_case, "190", "2", "345", r, "100", "90", depth, edge, None, note)
     for row in G5_EXTRA:
         add_g5(*row)
+    for number, fy, cw, wn_max, note in G8_1_CASES:
+        inputs = {"Fy_MPa": D(fy), "Cw_mm6": D(cw), "wn_max_mm2": D(wn_max)}
+        cases.append(case(f"G8.1-{number}", "G8.1", ["G8.1-1", "G8.1-2"], [67, 68], inputs, g8_1(*inputs.values()), note))
     return cases
 
 
 if __name__ == "__main__":
-    sections = "Secciones G2.1 y G2.3 (pp. 56-57), límite h/t de B4.1 (p. 25) y G5 con Tablas G5-2 y G5-3 (pp. 60-63)"
+    sections = "Secciones G2.1 y G2.3 (pp. 56-57), límite h/t de B4.1 (p. 25), G5 con Tablas G5-2 y G5-3 (pp. 60-63)"
+    sections += " y G8.1, primera fluencia (pp. 67-68)"
     write_reference("chapter_g", sections, build())

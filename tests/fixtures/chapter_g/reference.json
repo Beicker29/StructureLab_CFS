@@ -1,5 +1,5 @@
 {
-  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones G2.1 y G2.3 (pp. 56-57), límite h/t de B4.1 (p. 25) y G5 con Tablas G5-2 y G5-3 (pp. 60-63). Solo LRFD.",
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones G2.1 y G2.3 (pp. 56-57), límite h/t de B4.1 (p. 25), G5 con Tablas G5-2 y G5-3 (pp. 60-63) y G8.1, primera fluencia (pp. 67-68). Solo LRFD.",
   "units": {
     "force": "N",
     "length": "mm",
@@ -2925,6 +2925,150 @@
         "phi_Pnc_N": "3286.7674602577587829"
       },
       "note": "h/t > 154: α = 1"
+    },
+    {
+      "id": "G8.1-01",
+      "provision": "G8.1",
+      "equations": [
+        "G8.1-1",
+        "G8.1-2"
+      ],
+      "pages": [
+        67,
+        68
+      ],
+      "inputs": {
+        "Fy_MPa": "345",
+        "Cw_mm6": "2400000000",
+        "wn_max_mm2": "6000"
+      },
+      "expected": {
+        "By_Nmm2": "138000000",
+        "Bn_Nmm2": "138000000",
+        "phi_b": "0.9",
+        "phi_Bn_Nmm2": "124200000"
+      },
+      "note": "valores exactos: By = 1.38e8 N·mm² = 138 N·m²"
+    },
+    {
+      "id": "G8.1-02",
+      "provision": "G8.1",
+      "equations": [
+        "G8.1-1",
+        "G8.1-2"
+      ],
+      "pages": [
+        67,
+        68
+      ],
+      "inputs": {
+        "Fy_MPa": "230",
+        "Cw_mm6": "2400000000",
+        "wn_max_mm2": "6000"
+      },
+      "expected": {
+        "By_Nmm2": "92000000",
+        "Bn_Nmm2": "92000000",
+        "phi_b": "0.9",
+        "phi_Bn_Nmm2": "82800000"
+      },
+      "note": "igual que G8.1-01 con Fy bajo: By es proporcional a Fy"
+    },
+    {
+      "id": "G8.1-03",
+      "provision": "G8.1",
+      "equations": [
+        "G8.1-1",
+        "G8.1-2"
+      ],
+      "pages": [
+        67,
+        68
+      ],
+      "inputs": {
+        "Fy_MPa": "345",
+        "Cw_mm6": "2400000000",
+        "wn_max_mm2": "7500"
+      },
+      "expected": {
+        "By_Nmm2": "110400000",
+        "Bn_Nmm2": "110400000",
+        "phi_b": "0.9",
+        "phi_Bn_Nmm2": "99360000"
+      },
+      "note": "igual que G8.1-01 con ωn,max mayor: By baja en la misma proporción"
+    },
+    {
+      "id": "G8.1-04",
+      "provision": "G8.1",
+      "equations": [
+        "G8.1-1",
+        "G8.1-2"
+      ],
+      "pages": [
+        67,
+        68
+      ],
+      "inputs": {
+        "Fy_MPa": "550",
+        "Cw_mm6": "91234567.8",
+        "wn_max_mm2": "1873.25"
+      },
+      "expected": {
+        "By_Nmm2": "26787141.219805151475",
+        "Bn_Nmm2": "26787141.219805151475",
+        "phi_b": "0.9",
+        "phi_Bn_Nmm2": "24108427.097824636327"
+      },
+      "note": "valores no exactos, sección pequeña de acero de alta resistencia"
+    },
+    {
+      "id": "G8.1-05",
+      "provision": "G8.1",
+      "equations": [
+        "G8.1-1",
+        "G8.1-2"
+      ],
+      "pages": [
+        67,
+        68
+      ],
+      "inputs": {
+        "Fy_MPa": "380",
+        "Cw_mm6": "18765432100",
+        "wn_max_mm2": "13579.8"
+      },
+      "expected": {
+        "By_Nmm2": "525108189.95861500169",
+        "Bn_Nmm2": "525108189.95861500169",
+        "phi_b": "0.9",
+        "phi_Bn_Nmm2": "472597370.96275350152"
+      },
+      "note": "valores no exactos, sección peraltada"
+    },
+    {
+      "id": "G8.1-06",
+      "provision": "G8.1",
+      "equations": [
+        "G8.1-1",
+        "G8.1-2"
+      ],
+      "pages": [
+        67,
+        68
+      ],
+      "inputs": {
+        "Fy_MPa": "300",
+        "Cw_mm6": "1000000000",
+        "wn_max_mm2": "7000"
+      },
+      "expected": {
+        "By_Nmm2": "42857142.857142857143",
+        "Bn_Nmm2": "42857142.857142857143",
+        "phi_b": "0.9",
+        "phi_Bn_Nmm2": "38571428.571428571429"
+      },
+      "note": "cociente periódico: Cw/ωn,max = 10⁶/7"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 A catalog section takes its gross properties and design thickness from data/Sections.xlsx;
 everything the catalog does not hold (flat widths, Sy at both fibres of the C, principal
-axes of the Z, Zx, Zy) comes from the geometry. A section given by `shape` and dimensions is
+axes of the Z, Zx, Zy, ωn,max) comes from the geometry. A section given by `shape` and dimensions is
 computed entirely from the geometry with the same engine. The result names its `source`.
 Scope (DC-9): C_LIPPED and Z_LIPPED; other shapes are INCOMPLETE.
 The asymmetry property j (Eq. 2.3.1-6) is reported as `j_asym` so that it does not collide
@@ -53,7 +53,7 @@ def _geometric(shape: str, H: float, B: float, D: float, t: float, R: float, lip
         sy = g["Iy"] / xcent
     props = {"A": g["A"], "xcent": xcent, "xo": g["xo"], "J": g["J"], "Cw": g["Cw"], "j_asym": g["j"], "Ix": g["Ix"],
              "Iy": g["Iy"], "Ixy": g["Ixy"], "Sx": g["Ix"] / (H / 2), "Sy": sy, "rx": g["rx"], "ry": g["ry"], "ro": g["ro"],
-             "Zx": g["Zx"], "Zy": g["Zy"]}
+             "Zx": g["Zx"], "Zy": g["Zy"], "wn_max": g["wn_max"]}
     return props, element_widths(geometry, B, D, t, R)
 
 
@@ -76,7 +76,7 @@ def resolve_section(section: SectionInput) -> SectionProperties:
             raise IncompleteDataError(f"section '{entry.name}' has no t_design_mm in Sections.xlsx",
                                       details={"section": entry.name, "missing": "t_design_mm"})
         geo_props, elements = _geometric(entry.shape, entry.H, entry.B, entry.D, entry.t_design, entry.R, entry.lip_angle)
-        props = {**entry.properties, "Zx": geo_props["Zx"], "Zy": geo_props["Zy"]}
+        props = {**entry.properties, **{k: geo_props[k] for k in ("Zx", "Zy", "wn_max")}}
         dims = {"H": entry.H, "B": entry.B, "D": entry.D, "t": entry.t_design, "R": entry.R, "lip_angle": entry.lip_angle}
         return SectionProperties(entry.name, entry.shape, "catalog", dims, {**props, **_derived(entry.shape, entry.B, props)},
                                  elements)

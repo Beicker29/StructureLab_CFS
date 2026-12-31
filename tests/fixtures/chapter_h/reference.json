@@ -1,5 +1,5 @@
 {
-  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones H1.1 y H1.2 (pp. 69-70), C1.2.1.1 (pp. 32-36), H2 (pp. 70-71) y H3(a) (pp. 71 y 73). Solo LRFD.",
+  "source": "AISI S100-24, North American Specification for the Design of Cold-Formed Steel Structural Members, 2024 Edition. Secciones H1.1 y H1.2 (pp. 69-70), C1.2.1.1 (pp. 32-36), H2 (pp. 70-71), H3(a) (pp. 71 y 73) y H4 (pp. 73-74). Solo LRFD.",
   "units": {
     "force": "N",
     "length": "mm",
@@ -1679,6 +1679,256 @@
         "satisfied": true
       },
       "note": "valores no exactos"
+    },
+    {
+      "id": "H4-01",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "3000000",
+        "Muy_Nmm": "300000",
+        "Bu_Nmm2": "20000000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000",
+        "Ba_Nmm2": "100000000"
+      },
+      "expected": {
+        "interaction": "0.775",
+        "limit": "1",
+        "passes": true
+      },
+      "note": "flexión biaxial con bimomento"
+    },
+    {
+      "id": "H4-02",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "4000000",
+        "Muy_Nmm": "375000",
+        "Bu_Nmm2": "25000000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000",
+        "Ba_Nmm2": "100000000"
+      },
+      "expected": {
+        "interaction": "1",
+        "limit": "1",
+        "passes": true
+      },
+      "note": "0.5 + 0.25 + 0.25: límite exacto, cumple"
+    },
+    {
+      "id": "H4-03",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "4000000",
+        "Muy_Nmm": "375000",
+        "Bu_Nmm2": "25000001",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000",
+        "Ba_Nmm2": "100000000"
+      },
+      "expected": {
+        "interaction": "1.00000001",
+        "limit": "1",
+        "passes": false
+      },
+      "note": "apenas mayor que 1.0: no cumple"
+    },
+    {
+      "id": "H4-04",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "4000000",
+        "Muy_Nmm": "0",
+        "Bu_Nmm2": "35000000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000",
+        "Ba_Nmm2": "100000000"
+      },
+      "expected": {
+        "interaction": "0.85",
+        "limit": "1",
+        "passes": true
+      },
+      "note": "solo Mx con bimomento"
+    },
+    {
+      "id": "H4-05",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "0",
+        "Muy_Nmm": "600000",
+        "Bu_Nmm2": "35000000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000",
+        "Ba_Nmm2": "100000000"
+      },
+      "expected": {
+        "interaction": "0.75",
+        "limit": "1",
+        "passes": true
+      },
+      "note": "solo My con bimomento"
+    },
+    {
+      "id": "H4-06",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "0",
+        "Muy_Nmm": "0",
+        "Bu_Nmm2": "100000000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000",
+        "Ba_Nmm2": "100000000"
+      },
+      "expected": {
+        "interaction": "1",
+        "limit": "1",
+        "passes": true
+      },
+      "note": "bimomento solo, en el límite: cumple"
+    },
+    {
+      "id": "H4-07",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "400000",
+        "Muy_Nmm": "0",
+        "Bu_Nmm2": "110000000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000",
+        "Ba_Nmm2": "100000000"
+      },
+      "expected": {
+        "interaction": "1.15",
+        "limit": "1",
+        "passes": false
+      },
+      "note": "B/Ba > 1: falla la suma y la razón individual"
+    },
+    {
+      "id": "H4-08",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "4800000",
+        "Muy_Nmm": "300000",
+        "Bu_Nmm2": "40000000",
+        "Max_Nmm": "8000000",
+        "May_Nmm": "1500000",
+        "Ba_Nmm2": "100000000"
+      },
+      "expected": {
+        "interaction": "1.2",
+        "limit": "1",
+        "passes": false
+      },
+      "note": "suma 1.2: no cumple con 1.0 (el 1.25 no se usa)"
+    },
+    {
+      "id": "H4-09",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "2120000",
+        "Muy_Nmm": "403000",
+        "Bu_Nmm2": "27654321",
+        "Max_Nmm": "7385000",
+        "May_Nmm": "1106000",
+        "Ba_Nmm2": "91357000"
+      },
+      "expected": {
+        "interaction": "0.95415061010891031053",
+        "limit": "1",
+        "passes": true
+      },
+      "note": "valores no exactos: cumple"
+    },
+    {
+      "id": "H4-10",
+      "provision": "H4",
+      "equations": [
+        "H4-1"
+      ],
+      "pages": [
+        73,
+        74
+      ],
+      "inputs": {
+        "Mux_Nmm": "3710000",
+        "Muy_Nmm": "415000",
+        "Bu_Nmm2": "22222222",
+        "Max_Nmm": "7385000",
+        "May_Nmm": "1106000",
+        "Ba_Nmm2": "91357000"
+      },
+      "expected": {
+        "interaction": "1.1208416771396413797",
+        "limit": "1",
+        "passes": false
+      },
+      "note": "valores no exactos: no cumple"
     }
   ]
 }

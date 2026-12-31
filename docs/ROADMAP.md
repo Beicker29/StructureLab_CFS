@@ -14,11 +14,11 @@ externo documentado y su `docs/chapter-<x>.md` actualizado. Unidades: mm, MPa, k
 | M6 Interacción y memoria | H1, H2, H3; memoria en texto y PDF | Oráculo H; ejemplos con varias combinaciones | Implementado (2026-12-30). Oráculo escrito; B1 con diferencias declaradas ([chapter-h](chapter-h.md)) |
 | M7 EWM | Apéndice 1 (1.1, 1.1.2, 1.2, 1.3), E3.1, F2.1, F3.1; `method: EWM` y `both`. Sin 1.4, F2.1.1 ni F3.1.1 (M7-2, M7-3); flexión sobre y solo por DSM (M7-1) | Oráculo del Apéndice 1; contraste DSM frente a EWM documentado | Implementado (2026-12-30), con el [contraste DSM frente a EWM](comparison-dsm-ewm.md). Oráculo en verde ([chapter-appendix-1](chapter-appendix-1.md)) |
 | M8a Franjas finitas | `buckling/fsm.py` (extra `[fsm]`): local y distorsional por 2.2 (M8-1 a M8-6, M8-10) | Paridad con CUFSM | Implementado (2026-12-30). Paridad con MATLAB CUFSM ≤ 2,6·10⁻⁷ ([chapter-appendix-2](chapter-appendix-2.md#franjas-finitas-m8a)) |
-| M8b Torsión | G8.1 y H4 por bimomento, con Bu desde una tabla del usuario (M8-7 a M8-9) | Oráculo G8/H4 | |
+| M8b Torsión | G8.1 y H4 por bimomento, con Bu desde una tabla del usuario (M8-7 a M8-9 y M8-11 a M8-17) | Oráculo G8/H4 | Implementado (2026-12-31). Oráculo en verde ([chapter-g](chapter-g.md#torsión-g8-m8b), [chapter-h](chapter-h.md#flexión-y-torsión-h4-m8b)). G8.2 está reservado en la norma |
 
 **Oráculos (decisión del usuario, 2026-12-30):** la espera de DC-10 quedó levantada. Los oráculos de M1 a M7 se escriben por
-grupos, en el orden de DC-10 ([decisions.md](decisions.md)). Todos están escritos, incluido el de M1: 442 casos. El código
-coincide por completo en 411; 14 tienen diferencias declaradas (9 de ellas, solo de precisión numérica) y 17 no tienen código. Ningún hito se marca como cerrado hasta que su oráculo esté en verde.
+grupos, en el orden de DC-10 ([decisions.md](decisions.md)). Todos están escritos, incluidos los de M1 y M8b: 458 casos. El código
+coincide por completo en 427; 14 tienen diferencias declaradas (9 de ellas, solo de precisión numérica) y 17 no tienen código. Ningún hito se marca como cerrado hasta que su oráculo esté en verde.
 
 **Por revisar (usuario, 2026-12-30), sin hito asignado:** combinaciones de ETABS con condición de construcción,
 incendio o sobrerresistencia. Hoy se omiten con una advertencia (ET-4, [etabs.md](etabs.md)); falta decidir si

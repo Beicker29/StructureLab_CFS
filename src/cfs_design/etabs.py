@@ -1,7 +1,7 @@
 """Load cases from the tables that ETABS exports to Excel (decisions ET-1 to ET-5, docs/etabs.md).
 
 Every load of the repository comes from ETABS (ET-1): a template is a member without forces plus the block
-etabs = {forces, combinations, unique_names, positive_M2_compresses, analysis}. Every row of every chosen combination of every
+etabs = {forces, combinations, unique_names, positive_M2_compresses, analysis, bimoments}. Every row of every chosen combination of every
 listed element is a case: all the stations, and Max and Min as two cases. Axes and signs (ET-2):
 
 | ETABS | case | note |
@@ -10,7 +10,7 @@ listed element is a case: all the stations, and Max and Min as two cases. Axes a
 | M3 | Mux | sign irrelevant (C and Z symmetric about x) |
 | M2 | Muy = ±M2 | + if a positive M2 compresses the lips of the C (positive_M2_compresses = "lips") |
 | V2, V3 | Vuy, Vux | shear along the web and along the flanges |
-| T | not used | warning (torsion is milestone M8) |
+| T | not used | warning: G8.1 and H4 use the bimoment, which ETABS does not give |
 
 Cb (ET-3): unless the template declares flexure.Cb, each case gets Cb of Eq. 2.3.1-8 (p. 2-4) for the unbraced segment
 holding its station: about x from the M3 diagram with segments of min(Ly, Lz), about y from the M2 diagram with
@@ -19,9 +19,13 @@ other project conditions (construction, fire, overstrength) are skipped with a w
 Bearing points (M5-1): the template declares in `web_crippling` where a load or reaction bears on the flange. Pw is |V2| at
 the first and last stations of the element and the jump of V2 between its two rows at an interior station; its sign is
 not used. Each row gives its own Pw: combination by combination, Max with Max and Min with Min, never crossed (M6-2).
+Bimoments (M8-7): for a member that can twist, `bimoments` names a workbook of the user with the sheet Bimomentos and one row
+per element, combination, step and station. Each value joins only the ETABS rows with those four keys; nothing is interpolated or
+crossed, and a row without its value keeps Bu = None, which leaves its torsion checks INCOMPLETE (M8-13).
 The ETABS reader only builds load cases; capacities are computed by the engine.
 """
 import math
+import re
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -36,6 +40,8 @@ SHEETS = ("Element Forces - Beams", "Element Forces - Columns", "Element Forces 
 COLUMNS = ("Unique Name", "Output Case", "Case Type", "Step Type", "Station", "P", "V2", "V3", "T", "M2", "M3")
 UNITS = {"Station": "m", "P": "kN", "V2": "kN", "V3": "kN", "T": "kN-m", "M2": "kN-m", "M3": "kN-m"}
 OTHER_CONDITIONS = ("sobrerresistencia", "construccion", "incendio")   # conditions of other StructureLab repositories
+BIMOMENT_SHEET = "Bimomentos"
+BIMOMENT_COLUMNS = ("Unique Name", "Output Case", "Step Type", "Station (m)", "B (kN·m²)")
 TOLERANCE = 1e-9
 STATION_TOLERANCE = 1e-3    # m, between a declared bearing point and its ETABS station
 FORCE_TOLERANCE = 1e-3      # kN, for the warnings on undeclared concentrated forces
@@ -48,15 +54,15 @@ def _plain(text: object) -> str:
     return " ".join(decomposed.split()).lower()
 
 
-def _rows(path: Path, sheet: str | None = None) -> list[tuple[Any, ...]] | dict[str, list[tuple[Any, ...]]]:
+def _rows(path: Path, sheet: str | None = None,
+          code: str = "ETABS_COMBINATIONS_INVALID") -> list[tuple[Any, ...]] | dict[str, list[tuple[Any, ...]]]:
     if not path.is_file():
         raise ValidationError(f"ETABS workbook not found: {path}", code="ETABS_FILE_MISSING", details={"path": str(path)})
     book = openpyxl.load_workbook(path, read_only=True, data_only=True)
     try:
         if sheet is not None:
             if sheet not in book.sheetnames:
-                raise ValidationError(f"the workbook needs the sheet {sheet}", code="ETABS_COMBINATIONS_INVALID",
-                                      details={"path": str(path)})
+                raise ValidationError(f"the workbook needs the sheet {sheet}", code=code, details={"path": str(path)})
             return list(book[sheet].iter_rows(values_only=True))
         return {name: list(book[name].iter_rows(values_only=True)) for name in SHEETS if name in book.sheetnames}
     finally:
@@ -252,6 +258,95 @@ def _bearings(member: MemberInput, rows: list[dict[str, Any]], warnings: list[st
     return [found.get((_diagram_key(row), _number(row["Station"]))) for row in rows]
 
 
+def _finite(value: object) -> float | None:
+    """The number of a cell; None if it is not a finite number (a blank is not zero)."""
+    if isinstance(value, bool) or not isinstance(value, int | float | str):
+        return None
+    try:
+        number = float(value)
+    except ValueError:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _bimoment_table(path: Path) -> dict[tuple[str, str, str], list[tuple[float, float]]]:
+    """Station (m) and B (kN·m²) of every row of the sheet Bimomentos by element, combination and step. A blank B counts as absent."""
+    def invalid(message: str, **details: Any) -> ValidationError:
+        return ValidationError(message, code="BIMOMENT_TABLE_INVALID", details=details)
+
+    def key(text: object) -> str:
+        return re.sub("[^a-z0-9]", "", _plain(text))
+
+    rows = _rows(path, BIMOMENT_SHEET, code="BIMOMENT_TABLE_INVALID")
+    assert isinstance(rows, list)
+    headers = [key(h) for h in rows[0]] if rows else []
+    missing = [c for c in BIMOMENT_COLUMNS if key(c) not in headers]
+    if missing:
+        raise invalid(f"the sheet {BIMOMENT_SHEET} needs the columns {', '.join(BIMOMENT_COLUMNS)}", missing=missing)
+    col = {c: headers.index(key(c)) for c in BIMOMENT_COLUMNS}
+    table: dict[tuple[str, str, str], list[tuple[float, float]]] = {}
+    for number, row in enumerate(rows[1:], start=2):
+        if all(v is None or not str(v).strip() for v in row):
+            continue
+        record = {c: row[i] for c, i in col.items()}
+        name, station, value = _diagram_key(record), _finite(record["Station (m)"]), record["B (kN·m²)"]
+        if not name[0] or not name[1] or station is None:
+            raise invalid("a row of the bimoment table needs Unique Name, Output Case and Station", row=number)
+        if value is None or not str(value).strip():
+            continue
+        bimoment = _finite(value)
+        if bimoment is None:
+            raise invalid("B is not a number", row=number)
+        values = table.setdefault(name, [])
+        if any(abs(station - x) <= STATION_TOLERANCE for x, _ in values):
+            raise invalid("repeated element, combination, step and station in the bimoment table", row=number)
+        values.append((station, bimoment))
+    return table
+
+
+def _bimoments(path: Path | None, rows: list[dict[str, Any]], warnings: list[str]) -> list[float | None]:
+    """B of each ETABS row, or None (M8-7, M8-13). A value of an evaluated element and combination that joins no row is an error."""
+    if path is None:
+        return [None] * len(rows)
+    table = _bimoment_table(path)
+    used: set[tuple[tuple[str, str, str], float]] = set()
+    out: list[float | None] = []
+    for row in rows:
+        key, x = _diagram_key(row), _number(row["Station"])
+        found = min(table.get(key, []), key=lambda item: abs(item[0] - x), default=None)
+        if found is None or abs(found[0] - x) > STATION_TOLERANCE:
+            out.append(None)
+            continue
+        used.add((key, found[0]))
+        out.append(found[1])
+    evaluated = {_diagram_key(row)[:2] for row in rows}
+    loose = [f"{key[0]} · {' '.join(k for k in key[1:] if k)} · x = {x:g} m" for key, values in table.items() for x, _ in values
+             if key[:2] in evaluated and (key, x) not in used]
+    if loose:
+        raise ValidationError("bimoments that match no ETABS row of their element, combination, step and station",
+                              code="BIMOMENT_ROW_UNMATCHED", details={"rows": loose})
+    elements = {e for e, _ in evaluated}
+    others = sorted({key[1] for key in table if key[0] in elements and key[:2] not in evaluated})
+    if others:
+        warnings.append(f"The bimoment table has combinations that are not evaluated: {', '.join(others)}.")
+    absent = out.count(None)
+    if absent:
+        warnings.append(f"{absent} of {len(out)} ETABS rows have no bimoment in the table: their torsion checks are INCOMPLETE. "
+                        "A null bimoment is written as 0 (M8-13).")
+    return out
+
+
+def _torsion_warning(member: MemberInput, rows: list[dict[str, Any]]) -> list[str]:
+    """ETABS gives the torque T, which no check uses: H4 needs the bimoment and G8.2 is reserved."""
+    torques = [t for row in rows if (t := abs(_number(row["T"]))) > TOLERANCE]
+    if not torques:
+        return []
+    text = f"{len(torques)} ETABS rows carry torsion T (max |T| = {max(torques):.4f} kN·m), which no check uses: "
+    if member.can_twist:
+        return [text + "torsion enters with the bimoment, and its shear is the one the template declares as checked separately (M8-16)."]
+    return [text + "the template does not state that the member can twist (flexure.twisting_prevented: false; M8-15)."]
+
+
 def load_cases(member: MemberInput, folder: Path) -> tuple[list[CaseDemand], dict[str, Any]]:
     """The load cases of the member from its ETABS workbooks (paths relative to `folder`) and the import summary."""
     etabs = member.etabs
@@ -292,11 +387,11 @@ def load_cases(member: MemberInput, folder: Path) -> tuple[list[CaseDemand], dic
     cb_x = [None] * len(rows) if declared_cb else _segment_cbs(rows, "M3", lb["x"])
     cb_y = [None] * len(rows) if declared_cb else _segment_cbs(rows, "M2", lb["y"])
     bearings = _bearings(member, rows, warnings)
+    bimoments = _bimoments(folder / etabs.bimoments if etabs.bimoments else None, rows, warnings)
     m2_sign = -1.0 if etabs.positive_M2_compresses == "web" else 1.0
     cases: list[CaseDemand] = []
     names: set[str] = set()
-    torsion, largest_torque = 0, 0.0
-    for row, cbx, cby, bearing in zip(rows, cb_x, cb_y, bearings, strict=True):
+    for row, cbx, cby, bearing, bimoment in zip(rows, cb_x, cb_y, bearings, bimoments, strict=True):
         step = str(row["Step Type"] or "").strip()
         step = "" if step == "None" else step
         piece = f" ({row['Element']})" if row["Element"] else ""      # a station shared by two sub-elements appears twice
@@ -307,19 +402,15 @@ def load_cases(member: MemberInput, folder: Path) -> tuple[list[CaseDemand], dic
         names.add(name)
         cases.append(CaseDemand(name=name, element=element, combination=combination, station_m=_number(row["Station"]),
                                 Pu=-_number(row["P"]), Mux=_number(row["M3"]), Muy=m2_sign * _number(row["M2"]),
-                                Vuy=_number(row["V2"]), Vux=_number(row["V3"]), Cb_x=cbx, Cb_y=cby, bearing=bearing))
-        torque = abs(_number(row["T"]))
-        torsion += torque > TOLERANCE
-        largest_torque = max(largest_torque, torque)
-    if torsion:
-        warnings.append(f"{torsion} ETABS rows carry torsion T (max |T| = {largest_torque:.4f} kN·m): not evaluated "
-                        "(torsion and H4 are milestone M8).")
+                                Vuy=_number(row["V2"]), Vux=_number(row["V3"]), Bu=bimoment, Cb_x=cbx, Cb_y=cby, bearing=bearing))
+    warnings += _torsion_warning(member, rows)
     envelopes = {str(r["Output Case"]).strip() for r in rows if str(r["Step Type"] or "").strip() in ("Max", "Min")}
     if envelopes:
         warnings.append(f"{len(envelopes)} combinations come as Max and Min envelopes: each row is checked with its own P, M and V, "
                         "never crossed (M6-2). ETABS envelopes each force on its own, so the values of one row may not be simultaneous.")
     summary = {"forces": etabs.forces, "combinations": etabs.combinations, "unique_names": etabs.unique_names,
-               "positive_M2_compresses": etabs.positive_M2_compresses, "analysis": etabs.analysis, "cases": len(cases),
+               "positive_M2_compresses": etabs.positive_M2_compresses, "analysis": etabs.analysis, "bimoments": etabs.bimoments,
+               "cases": len(cases),
                "Cb": "declared in flexure.Cb" if declared_cb else "Eq. 2.3.1-8 per unbraced segment (ET-3)",
                "bearing_points": _bearing_statement(member), "warnings": warnings}
     return cases, summary
